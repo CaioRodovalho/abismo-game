@@ -61,7 +61,7 @@ import {
 import { MinerPuppet, type PuppetMode } from '../game/miner.ts';
 import { initNotifications, notifyChallenge, scheduleReminders } from '../game/notify.ts';
 import { addFriend, challenge, ensureProfile, friends, inbox, leaderboard, markSeen, myProfile, onlineEnabled, submitDaily, type Challenge, type Friend } from '../online/online.ts';
-import { exitApp, haptic, setHaptics } from '../game/platform.ts';
+import { exitApp, haptic, isNative, setHaptics } from '../game/platform.ts';
 import { dailyLevel } from '../game/pool.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { persist, resetSave, save } from '../game/save.ts';
@@ -1404,6 +1404,7 @@ function askName(then: () => void) {
         persist();
         closeModal();
         then();
+        void checkInbox();
       },
     },
     { cls: 'blocking' },
@@ -1419,9 +1420,33 @@ function askName(then: () => void) {
 let pendingChallenges: Challenge[] = [];
 const announced = new Set<number>();
 
+/** Endereço público do jogo (versão web), usado nos links de convite. */
+const SITE = (import.meta.env.VITE_SITE_URL as string | undefined) || (isNative ? '' : location.origin + location.pathname);
+const inviteLink = (code: string) => (SITE ? `${SITE}${SITE.includes('?') ? '&' : '?'}amigo=${code}` : '');
+
+/** Código de quem convidou, vindo do link (…/?amigo=ABC123). */
+const invited = (new URLSearchParams(location.search).get('amigo') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+let inviteHandled = false;
+
+/** Quem abriu um link de convite vira amigo de quem convidou (uma vez). */
+async function processInvite() {
+  if (invited.length !== 6 || inviteHandled) return;
+  inviteHandled = true;
+  history.replaceState(null, '', location.pathname);
+  const me = await ensureProfile();
+  if (!me || me.friend_code === invited) return;
+  const res = await addFriend(invited);
+  if (res.name) {
+    sfx('key');
+    haptic('success');
+    toast(`${res.name} te convidou: agora vocês são amigos!`, 3200);
+  } else if (res.error) toast(`Convite: ${res.error}`, 2600);
+}
+
 /** Procura desafios novos e reenvia o resultado do dia se ficou pendente. */
 export async function checkInbox() {
   if (!onlineEnabled() || !save.name) return;
+  await processInvite();
   const log = save.dailyLog;
   if (log && !log.sent && (await submitDaily(log.day, log.won, log.gestures, log.timeMs))) {
     log.sent = true;
@@ -1447,7 +1472,8 @@ const faceOf = (skin: string) => minerPreview(skinById(skin).id, 'basic', 72, 'f
 function inviteText(code: string) {
   const log = save.dailyLog?.day === dayKey() ? save.dailyLog : null;
   const res = log ? (log.won ? `Venci o Puzzle do dia em ${log.gestures} gestos (${fmtClock(log.timeMs)}).` : 'O Puzzle do dia de hoje me pegou.') : 'Bora ver quem resolve o Puzzle do dia com menos gestos?';
-  return `⛏ ABISMO — Puzzle do dia ${dayKey().split('-').reverse().join('/')}\n${res} Consegue fazer melhor?\nMe adicione no jogo com o código: ${code}`;
+  const link = inviteLink(code);
+  return `⛏ ABISMO — Puzzle do dia ${dayKey().split('-').reverse().join('/')}\n${res} Consegue fazer melhor?\n${link ? `Jogue e já vire meu amigo: ${link}` : `Me adicione no jogo com o código: ${code}`}`;
 }
 
 async function shareText(text: string) {
