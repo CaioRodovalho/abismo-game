@@ -41,7 +41,7 @@ export interface CardDef {
 }
 
 export const CARDS: CardDef[] = [
-  { id: 'pouch', rarity: 'common', name: 'Bolsa de Couro', icon: '👝', desc: '+2 💎 ao concluir cada caverna.' },
+  { id: 'pouch', rarity: 'common', name: 'Bolsa de Couro', icon: '👝', desc: '+1 💎 ao concluir cada caverna.' },
   { id: 'breath', rarity: 'common', name: 'Fôlego', icon: '↶', desc: '+3 cargas de desfazer.' },
   { id: 'lantern', rarity: 'common', name: 'Lampião', icon: '🏮', desc: 'Criaturas, bombas e gêiseres andam mais devagar.', max: 2 },
   { id: 'sharpPick', rarity: 'common', name: 'Picareta Afiada', icon: '⛏', desc: 'Raízes e gelo espesso quebram com um golpe.', max: 1 },
@@ -110,7 +110,7 @@ export function applyCard(run: RunState, id: CardId) {
   run.cards.push(id);
   switch (id) {
     case 'pouch':
-      run.pouch += 2;
+      run.pouch += 1;
       break;
     case 'breath':
       run.undos += 3;

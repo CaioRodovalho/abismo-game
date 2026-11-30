@@ -159,7 +159,7 @@ describe('campanha', () => {
         expect(l.solution, l.id).toBeTruthy();
         const end = replay(settle(parseLevel(l)), decodePath(l.solution!));
         expect(end?.won, l.id).toBe(true);
-        expect(l.solution!.length, l.id).toBe(l.par);
+        expect(l.solution!.replace(/W/g, '').length, l.id).toBe(l.par);
       }
     });
   }

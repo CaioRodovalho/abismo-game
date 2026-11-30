@@ -118,7 +118,7 @@
    "#D.~~~#",
    "##E####"
   ],
-  "par": 39,
+  "par": 33,
   "solution": "LDLLRRRRDDDWULLDRUWLLWWDLRUWWDRDDLUDLRD"
  },
  {
@@ -158,7 +158,7 @@
    "#. q  .#",
    "######E#"
   ],
-  "par": 36,
+  "par": 33,
   "solution": "LLLLDDDRLURURDULDLDDDDDLLLRRRRWWWDRD"
  },
  {
@@ -222,7 +222,7 @@
    "#D.cD  #",
    "##E#####"
   ],
-  "par": 41,
+  "par": 39,
   "solution": "DRLLULRRRRDDDLLRDDLLUURDDDDWDLURRRDULLWDD"
  },
  {
@@ -244,7 +244,7 @@
    "#$D.q  #",
    "###E####"
   ],
-  "par": 31,
+  "par": 30,
   "solution": "RRRRDLDDDDDRDLULLUDDLRDDLDLRWRD"
  }
 ]

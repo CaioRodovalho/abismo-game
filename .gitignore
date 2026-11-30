@@ -6,3 +6,8 @@ android/.gradle/
 android/build/
 android/local.properties
 .DS_Store
+
+# Chaves locais (Supabase etc.)
+.env
+.env.local
+.env.*.local

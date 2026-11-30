@@ -11,8 +11,10 @@ export interface SaveData {
   diamonds: number;
   /** Energia atual (máx. 5). */
   energy: number;
-  /** Quando a energia chegou a zero (recarga gratuita em 30 min). */
+  /** Legado (v6): não é mais usado. */
   energyEmptyAt: number;
+  /** Início da contagem do próximo ponto de energia (0 = cheia). */
+  energyAt: number;
   /** Recargas pagas hoje (o preço dobra a cada uma). */
   refills: number;
   refillDay: string;
@@ -40,16 +42,21 @@ export interface SaveData {
   /** Trilha dos Cristais do Abismo (cristais vêm só do check-in). */
   crystals: { cycle: number; points: number; claimed: number[] };
   stats: { caves: number; digs: number; gems: number };
-  settings: { sound: boolean; music: boolean; haptics: boolean };
+  settings: { sound: boolean; music: boolean; haptics: boolean; notify: boolean };
+  /** Resultado de hoje no Puzzle do dia (para o placar online; reenviado se faltar internet). */
+  dailyLog: { day: string; won: boolean; gestures: number; timeMs: number; sent: boolean } | null;
+  /** Até quando não mostrar o convite de instalar na tela inicial ("agora não"). */
+  installSnooze: number;
 }
 
 export const fresh = (): SaveData => ({
   v: 6,
   name: '',
   xp: 0,
-  diamonds: 60,
-  energy: 5,
+  diamonds: 40,
+  energy: 8,
   energyEmptyAt: 0,
+  energyAt: 0,
   refills: 0,
   refillDay: '',
   stars: {},
@@ -74,7 +81,9 @@ export const fresh = (): SaveData => ({
   checkin: { day: '', streak: 0 },
   crystals: { cycle: 0, points: 0, claimed: [] },
   stats: { caves: 0, digs: 0, gems: 0 },
-  settings: { sound: true, music: true, haptics: true },
+  settings: { sound: true, music: true, haptics: true, notify: true },
+  dailyLog: null,
+  installSnooze: 0,
 });
 
 export let save: SaveData = fresh();

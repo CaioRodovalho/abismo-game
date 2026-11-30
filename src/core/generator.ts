@@ -1,7 +1,7 @@
 import { parseLevel } from './legend.ts';
 import { Rng } from './rng.ts';
 import { clone, settle, step, type Recorder } from './rules.ts';
-import { encodePath, solve } from './solver.ts';
+import { encodePath, parOf, solve } from './solver.ts';
 import type { Dir, GameEvent, Level, RegionId, State } from './types.ts';
 
 /**
@@ -460,7 +460,7 @@ export function generate(
         w: params.w,
         h: params.h,
         rows: built.rows,
-        par: path.length,
+        par: parOf(path),
         solution: encodePath(path),
       },
       score,

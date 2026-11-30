@@ -1550,3 +1550,272 @@ i.lock::before {
     transform: translate(-50%, -50%) scale(0.3);
   }
 }
+
+/* =====================================================================
+   Placar do Puzzle do dia, amigos e desafios
+   ===================================================================== */
+.m-board {
+  background: linear-gradient(90deg, #3a2c10, #1c1608);
+}
+.m-board > img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.duel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.duel-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #ff9b8a, #a8261e);
+  font-size: 22px;
+}
+.duel span:not(.duel-ic) {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+.duel b {
+  font: 400 18px/1.1 var(--display);
+}
+.duel small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.duel .go {
+  font: 900 26px/1 var(--body);
+  font-style: normal;
+  color: var(--lamp);
+}
+.my-res {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.my-res > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 20px;
+}
+.my-res.won > span {
+  background: linear-gradient(180deg, #9cf06e, #2f9a28);
+  color: #fff;
+}
+.my-res.lost > span {
+  background: linear-gradient(180deg, #ff9a86, #a52a2a);
+  color: #fff;
+}
+.my-res div {
+  display: grid;
+  gap: 3px;
+}
+.my-res b {
+  font: 400 19px/1.1 var(--display);
+}
+.my-res small {
+  font-size: 12.5px;
+  color: var(--lamp);
+}
+.board {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.board li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--rock-2), #111a2d);
+  box-shadow: inset 0 0 0 1px rgba(150, 180, 255, 0.07);
+}
+.board li.me {
+  box-shadow: inset 0 0 0 1.5px var(--lamp), 0 0 16px rgba(255, 195, 90, 0.2);
+}
+.board .pos {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  font: 400 15px/1 var(--display);
+  color: var(--muted);
+}
+.board .top1 .pos {
+  background: linear-gradient(180deg, #fff1b0, #f0a23a);
+  color: #4a2508;
+}
+.board .top2 .pos {
+  background: linear-gradient(180deg, #f2f6fb, #9aa8bc);
+  color: #253041;
+}
+.board .top3 .pos {
+  background: linear-gradient(180deg, #f6c79a, #b06a32);
+  color: #3a1c06;
+}
+.board img {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #24324f;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.board li > b,
+.board .who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: 400 16px/1.15 var(--display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.board .who {
+  display: grid;
+}
+.board .who small {
+  font: 700 11.5px/1.3 var(--body);
+  color: var(--muted);
+}
+.board .score {
+  display: grid;
+  justify-items: end;
+}
+.board .score b {
+  font: 400 20px/1 var(--display);
+  color: var(--gold);
+}
+.board .score b::after {
+  content: ' gestos';
+  font: 700 11px/1 var(--body);
+  color: var(--muted);
+}
+.board .score small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.board .score.lost {
+  color: #ff8a80;
+  font-size: 18px;
+}
+.board.friends .btn {
+  flex: none;
+  min-width: 104px;
+}
+.code-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.code-card small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.code-card .code {
+  font: 400 28px/1.1 var(--display);
+  letter-spacing: 0.18em;
+  color: var(--crystal);
+}
+.code-actions {
+  display: grid;
+  gap: 6px;
+}
+.add-friend {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.add-friend .name-input {
+  min-height: 48px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.add-friend .btn {
+  min-height: 48px;
+}
+
+/* ---------- Convite para instalar na tela inicial ---------- */
+.sheet.install .inst-icon {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 6px;
+  display: block;
+  border-radius: 22px;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  box-shadow: 0 0 0 2px rgba(255, 195, 90, 0.6), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+.inst-steps {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.inst-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.inst-steps li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lamp);
+  font: 400 14px/1 var(--display);
+  color: #4a2508;
+}
+.ios-share {
+  display: inline-block;
+  width: 14px;
+  height: 16px;
+  margin: 0 2px;
+  border: 2px solid #6fb6ff;
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  vertical-align: -2px;
+  position: relative;
+}
+.ios-share::before {
+  content: '↑';
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  font: 900 13px/1 var(--body);
+  color: #6fb6ff;
+}

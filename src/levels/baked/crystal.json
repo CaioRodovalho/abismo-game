@@ -124,7 +124,7 @@
    "#DD....#",
    "###E####"
   ],
-  "par": 21,
+  "par": 20,
   "solution": "LRRRDUWDURDDDDLLURRDD"
  },
  {
@@ -146,7 +146,7 @@
    "#  ..Db.#",
    "####E####"
   ],
-  "par": 33,
+  "par": 32,
   "solution": "RDRRUDRDDLLLRWLDURRRDRRDDLLLDDRLD"
  },
  {
@@ -213,7 +213,7 @@
    "#D.~~b~%#",
    "##E######"
   ],
-  "par": 28,
+  "par": 27,
   "solution": "LLLDLWRLDLDDRRLDRDRLDDLLDLRD"
  },
  {
@@ -235,7 +235,7 @@
    "#.D.DD P#",
    "###E#####"
   ],
-  "par": 29,
+  "par": 28,
   "solution": "DLUDWDLLLULRRRDDDLDLULDLLLLRD"
  },
  {

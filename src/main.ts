@@ -5,12 +5,14 @@ import '@fontsource/nunito/900.css';
 import * as Phaser from 'phaser';
 import { configureAudio, suspendAudio, unlockAudio } from './game/audio.ts';
 import { BoardScene } from './game/BoardScene.ts';
+import { initNotifications, scheduleReminders } from './game/notify.ts';
 import { initPlatform, setHaptics } from './game/platform.ts';
 import { loadSave, save } from './game/save.ts';
 import { $, closeModal, modalOpen } from './ui/dom.ts';
+import { initInstall, maybeOfferInstall } from './ui/install.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
-import { backFromMenus, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, revealRegion, settings, shopPage } from './ui/screens.ts';
+import { backFromMenus, boardPage, checkInbox, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, revealRegion, settings, shopPage } from './ui/screens.ts';
 import './style.css';
 import './menu-parts.css';
 import './menu.css';
@@ -42,6 +44,7 @@ async function boot() {
   nav.home = home;
   nav.levels = levels;
   nav.unlocked = revealRegion;
+  nav.board = () => boardPage();
   nav.codex = codex;
   nav.settings = settings;
   nav.playCampaign = playCampaign;
@@ -78,14 +81,29 @@ async function boot() {
   };
   window.addEventListener('resize', onResize);
   window.visualViewport?.addEventListener('resize', onResize);
-  document.addEventListener('visibilitychange', () => suspendAudio(document.hidden));
+  document.addEventListener('visibilitychange', () => {
+    suspendAudio(document.hidden);
+    // Ao voltar para o jogo, procura desafios novos de amigos.
+    if (!document.hidden) void checkInbox();
+  });
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
   document.addEventListener('keydown', unlockAudio);
   // Evita zoom/rolagem acidentais no WebView.
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  await initPlatform(() => nav.back(), autoPause);
+  await initPlatform(
+    () => nav.back(),
+    () => {
+      autoPause();
+      void scheduleReminders();
+    },
+  );
+  void initNotifications();
+  initInstall(() => {
+    if (!inGame()) maybeOfferInstall();
+  });
+  void checkInbox();
   $('#boot').remove();
   scene.setRendering(false);
   home();

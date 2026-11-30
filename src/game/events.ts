@@ -25,13 +25,13 @@ export interface CheckinDay {
 
 /** Prêmios dos 7 dias seguidos. O 7º dia é o baú grande. */
 export const CHECKIN: CheckinDay[] = [
-  { gems: 10, crystals: 10 },
-  { gems: 15, crystals: 10 },
-  { gems: 20, crystals: 15 },
-  { gems: 25, crystals: 15 },
-  { gems: 30, crystals: 20 },
-  { gems: 40, crystals: 20 },
-  { gems: 80, crystals: 35 },
+  { gems: 5, crystals: 10 },
+  { gems: 6, crystals: 10 },
+  { gems: 8, crystals: 15 },
+  { gems: 10, crystals: 15 },
+  { gems: 12, crystals: 20 },
+  { gems: 15, crystals: 20 },
+  { gems: 30, crystals: 35 },
 ];
 
 const yesterdayKey = () => dayKey(new Date(Date.now() - DAY));
@@ -90,16 +90,16 @@ export interface EventReward {
 
 /** Marcos da trilha. Um ciclo de check-in (7 dias) rende 125 cristais. */
 export const EVENT_TRACK: EventReward[] = [
-  { at: 10, kind: 'gems', amount: 20, label: '20 diamantes', icon: 'assets/ui/ico-gem.png' },
+  { at: 10, kind: 'gems', amount: 10, label: '10 diamantes', icon: 'assets/ui/ico-gem.png' },
   { at: 25, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
-  { at: 45, kind: 'gems', amount: 40, label: '40 diamantes', icon: 'assets/ui/ico-gem.png' },
+  { at: 45, kind: 'gems', amount: 20, label: '20 diamantes', icon: 'assets/ui/ico-gem.png' },
   { at: 70, kind: 'relic', amount: 1, label: 'Relíquia surpresa', icon: 'assets/ui/event-hex.png' },
-  { at: 100, kind: 'gems', amount: 60, label: '60 diamantes', icon: 'assets/ui/gem-pile.png' },
+  { at: 100, kind: 'gems', amount: 30, label: '30 diamantes', icon: 'assets/ui/gem-pile.png' },
   { at: 125, kind: 'pick', amount: 80, label: 'Picareta Cristalina', icon: 'assets/ui/pick-crystal.webp' },
-  { at: 155, kind: 'gems', amount: 100, label: '100 diamantes', icon: 'assets/ui/gem-pile.png' },
+  { at: 155, kind: 'gems', amount: 50, label: '50 diamantes', icon: 'assets/ui/gem-pile.png' },
   { at: 185, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
   { at: 215, kind: 'skin', amount: 150, label: 'Skin exclusiva', icon: 'assets/ui/skin-crystal.webp' },
-  { at: 250, kind: 'gems', amount: 300, label: 'Baú dos Cristais', icon: 'assets/ui/chest.png' },
+  { at: 250, kind: 'gems', amount: 150, label: 'Baú dos Cristais', icon: 'assets/ui/chest.png' },
 ];
 
 export const eventClaimable = (i: number) => crystalState().points >= EVENT_TRACK[i].at && !crystalState().claimed.includes(i);
@@ -128,7 +128,7 @@ export function claimEventReward(i: number): ClaimResult | null {
       break;
     case 'energy':
       save.energy = Math.max(save.energy, MAX_ENERGY);
-      save.energyEmptyAt = 0;
+      save.energyAt = 0;
       text = 'Energia recarregada!';
       break;
     case 'relic': {
@@ -202,8 +202,8 @@ export const SPECIALS: SpecialDef[] = [
     art: 'exp-ruins.webp',
     difficulty: 'Média',
     bars: 2,
-    entry: 20,
-    reward: 55,
+    entry: 15,
+    reward: 30,
     undo: true,
     limit: false,
     desc: 'Explore uma civilização esquecida e recupere suas relíquias.',
@@ -217,8 +217,8 @@ export const SPECIALS: SpecialDef[] = [
     art: 'exp-ice.webp',
     difficulty: 'Alta',
     bars: 3,
-    entry: 25,
-    reward: 70,
+    entry: 20,
+    reward: 40,
     undo: true,
     limit: true,
     desc: 'Enfrente o frio eterno: cada câmara tem limite de movimentos.',
@@ -232,8 +232,8 @@ export const SPECIALS: SpecialDef[] = [
     art: 'region-fire.webp',
     difficulty: 'Alta',
     bars: 3,
-    entry: 35,
-    reward: 90,
+    entry: 25,
+    reward: 50,
     undo: false,
     limit: false,
     desc: 'O calor não perdoa: aqui não existe desfazer.',
@@ -247,8 +247,8 @@ export const SPECIALS: SpecialDef[] = [
     art: 'exp-guardian.webp',
     difficulty: 'Muito alta',
     bars: 4,
-    entry: 45,
-    reward: 130,
+    entry: 30,
+    reward: 70,
     undo: false,
     limit: true,
     desc: 'Derrote o Guardião das Profundezas: sem desfazer e com limite de movimentos.',

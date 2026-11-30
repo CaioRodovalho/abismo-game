@@ -25,15 +25,23 @@ export function fmtTime(ms: number) {
 }
 
 // ---------- Energia ----------
+// Entrar numa fase nova da campanha ou começar uma descida do Infinito gasta 1.
+// Morrer, recomeçar e repetir fases já concluídas não gastam nada.
 
-export const MAX_ENERGY = 5;
-export const REFILL_MS = 30 * 60 * 1000;
+export const MAX_ENERGY = 8;
+/** Tempo para recuperar 1 de energia. */
+export const REGEN_MS = 15 * 60 * 1000;
 
 export function regenEnergy() {
-  if (save.energy <= 0 && save.energyEmptyAt && Date.now() - save.energyEmptyAt >= REFILL_MS) {
-    save.energy = MAX_ENERGY;
-    save.energyEmptyAt = 0;
-    persist();
+  if (save.energy >= MAX_ENERGY) save.energyAt = 0;
+  else {
+    if (!save.energyAt) save.energyAt = Date.now();
+    const n = Math.floor((Date.now() - save.energyAt) / REGEN_MS);
+    if (n > 0) {
+      save.energy = Math.min(MAX_ENERGY, save.energy + n);
+      save.energyAt = save.energy >= MAX_ENERGY ? 0 : save.energyAt + n * REGEN_MS;
+      persist();
+    }
   }
   if (save.refillDay !== dayKey()) {
     save.refillDay = dayKey();
@@ -41,21 +49,29 @@ export function regenEnergy() {
   }
 }
 
+/** Tempo até ganhar o próximo ponto de energia (0 se cheia). */
 export function energyRefillIn(): number {
-  if (save.energy > 0 || !save.energyEmptyAt) return 0;
-  return Math.max(0, REFILL_MS - (Date.now() - save.energyEmptyAt));
+  if (save.energy >= MAX_ENERGY || !save.energyAt) return 0;
+  return Math.max(0, REGEN_MS - (Date.now() - save.energyAt));
 }
 
-/** Cada derrota consome 1 de energia. */
-export function spendEnergy() {
+/** Tempo até a energia encher (0 se cheia). */
+export function energyFullIn(): number {
+  if (save.energy >= MAX_ENERGY) return 0;
+  return energyRefillIn() + (MAX_ENERGY - save.energy - 1) * REGEN_MS;
+}
+
+/** Gasta 1 de energia. Retorna false se não houver. */
+export function spendEnergy(): boolean {
   regenEnergy();
-  if (save.energy <= 0) return;
+  if (save.energy <= 0) return false;
+  if (save.energy >= MAX_ENERGY) save.energyAt = Date.now();
   save.energy--;
-  if (save.energy === 0) save.energyEmptyAt = Date.now();
   persist();
+  return true;
 }
 
-export const refillPrice = () => 100 * 2 ** Math.min(6, save.refills);
+export const refillPrice = () => 40 * 2 ** Math.min(6, save.refills);
 
 export function buyRefill(): boolean {
   regenEnergy();
@@ -63,13 +79,16 @@ export function buyRefill(): boolean {
   if (save.energy >= MAX_ENERGY || save.diamonds < price) return false;
   save.diamonds -= price;
   save.energy = MAX_ENERGY;
-  save.energyEmptyAt = 0;
+  save.energyAt = 0;
   save.refills++;
   persist();
   return true;
 }
 
 // ---------- XP e nível ----------
+
+/** Diamantes por nível de explorador. */
+export const LEVEL_GEMS = 5;
 
 export function levelInfo(xp = save.xp) {
   let lv = 1;
@@ -83,12 +102,12 @@ export function levelInfo(xp = save.xp) {
   return { lv, rest, need };
 }
 
-/** Soma XP e devolve os níveis ganhos (cada nível dá 10 💎). */
+/** Soma XP e devolve os níveis ganhos (cada nível dá LEVEL_GEMS 💎). */
 export function addXp(n: number): number {
   const before = levelInfo().lv;
   save.xp += Math.max(0, Math.round(n));
   const after = levelInfo().lv;
-  if (after > before) save.diamonds += (after - before) * 10;
+  if (after > before) save.diamonds += (after - before) * LEVEL_GEMS;
   persist();
   return after - before;
 }
@@ -96,9 +115,9 @@ export function addXp(n: number): number {
 // ---------- Missões diárias ----------
 
 export const MISSIONS = [
-  { id: 'caves', text: 'Conclua 3 cavernas', goal: 3, reward: 5, icon: 'assets/ui/btn-picks.png' },
-  { id: 'gems', text: 'Colete 10 diamantes', goal: 10, reward: 8, icon: 'assets/ui/ico-gem.png' },
-  { id: 'digs', text: 'Dê 25 picaretadas', goal: 25, reward: 10, icon: 'assets/ui/nav-forge.png' },
+  { id: 'caves', text: 'Conclua 3 cavernas', goal: 3, reward: 3, icon: 'assets/ui/btn-picks.png' },
+  { id: 'gems', text: 'Colete 10 diamantes', goal: 10, reward: 4, icon: 'assets/ui/ico-gem.png' },
+  { id: 'digs', text: 'Dê 25 picaretadas', goal: 25, reward: 6, icon: 'assets/ui/nav-forge.png' },
 ] as const;
 export type MissionId = (typeof MISSIONS)[number]['id'];
 
@@ -147,8 +166,8 @@ export function openChest(): number {
 
 // ---------- Puzzle diário ----------
 
-export const DAILY_ENTRY = 12;
-export const DAILY_REWARD = 36;
+export const DAILY_ENTRY = 10;
+export const DAILY_REWARD = 25;
 
 export function dailyStatus() {
   if (save.daily.day !== dayKey()) save.daily = { day: dayKey(), status: 'none' };
@@ -166,6 +185,10 @@ export interface RelicDef {
   rarity: 'common' | 'rare' | 'epic';
   colors: [string, string, string];
 }
+
+/** Diamantes por relíquia repetida e por coleção completa de uma região. */
+export const RELIC_DUP_GEMS = 1;
+export const RELIC_SET_GEMS = 15;
 
 export const RELICS: RelicDef[] = [
   { id: 'forest-0', region: 'forest', name: 'Folha ancestral', rarity: 'common', colors: ['#8cdd96', '#e4ffd8', '#2f7a43'] },
@@ -198,10 +221,10 @@ export function addRelic(r: RelicDef): { duplicate: boolean; setBonus: boolean; 
   save.relics[r.id] = had + 1;
   let diamonds = 0;
   let setBonus = false;
-  if (had > 0) diamonds += 2;
+  if (had > 0) diamonds += RELIC_DUP_GEMS;
   else if (RELICS.filter((x) => x.region === r.region).every((x) => save.relics[x.id])) {
     setBonus = true;
-    diamonds += 25;
+    diamonds += RELIC_SET_GEMS;
   }
   save.diamonds += diamonds;
   persist();
@@ -225,12 +248,12 @@ export interface Achievement {
 
 const REGION_NAMES: Record<RegionId, string> = { forest: 'Bosque', ice: 'Picos', fire: 'Forja', crystal: 'Cristal' };
 const DEPTHS: [number, number][] = [
-  [3, 5],
-  [5, 10],
-  [10, 20],
-  [15, 30],
-  [20, 45],
-  [30, 70],
+  [3, 3],
+  [5, 5],
+  [10, 10],
+  [15, 15],
+  [20, 25],
+  [30, 40],
 ];
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -247,11 +270,11 @@ export const ACHIEVEMENTS: Achievement[] = [
     })),
   ),
   ...[
-    [15, 10],
-    [45, 25],
-    [90, 45],
-    [150, 70],
-    [192, 120],
+    [15, 5],
+    [45, 15],
+    [90, 25],
+    [150, 40],
+    [192, 70],
   ].map(([n, reward]) => ({
     id: `stars-${n}`,
     group: 'campanha' as const,
@@ -268,14 +291,14 @@ export const ACHIEVEMENTS: Achievement[] = [
     title: `Mestre de ${REGION_NAMES[r]}`,
     desc: `Conclua todas as fases da região.`,
     goal: CAMPAIGN[r].length,
-    reward: 40,
+    reward: 25,
     badge: 'assets/ui/ins-5.png',
     progress: () => CAMPAIGN[r].filter((l) => save.stars[l.id]).length,
   })),
   ...[
-    [3, 15],
-    [6, 30],
-    [12, 80],
+    [3, 10],
+    [6, 20],
+    [12, 40],
   ].map(([n, reward]) => ({
     id: `relics-${n}`,
     group: 'colecao' as const,
@@ -287,9 +310,9 @@ export const ACHIEVEMENTS: Achievement[] = [
     progress: relicsFound,
   })),
   ...[
-    [1, 10],
-    [7, 35],
-    [30, 120],
+    [1, 5],
+    [7, 20],
+    [30, 60],
   ].map(([n, reward]) => ({
     id: `daily-${n}`,
     group: 'mestre' as const,
@@ -301,9 +324,9 @@ export const ACHIEVEMENTS: Achievement[] = [
     progress: () => save.dailyWins,
   })),
   ...[
-    [5, 15],
-    [10, 35],
-    [20, 80],
+    [5, 8],
+    [10, 15],
+    [20, 40],
   ].map(([n, reward]) => ({
     id: `level-${n}`,
     group: 'mestre' as const,
@@ -315,6 +338,28 @@ export const ACHIEVEMENTS: Achievement[] = [
     progress: () => levelInfo().lv,
   })),
 ];
+
+// ---------- Roupas e picaretas ganhas por conquista ----------
+
+export interface CosmeticGoal {
+  text: string;
+  goal: number;
+  progress: () => number;
+}
+
+const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
+
+export const COSMETIC_GOALS: Record<string, CosmeticGoal> = {
+  'skin:ranger': { text: 'Ganhe 3 estrelas em todas as fases do Bosque Perdido', goal: CAMPAIGN.forest.length * 3, progress: () => starsIn('forest') },
+  'skin:frost': { text: 'Conclua todas as fases dos Picos Congelados', goal: CAMPAIGN.ice.length, progress: () => CAMPAIGN.ice.filter((l) => save.stars[l.id]).length },
+  'skin:legend': { text: 'Alcance a caverna 25 no Modo Infinito', goal: 25, progress: () => Math.max(0, ...REGION_ORDER.map((r) => save.expeditionBest[r] ?? 0)) },
+  'pick:master': { text: 'Junte 150 estrelas na campanha', goal: 150, progress: totalStars },
+};
+
+export const goalReached = (key: string) => {
+  const g = COSMETIC_GOALS[key];
+  return !!g && g.progress() >= g.goal;
+};
 
 export const achievementDone = (a: Achievement) => a.progress() >= a.goal;
 export const achievementClaimable = (a: Achievement) => achievementDone(a) && !save.achievements.includes(a.id);

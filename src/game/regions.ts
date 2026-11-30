@@ -71,7 +71,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
     accent: '#a6dfff',
     pitch: 'Gelo liso, gelo rachado e rastejadores. Use rochas como freio.',
     unlockAfter: 10,
-    price: 120,
+    price: 200,
     rootName: 'Gelo espesso',
     palette: {
       bg: '#0b1420',
@@ -99,7 +99,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
     accent: '#ff9f63',
     pitch: 'Lava, bombas, obsidiana e gêiseres. Tempo e ordem importam.',
     unlockAfter: 10,
-    price: 250,
+    price: 400,
     rootName: 'Crosta de magma',
     palette: {
       bg: '#170c0b',
@@ -127,7 +127,7 @@ export const REGIONS: Record<RegionId, RegionDef> = {
     accent: '#cbb3ff',
     pitch: 'Interruptores, portais e setas. Os puzzles mais complexos do Abismo.',
     unlockAfter: 10,
-    price: 500,
+    price: 700,
     rootName: 'Quartzo',
     palette: {
       bg: '#100c1c',

@@ -5,6 +5,8 @@ export const nav = {
   home: () => {},
   map: (_region?: RegionId) => {},
   levels: (_region?: RegionId) => {},
+  /** Placar do Puzzle do dia (geral e amigos). */
+  board: () => {},
   /** Volta ao mapa e comemora a camada recém-liberada. */
   unlocked: (_region: RegionId) => {},
   codex: () => {},

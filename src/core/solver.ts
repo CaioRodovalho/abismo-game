@@ -4,6 +4,8 @@ import { Floor, Obj, WAIT, type Dir, type State } from './types.ts';
 export const DIR_CHARS = 'URDLW';
 export const encodePath = (p: Dir[]) => p.map((d) => DIR_CHARS[d]).join('');
 export const decodePath = (s: string) => [...s].map((c) => DIR_CHARS.indexOf(c) as Dir);
+/** Meta de movimentos: esperar não conta (o tempo corre sozinho no jogo). */
+export const parOf = (p: Dir[]) => p.filter((d) => d !== 4).length;
 
 export interface SolveResult {
   path: Dir[] | null;

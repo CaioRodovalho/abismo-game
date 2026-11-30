@@ -1,0 +1,209 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { save } from '../game/save.ts';
+
+/**
+ * Parte online (Supabase): placar do Puzzle do dia, amigos e desafios.
+ * Login anônimo: cada aparelho vira um jogador, sem senha. Sem as chaves no .env,
+ * tudo aqui fica desligado e o jogo segue offline.
+ */
+
+const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+export const onlineEnabled = () => !!URL && !!KEY;
+
+let sb: SupabaseClient | null = null;
+let me: Profile | null = null;
+let booting: Promise<Profile | null> | null = null;
+
+export interface Profile {
+  id: string;
+  name: string;
+  friend_code: string;
+  skin: string;
+}
+
+export interface BoardRow {
+  user_id: string;
+  name: string;
+  skin: string;
+  won: boolean;
+  gestures: number;
+  time_ms: number;
+  me: boolean;
+}
+
+export interface Friend {
+  id: string;
+  name: string;
+  code: string;
+  skin: string;
+  /** Resultado de hoje no Puzzle do dia (se já jogou). */
+  today: { won: boolean; gestures: number; time_ms: number } | null;
+  /** Você já desafiou este amigo hoje. */
+  challenged: boolean;
+}
+
+export interface Challenge {
+  id: number;
+  day: string;
+  from: { id: string; name: string };
+}
+
+function client(): SupabaseClient | null {
+  if (!onlineEnabled()) return null;
+  sb ??= createClient(URL!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'abismo-online' } });
+  return sb;
+}
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+
+/** Garante login e perfil (nome e roupa sincronizados com o save). Devolve null se offline. */
+export function ensureProfile(): Promise<Profile | null> {
+  const name = (save.name || 'Explorador').slice(0, 16);
+  if (me && me.name === name && me.skin === save.skin) return Promise.resolve(me);
+  booting ??= (async () => {
+    const c = client();
+    if (!c) return null;
+    try {
+      let { data: s } = await c.auth.getSession();
+      if (!s.session) {
+        const { error } = await c.auth.signInAnonymously();
+        if (error) throw error;
+        ({ data: s } = await c.auth.getSession());
+      }
+      const uid = s.session!.user.id;
+      const { data: found } = await c.from('profiles').select('id,name,friend_code,skin').eq('id', uid).maybeSingle();
+      if (found) {
+        me = found as Profile;
+        if (me.name !== name || me.skin !== save.skin) {
+          await c.from('profiles').update({ name, skin: save.skin }).eq('id', uid);
+          me = { ...me, name, skin: save.skin };
+        }
+        return me;
+      }
+      // Código de amigo único: tenta de novo se colidir.
+      for (let k = 0; k < 5; k++) {
+        const row = { id: uid, name, friend_code: newCode(), skin: save.skin };
+        const { error } = await c.from('profiles').insert(row);
+        if (!error) return (me = row);
+        if (!String(error.message).includes('friend_code')) throw error;
+      }
+      return null;
+    } catch (e) {
+      console.warn('[online] sem conexão:', e);
+      return null;
+    } finally {
+      booting = null;
+    }
+  })();
+  return booting;
+}
+
+export const myProfile = () => me;
+
+/** Envia o resultado do Puzzle do dia (uma vez por dia). */
+export async function submitDaily(day: string, won: boolean, gestures: number, timeMs: number): Promise<boolean> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return false;
+  const { error } = await c.from('daily_results').insert({ day, user_id: p.id, won, gestures, time_ms: Math.round(timeMs) });
+  // Já enviado (chave repetida) conta como sucesso.
+  return !error || error.code === '23505';
+}
+
+type RawResult = { user_id: string; won: boolean; gestures: number; time_ms: number; profiles: { name: string; skin: string } | null };
+
+const toRow = (r: RawResult, myId: string): BoardRow => ({
+  user_id: r.user_id,
+  name: r.profiles?.name ?? '???',
+  skin: r.profiles?.skin ?? 'classic',
+  won: r.won,
+  gestures: r.gestures,
+  time_ms: r.time_ms,
+  me: r.user_id === myId,
+});
+
+/** Placar geral do dia: só vitórias, menos gestos primeiro, depois o menor tempo. */
+export async function leaderboard(day: string, limit = 50): Promise<{ rows: BoardRow[]; rank: number | null } | null> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return null;
+  const [{ data, error }, rank] = await Promise.all([
+    c
+      .from('daily_results')
+      .select('user_id,won,gestures,time_ms,profiles(name,skin)')
+      .eq('day', day)
+      .eq('won', true)
+      .order('gestures', { ascending: true })
+      .order('time_ms', { ascending: true })
+      .limit(limit),
+    c.rpc('daily_rank', { d: day }),
+  ]);
+  if (error) return null;
+  return { rows: (data as unknown as RawResult[]).map((r) => toRow(r, p.id)), rank: (rank.data as number | null) ?? null };
+}
+
+/** Amigos com o resultado de hoje e se você já os desafiou. */
+export async function friends(day: string): Promise<Friend[] | null> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return null;
+  const { data: links, error } = await c.from('friends').select('friend_id, profiles!friends_friend_id_fkey(id,name,friend_code,skin)').eq('user_id', p.id);
+  if (error) return null;
+  const list = (links as unknown as { friend_id: string; profiles: { id: string; name: string; friend_code: string; skin: string } }[]).map((l) => l.profiles).filter(Boolean);
+  if (!list.length) return [];
+  const ids = list.map((f) => f.id);
+  const [{ data: res }, { data: sent }] = await Promise.all([
+    c.from('daily_results').select('user_id,won,gestures,time_ms').eq('day', day).in('user_id', ids),
+    c.from('challenges').select('to_id').eq('day', day).eq('from_id', p.id),
+  ]);
+  const results = new Map((res ?? []).map((r) => [r.user_id as string, r as Friend['today']]));
+  const challenged = new Set((sent ?? []).map((s) => s.to_id as string));
+  return list.map((f) => ({ id: f.id, name: f.name, code: f.friend_code, skin: f.skin, today: results.get(f.id) ?? null, challenged: challenged.has(f.id) }));
+}
+
+/** Adiciona amigo pelo código. Devolve o nome ou a mensagem de erro. */
+export async function addFriend(code: string): Promise<{ name?: string; error?: string }> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return { error: 'Sem conexão com o servidor.' };
+  const { data, error } = await c.rpc('add_friend', { code });
+  if (error) {
+    const m = error.message;
+    return { error: m.includes('não encontrado') ? 'Código não encontrado.' : m.includes('seu código') ? 'Esse é o seu próprio código.' : 'Não deu para adicionar agora.' };
+  }
+  const row = (data as { id: string; name: string }[])[0];
+  return { name: row?.name };
+}
+
+/** Desafia um amigo no Puzzle do dia de hoje. */
+export async function challenge(friendId: string, day: string): Promise<boolean> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return false;
+  const { error } = await c.from('challenges').insert({ day, from_id: p.id, to_id: friendId });
+  return !error || error.code === '23505';
+}
+
+/** Desafios recebidos e ainda não vistos (de hoje). */
+export async function inbox(day: string): Promise<Challenge[]> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return [];
+  const { data, error } = await c
+    .from('challenges')
+    .select('id,day,from_id,profiles!challenges_from_id_fkey(id,name)')
+    .eq('to_id', p.id)
+    .eq('seen', false)
+    .eq('day', day);
+  if (error || !data) return [];
+  return (data as unknown as { id: number; day: string; profiles: { id: string; name: string } }[]).map((r) => ({ id: r.id, day: r.day, from: r.profiles }));
+}
+
+export async function markSeen(ids: number[]) {
+  const c = client();
+  if (!c || !ids.length) return;
+  await c.from('challenges').update({ seen: true }).in('id', ids);
+}

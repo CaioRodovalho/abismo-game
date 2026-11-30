@@ -16,6 +16,48 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.2
+
+- **Economia rebalanceada**: diamantes ficaram mais raros e as coisas, mais caras (detalhes em "Economia" abaixo).
+- **Energia ao entrar, não ao morrer**: entrar numa fase nova ou começar uma descida do Infinito gasta 1 ⚡. Morrer, recomeçar e repetir fases já concluídas são grátis. Máximo 8, +1 a cada 15 min.
+- **Metas de 3 estrelas recalculadas**: esperar não conta mais como movimento (o tempo corre sozinho), então 50 metas foram ajustadas.
+- **Roupas por conquista**: Guarda-Florestal (3 estrelas em todo o Bosque), Sentinela do Gelo (concluir os Picos), Lenda do Abismo (caverna 25 no Infinito) e a Picareta do Mestre (150 estrelas). Não se compram.
+- **Placar e desafios do Puzzle do dia (online)**: placar geral do dia, amigos por código, desafiar amigos e convite pelo WhatsApp.
+- **Notificações**: energia cheia, recompensa do dia (19h), Puzzle novo (9h) e desafio de amigo.
+- **Instalar na tela inicial (PWA)**: na versão web, uma ficha convida a instalar o jogo (Android/Chrome usa o botão nativo; iPhone mostra o passo a passo do Safari). Também em Ajustes. Instalado, abre em tela cheia e funciona offline (`public/manifest.webmanifest`, `public/sw.js`).
+
+### Economia
+
+| Ganhos | Valor |
+| --- | --- |
+| Fase concluída pela 1ª vez | 2 💎 + 1 💎 por estrela nova (máx. 5 por fase) |
+| Nível de explorador | 5 💎 |
+| Missões diárias | 3 + 4 + 6 💎 |
+| Recompensa diária (7 dias) | 5, 6, 8, 10, 12, 15, 30 💎 |
+| Puzzle do dia | entrada 10, prêmio 25 💎 |
+| Desafios da semana | entrada 15–30, prêmio 30–70 💎 |
+| Infinito, por caverna | 1 + ¼ da profundidade (Bolsa de Couro +1) |
+
+| Gastos | Valor |
+| --- | --- |
+| Roupas | 300 / 650 / 1200 💎 |
+| Picaretas | 250 / 500 / 1000 💎 |
+| Liberar camada antes da hora | 200 / 400 / 700 💎 |
+| Recarga de energia | 40 💎, dobrando no mesmo dia |
+| Renascer no Infinito | 30 💎, dobrando |
+
+### Configurar o placar online (Supabase)
+
+1. Crie um projeto em [supabase.com](https://supabase.com).
+2. **SQL Editor** → cole o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) → **Run**.
+3. **Authentication → Sign In / Providers** → ative **Allow anonymous sign-ins** (cada aparelho vira um jogador, sem senha).
+4. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (Project Settings → API).
+5. `npm run build` e `npx cap sync android`.
+
+Sem o `.env`, o jogo funciona normalmente offline e o placar mostra "não configurado".
+
+**Limite atual:** o aviso "amigo te desafiou" aparece quando o jogo é aberto (ou volta do segundo plano). Para avisar com o app fechado é preciso push (Firebase Cloud Messaging + uma Edge Function do Supabase), que ainda não está configurado.
+
 ## Novidades da v7.1
 
 - **Modo à vista**: no topo da partida, uma etiqueta colorida diz onde você está (⛏ Descida · fase 6, ∞ Infinito · caverna 4, 🧩 Puzzle do dia, 🏆 Desafio · câmara 2/3), e a moldura do tabuleiro usa a mesma cor.

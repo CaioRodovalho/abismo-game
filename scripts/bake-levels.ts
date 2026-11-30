@@ -15,7 +15,7 @@ import { generate } from '../src/core/generator.ts';
 import { parseLevel } from '../src/core/legend.ts';
 import { hashSeed } from '../src/core/rng.ts';
 import { settle } from '../src/core/rules.ts';
-import { encodePath, solve } from '../src/core/solver.ts';
+import { encodePath, parOf, solve } from '../src/core/solver.ts';
 import type { Level, RegionId } from '../src/core/types.ts';
 import { HANDMADE } from '../src/levels/handmade.ts';
 import { caveName, paramsFor } from '../src/levels/progression.ts';
@@ -49,7 +49,7 @@ function bakeRegion(region: RegionId) {
     const start = settle(parseLevel(found.level));
     const best = solve(start, { maxNodes: 200000, weight: 1 });
     if (best.path && best.path.length < found.len) {
-      found.level.par = best.path.length;
+      found.level.par = parOf(best.path);
       found.level.solution = encodePath(best.path);
     }
     levels.push(found.level);
@@ -66,7 +66,7 @@ function bakeHandmade() {
     for (const l of list) {
       const r = solve(settle(parseLevel(l)), { maxNodes: 400000, weight: 1 });
       if (!r.path) throw new Error(`Fase feita à mão sem solução: ${l.id}`);
-      out[l.id] = { par: r.path.length, solution: encodePath(r.path) };
+      out[l.id] = { par: parOf(r.path), solution: encodePath(r.path) };
     }
   }
   mkdirSync(outDir, { recursive: true });

@@ -17,6 +17,7 @@ import {
   dailyStatus,
   dayKey,
   MAX_ENERGY,
+  RELIC_SET_GEMS,
   rollRelic,
   spendEnergy,
   trackMission,
@@ -30,6 +31,7 @@ import { Session } from '../game/session.ts';
 import { animateRewards, costPop, gemBurst } from './fx.ts';
 import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
+import { submitDaily } from '../online/online.ts';
 
 const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
 const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
@@ -74,6 +76,7 @@ let tickTimer = 0;
 /** Puzzle diário: todo gesto conta, inclusive os bloqueados. */
 let gestures = 0;
 let gestureLimit = 0;
+let dailyStart = 0;
 /** Expedição especial: 3 câmaras seguidas. */
 let special: SpecialDef | null = null;
 let chambers: Level[] = [];
@@ -127,15 +130,24 @@ export function relayout() {
 
 // ---------- Início de partidas ----------
 
+/** Energia para entrar numa fase: fases já concluídas são grátis. */
+export function campaignCost(r: RegionId, index: number) {
+  return save.stars[CAMPAIGN[r][index].id] ? 0 : 1;
+}
+
 export function playCampaign(r: RegionId, index: number) {
+  const cost = campaignCost(r, index);
+  if (cost && !spendEnergy()) return leave(() => nav.energy(() => playCampaign(r, index)));
   mode = 'campaign';
   run = null;
   region = r;
   levelIndex = index;
   start(CAMPAIGN[r][index]);
+  if (cost) costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
 }
 
 export function playExpedition(r: RegionId) {
+  if (!spendEnergy()) return leave(() => nav.energy(() => playExpedition(r)));
   mode = 'expedition';
   region = r;
   revives = 0;
@@ -157,6 +169,7 @@ export function playDaily() {
   gestures = 0;
   gestureLimit = dailyLimit(level.par ?? 30);
   start(level);
+  dailyStart = Date.now();
 }
 
 /** Expedição especial: paga a entrada e joga as 3 câmaras da semana. */
@@ -503,12 +516,13 @@ function choice(act: string, title: string, cost: string, primary = false, disab
   return `<button class="choice ${primary ? 'primary' : ''}" data-act="${act}" ${disabled ? 'disabled' : ''}><b>${title}</b><small>${cost}</small></button>`;
 }
 
-const energyCost = (): Cost => ({
+/** Morrer não gasta energia: ela só é usada ao entrar numa fase nova. */
+const freeEnergy = (): Cost => ({
   icon: BOLT,
   label: 'Energia',
-  value: '−1',
-  note: save.energy > 0 ? `restam ${save.energy} de ${MAX_ENERGY}` : 'acabou',
-  kind: 'energy',
+  value: '0',
+  note: 'morrer não gasta energia',
+  kind: 'free',
 });
 
 // ---------- Fim de fase ----------
@@ -540,8 +554,8 @@ function win() {
   const got = starsFor(lvl, moves);
   const before = save.stars[lvl.id] ?? 0;
   let reward = 0;
-  if (before === 0) reward += 10;
-  if (got > before) reward += (got - before) * 5;
+  if (before === 0) reward += 2;
+  if (got > before) reward += got - before;
   save.stars[lvl.id] = Math.max(before, got);
   save.moves[lvl.id] = Math.min(save.moves[lvl.id] ?? Infinity, moves);
   save.diamonds += reward;
@@ -579,8 +593,8 @@ function win() {
        }`,
       {
         levels: () => leave(() => nav.levels(region)),
-        again: () => guard(() => playCampaign(region, levelIndex)),
-        next: () => guard(() => playCampaign(region, levelIndex + 1)),
+        again: () => guard(() => playCampaign(region, levelIndex), 0),
+        next: () => guard(() => playCampaign(region, levelIndex + 1), campaignCost(region, levelIndex + 1)),
         continue: () => leave(() => (opened ? nav.unlocked(opened) : nav.levels(region))),
       },
     );
@@ -589,13 +603,29 @@ function win() {
   }, 420);
 }
 
-/** Exige energia para começar outra partida. */
-function guard(fn: () => void) {
-  if (save.energy > 0) return fn();
+/** Exige energia para começar outra partida (fases já concluídas são grátis). */
+function guard(fn: () => void, cost = 1) {
+  if (!cost || save.energy > 0) return fn();
   leave(() => nav.energy(fn));
 }
 
+/** Guarda o resultado do Puzzle do dia e envia ao placar online (reenvia depois se faltar internet). */
+function recordDaily(won: boolean) {
+  const log = { day: dayKey(), won, gestures, timeMs: Date.now() - dailyStart, sent: false };
+  save.dailyLog = log;
+  persist();
+  void submitDaily(log.day, won, log.gestures, log.timeMs).then((ok) => {
+    if (ok && save.dailyLog === log) {
+      log.sent = true;
+      persist();
+    }
+  });
+}
+
+const fmtSecs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms / 1000) % 60)).padStart(2, '0')}`;
+
 function dailyWin() {
+  recordDaily(true);
   save.daily = { day: dayKey(), status: 'won' };
   save.diamonds += DAILY_REWARD;
   save.dailyWins++;
@@ -605,11 +635,12 @@ function dailyWin() {
     const m = openModal(
       `<small class="eyebrow">Puzzle diário</small><img class="chest-img" src="assets/ui/chest.png" alt=""><h2>Desafio vencido!</h2>
        <div class="big-stars">${stars(3)}</div>
-       <p>${gestures} de ${gestureLimit} gestos</p>
+       <p>${gestures} de ${gestureLimit} gestos · ${fmtSecs(save.dailyLog?.timeMs ?? 0)}</p>
        <span class="reward gem-reward" data-gems-reward="${DAILY_REWARD}">${GEM} +<b>${DAILY_REWARD}</b></span><span class="reward">⭐ +80 XP</span>
        ${levelUpNote(up)}
-       <button class="btn gold" data-act="ok" style="width:100%;margin-top:16px">Voltar ao início</button>`,
-      { ok: () => leave(() => nav.home()) },
+       <button class="btn gold big" data-act="board" style="width:100%;margin-top:16px">🏆 Placar e desafiar amigos</button>
+       <button class="btn stone" data-act="ok" style="width:100%;margin-top:10px">Voltar ao início</button>`,
+      { ok: () => leave(() => nav.home()), board: () => leave(() => nav.board()) },
     );
     popStars(m);
     animateRewards(m, 1000);
@@ -618,6 +649,8 @@ function dailyWin() {
 
 function dailyFail(reason: string) {
   ended = true;
+  stopClock();
+  recordDaily(false);
   save.daily = { day: dayKey(), status: 'lost' };
   persist();
   setTimeout(() => {
@@ -628,8 +661,9 @@ function dailyFail(reason: string) {
          { icon: GEM, label: 'Entrada', value: `${DAILY_ENTRY}`, note: 'paga ao começar, não volta', kind: 'gem' },
          { icon: BOLT, label: 'Energia', value: '0', note: 'o puzzle do dia não gasta energia', kind: 'free' },
        ])}
-       <button class="btn gold" data-act="ok" style="width:100%;margin-top:14px">Voltar ao início</button>`,
-      { ok: () => leave(() => nav.home()) },
+       <button class="btn gold" data-act="board" style="width:100%;margin-top:14px">🏆 Ver como os amigos foram</button>
+       <button class="btn stone" data-act="ok" style="width:100%;margin-top:10px">Voltar ao início</button>`,
+      { ok: () => leave(() => nav.home()), board: () => leave(() => nav.board()) },
     );
   }, 650);
 }
@@ -707,7 +741,7 @@ function specialDeath(why: DeathReason) {
 function expeditionWin() {
   if (!run || !session) return;
   const r = run;
-  const gain = (4 + r.pouch + Math.floor(r.room / 3)) * r.multiplier;
+  const gain = (1 + r.pouch + Math.floor(r.room / 4)) * r.multiplier;
   r.diamonds += gain;
   save.diamonds += gain;
   const best = save.expeditionBest[region] ?? 0;
@@ -729,7 +763,7 @@ function expeditionWin() {
       sfx('rare');
       openModal(
         `<div class="relic-found"><small class="eyebrow">Relíquia encontrada!</small><img src="${relicIcon(relic.colors)}" alt=""><h2>${relic.name}</h2>
-         <p>${res.duplicate ? `Repetida: +${res.diamonds} 💎` : res.setBonus ? `Coleção de ${REGIONS[relic.region].name} completa! +25 💎` : 'Guardada no museu de relíquias.'}</p>
+         <p>${res.duplicate ? `Repetida: +${res.diamonds} 💎` : res.setBonus ? `Coleção de ${REGIONS[relic.region].name} completa! +${RELIC_SET_GEMS} 💎` : 'Guardada no museu de relíquias.'}</p>
          <button class="btn gold" data-act="ok" style="width:100%;margin-top:10px">Continuar</button></div>`,
         {
           ok: () => {
@@ -776,43 +810,16 @@ function death(why: DeathReason) {
     }, 650);
     return;
   }
-  spendEnergy();
   hud();
-  costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
-  const noEnergy = save.energy <= 0;
   const charges = undoCharges();
   const canUndo = charges > 0 && session.canUndo();
   const undoNote = !session.canUndo() ? 'Nenhum passo para desfazer' : charges === Infinity ? 'Ampulheta: desfazer ilimitado' : charges > 0 ? `Usa 1 carga · restam ${charges}` : run ? 'Sem cargas de desfazer' : 'Sem cargas nesta tentativa';
   setTimeout(() => {
-    if (noEnergy) {
-      openModal(
-        `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
-         ${costList([energyCost()])}
-         <p>Sua energia acabou. Recarregue para continuar esta caverna${run ? '' : ' de onde parou'}.</p>
-         <div class="choices">
-           ${choice('refill', `${BOLT} Recarregar`, 'Abre a tela de energia', true)}
-           ${choice('quit', 'Sair', run ? 'Encerra a descida' : 'Volta para o mapa')}
-         </div>`,
-        {
-          quit: () => leave(() => (run ? nav.home() : nav.levels(region))),
-          refill: () => {
-            closeModal();
-            nav.energy(() => {
-              hideScreen();
-              if (run) loseLife();
-              else undoAfterDeath();
-            });
-          },
-        },
-      );
-      return;
-    }
     if (run) {
       const last = run.lives <= 1;
       openModal(
         `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
-         ${costList([energyCost()])}
-         <p class="muted small">Cada derrota gasta 1 de energia. Escolha como continuar:</p>
+         ${costList([freeEnergy()])}
          <div class="choices">
            ${choice('undo', '↶ Voltar um passo', undoNote, canUndo, !canUndo)}
            ${choice('retry', '↻ Recomeçar a caverna', last ? `Custa ❤ 1 · era sua última vida!` : `Custa ❤ 1 · restam ${run.lives - 1}`, !canUndo)}
@@ -832,8 +839,7 @@ function death(why: DeathReason) {
     }
     openModal(
       `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
-       ${costList([energyCost()])}
-       <p class="muted small">Cada derrota gasta 1 de energia. Escolha como continuar:</p>
+       ${costList([freeEnergy()])}
        <div class="choices">
          ${choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
          ${choice('retry', '↻ Recomeçar', `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
@@ -876,7 +882,7 @@ function loseLife() {
 /** Sem vidas: renascer pagando diamantes (o preço dobra a cada vez). */
 function offerRevive() {
   if (!run) return;
-  const price = 15 * 2 ** revives;
+  const price = 30 * 2 ** revives;
   openModal(
     `<div class="skull">✖</div><h2>Sem vidas!</h2>
      <p>Renasça na mesma caverna e mantenha a profundidade.</p>

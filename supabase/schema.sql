@@ -1,0 +1,123 @@
+-- =====================================================================
+-- ABISMO — placar do Puzzle do dia, amigos e desafios (Supabase)
+--
+-- Como usar: Supabase → SQL Editor → cole este arquivo inteiro → Run.
+-- Depois: Authentication → Sign In / Providers → ative "Allow anonymous sign-ins".
+-- Pode rodar de novo sem problema (tudo é idempotente).
+-- =====================================================================
+
+-- ---------- Perfis (um por jogador; login anônimo) ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  name text not null check (char_length(name) between 1 and 16),
+  friend_code text not null unique check (friend_code ~ '^[A-Z2-9]{6}$'),
+  skin text not null default 'classic',
+  created_at timestamptz not null default now()
+);
+
+-- ---------- Resultado de cada jogador no Puzzle do dia ----------
+create table if not exists public.daily_results (
+  day date not null,
+  user_id uuid not null references public.profiles on delete cascade,
+  won boolean not null,
+  gestures int not null check (gestures between 0 and 999),
+  time_ms int not null check (time_ms between 0 and 86400000),
+  created_at timestamptz not null default now(),
+  primary key (day, user_id)
+);
+create index if not exists daily_results_board on public.daily_results (day, won, gestures, time_ms);
+
+-- ---------- Amizades (sempre nos dois sentidos) ----------
+create table if not exists public.friends (
+  user_id uuid not null references public.profiles on delete cascade,
+  friend_id uuid not null references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, friend_id),
+  check (user_id <> friend_id)
+);
+
+-- ---------- Desafios do Puzzle do dia ----------
+create table if not exists public.challenges (
+  id bigint generated always as identity primary key,
+  day date not null,
+  from_id uuid not null references public.profiles on delete cascade,
+  to_id uuid not null references public.profiles on delete cascade,
+  seen boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (day, from_id, to_id),
+  check (from_id <> to_id)
+);
+create index if not exists challenges_inbox on public.challenges (to_id, seen, day);
+
+-- ---------- Segurança (RLS) ----------
+alter table public.profiles enable row level security;
+alter table public.daily_results enable row level security;
+alter table public.friends enable row level security;
+alter table public.challenges enable row level security;
+
+drop policy if exists "perfis visíveis" on public.profiles;
+create policy "perfis visíveis" on public.profiles for select to authenticated using (true);
+drop policy if exists "cria o próprio perfil" on public.profiles;
+create policy "cria o próprio perfil" on public.profiles for insert to authenticated with check (id = auth.uid());
+drop policy if exists "edita o próprio perfil" on public.profiles;
+create policy "edita o próprio perfil" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "placar visível" on public.daily_results;
+create policy "placar visível" on public.daily_results for select to authenticated using (true);
+-- Uma tentativa por dia: só insere (sem update), para o próprio jogador, em datas próximas de hoje.
+drop policy if exists "envia o próprio resultado" on public.daily_results;
+create policy "envia o próprio resultado" on public.daily_results for insert to authenticated
+  with check (user_id = auth.uid() and day between current_date - 1 and current_date + 1);
+
+drop policy if exists "vê os próprios amigos" on public.friends;
+create policy "vê os próprios amigos" on public.friends for select to authenticated using (user_id = auth.uid());
+drop policy if exists "desfaz amizade" on public.friends;
+create policy "desfaz amizade" on public.friends for delete to authenticated using (user_id = auth.uid() or friend_id = auth.uid());
+
+drop policy if exists "vê os próprios desafios" on public.challenges;
+create policy "vê os próprios desafios" on public.challenges for select to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+drop policy if exists "desafia amigos" on public.challenges;
+create policy "desafia amigos" on public.challenges for insert to authenticated
+  with check (
+    from_id = auth.uid()
+    and exists (select 1 from public.friends f where f.user_id = auth.uid() and f.friend_id = to_id)
+  );
+drop policy if exists "marca desafio como visto" on public.challenges;
+create policy "marca desafio como visto" on public.challenges for update to authenticated
+  using (to_id = auth.uid()) with check (to_id = auth.uid());
+
+-- ---------- Funções ----------
+
+-- Adiciona um amigo pelo código (cria a amizade nos dois sentidos).
+create or replace function public.add_friend(code text)
+returns table (id uuid, name text)
+language plpgsql security definer set search_path = public as $$
+declare
+  other public.profiles;
+begin
+  if auth.uid() is null then raise exception 'sem login'; end if;
+  select * into other from public.profiles p where p.friend_code = upper(trim(code));
+  if other.id is null then raise exception 'código não encontrado'; end if;
+  if other.id = auth.uid() then raise exception 'esse é o seu código'; end if;
+  insert into public.friends (user_id, friend_id) values (auth.uid(), other.id), (other.id, auth.uid())
+    on conflict do nothing;
+  return query select other.id, other.name;
+end $$;
+revoke all on function public.add_friend(text) from public, anon;
+grant execute on function public.add_friend(text) to authenticated;
+
+-- Posição do jogador no placar geral do dia (só vitórias contam).
+create or replace function public.daily_rank(d date)
+returns int
+language sql stable security definer set search_path = public as $$
+  -- Sem vitória hoje: nenhuma linha, e a função devolve null.
+  select (
+    select count(*)::int + 1 from public.daily_results r
+    where r.day = d and r.won
+      and (r.gestures < me.gestures or (r.gestures = me.gestures and r.time_ms < me.time_ms))
+  )
+  from public.daily_results me
+  where me.day = d and me.user_id = auth.uid() and me.won;
+$$;
+revoke all on function public.daily_rank(date) from public, anon;
+grant execute on function public.daily_rank(date) to authenticated;
