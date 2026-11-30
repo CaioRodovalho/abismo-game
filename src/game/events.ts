@@ -7,37 +7,77 @@ import { caveName } from '../levels/progression.ts';
 import { persist, save } from './save.ts';
 
 /**
- * Conteúdo por tempo limitado:
- *  - Evento de temporada (Festival dos Cristais): a cada 14 dias, com trilha de recompensas.
- *  - Expedições Especiais: 3 câmaras com regras próprias, renovadas toda semana, 1 tentativa por dia.
+ * Recompensas diárias e desafios:
+ *  - Check-in diário: calendário de 7 dias. Cada dia dá diamantes e Cristais do Abismo.
+ *  - Trilha dos Cristais: os cristais (só do check-in) liberam prêmios. Ao completar, a trilha recomeça.
+ *  - Desafios da semana: 3 câmaras com regras próprias, renovadas toda semana, 1 tentativa por dia.
  */
 
 const DAY = 86_400_000;
 const EPOCH = new Date(2026, 0, 5).getTime(); // uma segunda-feira
-const EVENT_DAYS = 14;
 
-// ---------- Evento de temporada ----------
+// ---------- Check-in diário ----------
 
-export function eventInfo() {
-  const now = Date.now();
-  const id = Math.floor((now - EPOCH) / (EVENT_DAYS * DAY));
-  const end = EPOCH + (id + 1) * EVENT_DAYS * DAY;
-  return { id, endsIn: end - now };
+export interface CheckinDay {
+  gems: number;
+  crystals: number;
 }
 
-function eventState() {
-  const { id } = eventInfo();
-  if (save.event.id !== id) save.event = { id, points: 0, claimed: [] };
-  return save.event;
+/** Prêmios dos 7 dias seguidos. O 7º dia é o baú grande. */
+export const CHECKIN: CheckinDay[] = [
+  { gems: 10, crystals: 10 },
+  { gems: 15, crystals: 10 },
+  { gems: 20, crystals: 15 },
+  { gems: 25, crystals: 15 },
+  { gems: 30, crystals: 20 },
+  { gems: 40, crystals: 20 },
+  { gems: 80, crystals: 35 },
+];
+
+const yesterdayKey = () => dayKey(new Date(Date.now() - DAY));
+
+/** Já resgatou hoje? */
+export const checkinReady = () => save.checkin.day !== dayKey();
+
+/**
+ * Índice (0–6) do dia do calendário que vale hoje.
+ * Perder um dia volta para o Dia 1; depois do Dia 7 começa um novo ciclo.
+ */
+export function checkinIndex(): number {
+  const c = save.checkin;
+  if (c.day === dayKey()) return Math.max(0, c.streak - 1);
+  if (c.day === yesterdayKey() && c.streak < CHECKIN.length) return c.streak;
+  return 0;
 }
 
-export const eventPoints = () => eventState().points;
+/** Quantos dias do ciclo atual já foram resgatados (para pintar o calendário). */
+export function checkinDone(): number {
+  const c = save.checkin;
+  if (c.day === dayKey()) return c.streak;
+  if (c.day === yesterdayKey() && c.streak < CHECKIN.length) return c.streak;
+  return 0;
+}
 
-/** Cristais do Abismo: a moeda do evento. */
-export function addEventPoints(n: number) {
-  eventState().points += n;
+/** Resgata o dia de hoje. Devolve o prêmio ou null se já resgatou. */
+export function claimCheckin(): (CheckinDay & { day: number }) | null {
+  if (!checkinReady()) return null;
+  const i = checkinIndex();
+  const r = CHECKIN[i];
+  save.checkin = { day: dayKey(), streak: i + 1 };
+  save.diamonds += r.gems;
+  crystalState().points += r.crystals;
   persist();
+  return { ...r, day: i + 1 };
 }
+
+// ---------- Trilha dos Cristais ----------
+
+/** Estado da trilha. */
+const crystalState = () => save.crystals;
+
+export const eventPoints = () => crystalState().points;
+/** Quantas vezes a trilha já foi completada + 1. */
+export const trackCycle = () => crystalState().cycle + 1;
 
 export type EventRewardKind = 'gems' | 'energy' | 'relic' | 'pick' | 'skin';
 export interface EventReward {
@@ -48,32 +88,43 @@ export interface EventReward {
   icon: string;
 }
 
+/** Marcos da trilha. Um ciclo de check-in (7 dias) rende 125 cristais. */
 export const EVENT_TRACK: EventReward[] = [
-  { at: 5, kind: 'gems', amount: 20, label: '20 diamantes', icon: 'assets/ui/ico-gem.png' },
-  { at: 12, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
-  { at: 20, kind: 'gems', amount: 40, label: '40 diamantes', icon: 'assets/ui/ico-gem.png' },
-  { at: 30, kind: 'relic', amount: 1, label: 'Relíquia surpresa', icon: 'assets/ui/event-hex.png' },
-  { at: 42, kind: 'gems', amount: 60, label: '60 diamantes', icon: 'assets/ui/gem-pile.png' },
-  { at: 56, kind: 'pick', amount: 80, label: 'Picareta Cristalina', icon: 'assets/ui/pick-crystal.webp' },
-  { at: 72, kind: 'gems', amount: 100, label: '100 diamantes', icon: 'assets/ui/gem-pile.png' },
-  { at: 90, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
-  { at: 110, kind: 'skin', amount: 150, label: 'Skin exclusiva', icon: 'assets/ui/skin-crystal.webp' },
-  { at: 135, kind: 'gems', amount: 300, label: 'Baú do evento', icon: 'assets/ui/chest.png' },
+  { at: 10, kind: 'gems', amount: 20, label: '20 diamantes', icon: 'assets/ui/ico-gem.png' },
+  { at: 25, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
+  { at: 45, kind: 'gems', amount: 40, label: '40 diamantes', icon: 'assets/ui/ico-gem.png' },
+  { at: 70, kind: 'relic', amount: 1, label: 'Relíquia surpresa', icon: 'assets/ui/event-hex.png' },
+  { at: 100, kind: 'gems', amount: 60, label: '60 diamantes', icon: 'assets/ui/gem-pile.png' },
+  { at: 125, kind: 'pick', amount: 80, label: 'Picareta Cristalina', icon: 'assets/ui/pick-crystal.webp' },
+  { at: 155, kind: 'gems', amount: 100, label: '100 diamantes', icon: 'assets/ui/gem-pile.png' },
+  { at: 185, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
+  { at: 215, kind: 'skin', amount: 150, label: 'Skin exclusiva', icon: 'assets/ui/skin-crystal.webp' },
+  { at: 250, kind: 'gems', amount: 300, label: 'Baú dos Cristais', icon: 'assets/ui/chest.png' },
 ];
 
-export const eventClaimable = (i: number) => eventState().points >= EVENT_TRACK[i].at && !eventState().claimed.includes(i);
+export const eventClaimable = (i: number) => crystalState().points >= EVENT_TRACK[i].at && !crystalState().claimed.includes(i);
 export const eventPending = () => EVENT_TRACK.filter((_, i) => eventClaimable(i)).length;
 
-/** Resgata um marco da trilha. Devolve o texto da recompensa recebida. */
-export function claimEventReward(i: number): string | null {
+export interface ClaimResult {
+  text: string;
+  /** Diamantes recebidos (para a animação). */
+  gems: number;
+  /** A trilha foi completada e recomeçou. */
+  restarted: boolean;
+}
+
+/** Resgata um marco da trilha. */
+export function claimEventReward(i: number): ClaimResult | null {
   if (!eventClaimable(i)) return null;
+  const st = crystalState();
   const r = EVENT_TRACK[i];
-  eventState().claimed.push(i);
+  st.claimed.push(i);
   let text = r.label;
+  let gems = 0;
   switch (r.kind) {
     case 'gems':
-      save.diamonds += r.amount;
-      text = `+${r.amount} 💎`;
+      gems = r.amount;
+      text = r.label;
       break;
     case 'energy':
       save.energy = Math.max(save.energy, MAX_ENERGY);
@@ -81,17 +132,20 @@ export function claimEventReward(i: number): string | null {
       text = 'Energia recarregada!';
       break;
     case 'relic': {
-      const rng = new Rng(hashSeed('event-relic', eventInfo().id));
+      const rng = new Rng(hashSeed('track-relic', st.cycle, st.points));
       const relic = rng.pick(RELICS);
       const res = addRelic(relic);
-      text = `Relíquia: ${relic.name}${res.duplicate ? ' (+2 💎)' : ''}`;
+      text = `Relíquia: ${relic.name}`;
+      // addRelic já somou os diamantes de repetida; devolve aqui para somar uma vez só abaixo.
+      save.diamonds -= res.diamonds;
+      gems = res.diamonds;
       break;
     }
     case 'pick': {
       const pick = PICKS.find((p) => p.id === 'crystal')!;
       if (save.picks.includes(pick.id)) {
-        save.diamonds += r.amount;
-        text = `Você já tem a ${pick.name}: +${r.amount} 💎`;
+        gems = r.amount;
+        text = `Você já tem a ${pick.name}`;
       } else {
         save.picks.push(pick.id);
         text = `Picareta ${pick.name} desbloqueada!`;
@@ -101,8 +155,8 @@ export function claimEventReward(i: number): string | null {
     case 'skin': {
       const skin = SKINS.find((s) => s.id === 'crystal')!;
       if (save.skins.includes(skin.id)) {
-        save.diamonds += r.amount;
-        text = `Você já tem ${skin.name}: +${r.amount} 💎`;
+        gems = r.amount;
+        text = `Você já tem ${skin.name}`;
       } else {
         save.skins.push(skin.id);
         text = `Skin ${skin.name} desbloqueada!`;
@@ -110,11 +164,19 @@ export function claimEventReward(i: number): string | null {
       break;
     }
   }
+  save.diamonds += gems;
+  const last = EVENT_TRACK[EVENT_TRACK.length - 1].at;
+  const restarted = st.claimed.length === EVENT_TRACK.length;
+  if (restarted) {
+    st.cycle++;
+    st.points = Math.max(0, st.points - last);
+    st.claimed = [];
+  }
   persist();
-  return text;
+  return { text, gems, restarted };
 }
 
-// ---------- Expedições Especiais ----------
+// ---------- Desafios da semana ----------
 
 export interface SpecialDef {
   id: string;

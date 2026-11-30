@@ -238,8 +238,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     DEPTHS.map(([depth, reward]) => ({
       id: `depth-${r}-${depth}`,
       group: 'expedicao' as const,
-      title: `${REGION_NAMES[r]}: caverna ${depth}`,
-      desc: `Alcance a caverna ${depth} na Expedição.`,
+      title: `Infinito ${REGION_NAMES[r]}: caverna ${depth}`,
+      desc: `Alcance a caverna ${depth} no Modo Infinito.`,
       goal: depth,
       reward,
       badge: 'assets/ui/ins-4.png',

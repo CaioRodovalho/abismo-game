@@ -1,6 +1,6 @@
 # ABISMO — Guardiões das Profundezas
 
-Versão **6.1** — puzzle de mineração para Android, reescrito em **TypeScript + Phaser 4 + Capacitor 8**.
+Versão **6.2** — puzzle de mineração para Android, reescrito em **TypeScript + Phaser 4 + Capacitor 8**.
 
 A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index.html`](legacy/index.html).
 
@@ -16,15 +16,23 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
-## Sistemas do jogo (v6.1)
+## Novidades da v6.2
+
+- **Menu reorganizado**: *Jogar* leva à campanha (mapa → região → fases). Os outros modos ficam separados: **Modo Infinito** (antiga Expedição), **Puzzle do dia** e **Desafios da semana** (antigas Expedições especiais).
+- **Recompensa diária**: check-in de 7 dias (substitui o baú diário). Os **Cristais do Abismo** agora vêm só do check-in e liberam prêmios na Trilha dos Cristais, que recomeça ao ser completada.
+- **Mapa**: tocar numa região abre as fases (ou a tela de desbloqueio); as placas mostram o progresso real.
+- **Oficina**: o explorador foi redesenhado (mais arredondado) e a oficina mostra o desenho real da caverna, com poses (frente, andando, cavando, costas) e miniaturas de cada roupa e picareta.
+- **Diamantes**: ao ganhar, os diamantes explodem, voam até o contador e o número sobe, com som e vibração.
+
+## Sistemas do jogo
 
 - **Perfil, XP e nível**: cada caverna dá XP; cada nível novo dá 10 💎.
 - **Energia**: 5 unidades, cada derrota consome 1. Recarga gratuita 30 min após zerar, ou recarga com diamantes (100, dobrando no mesmo dia).
 - **Puzzle diário**: caverna difícil igual para todos no dia, entrada 12 💎, prêmio 36 💎, 1 tentativa, limite de gestos (todo gesto conta), sem desfazer/dicas.
-- **Missões diárias** (3) com resgate manual, **baú diário** e **conquistas** (42) com resgate.
+- **Missões diárias** (3) com resgate manual, **check-in diário** de 7 dias e **conquistas** (42) com resgate.
 - **Loja** de diamantes (modo de desenvolvimento: crédito grátis, sem cobrança real) e **Oficina** com skins e picaretas que aparecem no mineiro dentro da caverna.
-- **Relíquias**: 12 (comum, rara e épica por região), encontradas na Expedição; coleção completa dá 25 💎.
-- **Expedição**: 3 vidas, cartas por raridade a cada 3 cavernas e renascimento pago (15 💎, dobrando).
+- **Relíquias**: 12 (comum, rara e épica por região), encontradas no Modo Infinito; coleção completa dá 25 💎.
+- **Modo Infinito**: 3 vidas, cartas por raridade a cada 3 cavernas e renascimento pago (15 💎, dobrando).
 
 A arte dos menus (cenário do topo, mapa, retratos das skins, picaretas, ícones da barra inferior, insígnias, baú) foi recortada das ilustrações de referência e fica em `public/assets/ui/`. Para trocar por artes finais, basta substituir os arquivos mantendo os nomes. O tabuleiro usa o traço da v5, portado para `src/game/legacyArt.ts`.
 

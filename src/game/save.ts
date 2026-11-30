@@ -35,6 +35,10 @@ export interface SaveData {
   event: { id: number; points: number; claimed: number[] };
   specials: { day: string; status: Record<string, 'won' | 'lost'> };
   chestDay: string;
+  /** Check-in diário: último dia resgatado e dias seguidos no ciclo de 7. */
+  checkin: { day: string; streak: number };
+  /** Trilha dos Cristais do Abismo (cristais vêm só do check-in). */
+  crystals: { cycle: number; points: number; claimed: number[] };
   stats: { caves: number; digs: number; gems: number };
   settings: { sound: boolean; music: boolean; haptics: boolean };
 }
@@ -67,6 +71,8 @@ export const fresh = (): SaveData => ({
   event: { id: -1, points: 0, claimed: [] },
   specials: { day: '', status: {} },
   chestDay: '',
+  checkin: { day: '', streak: 0 },
+  crystals: { cycle: 0, points: 0, claimed: [] },
   stats: { caves: 0, digs: 0, gems: 0 },
   settings: { sound: true, music: true, haptics: true },
 });

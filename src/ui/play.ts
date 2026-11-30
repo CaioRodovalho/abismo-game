@@ -21,11 +21,12 @@ import {
   spendEnergy,
   trackMission,
 } from '../game/meta.ts';
-import { addEventPoints, setSpecialStatus, specialById, specialChambers, specialLimit, specialStatus, type SpecialDef } from '../game/events.ts';
+import { setSpecialStatus, specialById, specialChambers, specialLimit, specialStatus, type SpecialDef } from '../game/events.ts';
 import { dailyLevel, poolRoom } from '../game/pool.ts';
 import { REGIONS } from '../game/regions.ts';
 import { persist, save } from '../game/save.ts';
 import { Session } from '../game/session.ts';
+import { animateRewards, gemBurst } from './fx.ts';
 import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
 
@@ -147,7 +148,7 @@ export function playDaily() {
 /** Expedição especial: paga a entrada e joga as 3 câmaras da semana. */
 export function playSpecial(id: string) {
   const sp = specialById(id);
-  if (specialStatus(id) !== 'none') return toast('Você já jogou esta expedição hoje.');
+  if (specialStatus(id) !== 'none') return toast('Você já jogou este desafio hoje.');
   if (save.diamonds < sp.entry) return toast('Diamantes insuficientes.');
   save.diamonds -= sp.entry;
   setSpecialStatus(id, 'lost');
@@ -207,7 +208,7 @@ function start(level: Level) {
     mode === 'daily'
       ? `Termine em até ${gestureLimit} gestos. Sem desfazer e sem dicas!`
       : mode === 'special'
-        ? `Câmara ${chamber + 1}/3 · ${special!.rule}. ${special!.undo ? 'Dá para desfazer até depois de morrer.' : 'Morrer encerra a expedição.'}`
+        ? `Câmara ${chamber + 1}/3 · ${special!.rule}. ${special!.undo ? 'Dá para desfazer até depois de morrer.' : 'Morrer encerra o desafio.'}`
         : level.tip;
   tip.hidden = !tipText;
   tip.innerHTML = tipText ? `<b>${mode === 'daily' ? 'Desafio' : mode === 'special' ? 'Regra' : 'Dica'}</b> ${esc(tipText)}` : '';
@@ -248,7 +249,7 @@ function hud() {
     : daily
     ? `PUZZLE DIÁRIO · ${REGIONS[region].biome.toUpperCase()}`
     : run
-      ? `EXPEDIÇÃO · ${REGIONS[region].biome.toUpperCase()} · CAVERNA ${run.room}`
+      ? `INFINITO · ${REGIONS[region].biome.toUpperCase()} · CAVERNA ${run.room}`
       : `${REGIONS[region].biome.toUpperCase()} · FASE ${levelIndex + 1}`;
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
@@ -356,7 +357,7 @@ function restartConfirm() {
   if (session.moves === 0) return;
   if (run) {
     openModal(
-      `<h2>Recomeçar a caverna?</h2><p>Na expedição, recomeçar custa <b>1 vida</b>.</p>
+      `<h2>Recomeçar a caverna?</h2><p>No Modo Infinito, recomeçar custa <b>1 vida</b>.</p>
        <div class="row"><button class="btn stone" data-act="no">Cancelar</button><button class="btn danger" data-act="yes">Recomeçar ❤-1</button></div>`,
       {
         no: () => closeModal(),
@@ -452,7 +453,6 @@ function win() {
   if (mode === 'daily') return dailyWin();
   if (mode === 'special') return specialWin();
   if (run) return expeditionWin();
-  addEventPoints(2);
   const lvl = session.level;
   const moves = session.moves;
   const got = starsFor(lvl, moves);
@@ -475,7 +475,7 @@ function win() {
        <div class="big-stars">${stars(got)}</div>
        <p class="moves-line">${moves} movimentos ${lvl.par ? `· meta <b>${lvl.par}</b>` : ''}</p>
        ${got < 3 && lvl.par ? `<p class="muted small">Complete em ${lvl.par} movimentos para 3 estrelas.</p>` : ''}
-       ${reward ? `<span class="reward">${GEM} +${reward}</span>` : ''}<span class="reward">⭐ +${xp} XP</span>
+       ${reward ? `<span class="reward gem-reward" data-gems-reward="${reward}">${GEM} +<b>${reward}</b></span>` : ''}<span class="reward">⭐ +${xp} XP</span>
        ${levelUpNote(up)}
        ${unlocked.map((r) => `<div class="unlock">🔓 ${REGIONS[r].name} liberado!</div>`).join('')}
        <div class="row">
@@ -490,6 +490,7 @@ function win() {
       },
     );
     popStars(m);
+    animateRewards(m, 1000);
   }, 420);
 }
 
@@ -503,7 +504,6 @@ function dailyWin() {
   save.daily = { day: dayKey(), status: 'won' };
   save.diamonds += DAILY_REWARD;
   save.dailyWins++;
-  addEventPoints(6);
   const up = addXp(80);
   persist();
   setTimeout(() => {
@@ -511,12 +511,13 @@ function dailyWin() {
       `<small class="eyebrow">Puzzle diário</small><img class="chest-img" src="assets/ui/chest.png" alt=""><h2>Desafio vencido!</h2>
        <div class="big-stars">${stars(3)}</div>
        <p>${gestures} de ${gestureLimit} gestos</p>
-       <span class="reward">${GEM} +${DAILY_REWARD}</span><span class="reward">⭐ +80 XP</span>
+       <span class="reward gem-reward" data-gems-reward="${DAILY_REWARD}">${GEM} +<b>${DAILY_REWARD}</b></span><span class="reward">⭐ +80 XP</span>
        ${levelUpNote(up)}
        <button class="btn gold" data-act="ok" style="width:100%;margin-top:16px">Voltar ao início</button>`,
       { ok: () => leave(() => nav.home()) },
     );
     popStars(m);
+    animateRewards(m, 1000);
   }, 420);
 }
 
@@ -536,7 +537,6 @@ function dailyFail(reason: string) {
 function specialWin() {
   if (!special) return;
   const sp = special;
-  addEventPoints(3);
   if (chamber < 2) {
     setTimeout(() => {
       sfx('key');
@@ -548,19 +548,19 @@ function specialWin() {
   }
   setSpecialStatus(sp.id, 'won');
   save.diamonds += sp.reward;
-  addEventPoints(5);
   const up = addXp(120);
   persist();
   setTimeout(() => {
     const m = openModal(
-      `<small class="eyebrow">Expedição especial</small><img class="chest-img" src="assets/ui/chest.png" alt=""><h2>${esc(sp.name)} concluída!</h2>
+      `<small class="eyebrow">Desafio da semana</small><img class="chest-img" src="assets/ui/chest.png" alt=""><h2>${esc(sp.name)} concluída!</h2>
        <div class="big-stars">${stars(3)}</div>
-       <span class="reward">${GEM} +${sp.reward}</span><span class="reward">⭐ +120 XP</span><span class="reward">🔮 +14</span>
+       <span class="reward gem-reward" data-gems-reward="${sp.reward}">${GEM} +<b>${sp.reward}</b></span><span class="reward">⭐ +120 XP</span>
        ${levelUpNote(up)}
        <button class="btn gold" data-act="ok" style="width:100%;margin-top:16px">Voltar ao início</button>`,
       { ok: () => leave(() => nav.home()) },
     );
     popStars(m);
+    animateRewards(m, 1000);
   }, 420);
 }
 
@@ -568,7 +568,7 @@ function specialFail(reason: string) {
   ended = true;
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${reason}</h2><p>A expedição especial terminou. Amanhã você pode tentar de novo.</p>
+      `<div class="skull">✖</div><h2>${reason}</h2><p>O desafio da semana terminou. Amanhã você pode tentar de novo.</p>
        <button class="btn gold" data-act="ok" style="width:100%;margin-top:14px">Voltar ao início</button>`,
       { ok: () => leave(() => nav.home()) },
     );
@@ -579,12 +579,12 @@ function specialDeath(why: DeathReason) {
   if (!special?.undo) return specialFail(DEATH_TEXT[why]);
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2><p>Nesta expedição você pode voltar um passo.</p>
+      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2><p>Neste desafio você pode voltar um passo.</p>
        <div class="row"><button class="btn stone" data-act="quit">Desistir</button><button class="btn gold" data-act="undo">↶ Desfazer</button></div>`,
       {
         quit: () => {
           closeModal();
-          specialFail('Expedição abandonada');
+          specialFail('Desafio abandonado');
         },
         undo: () => {
           closeModal();
@@ -604,7 +604,6 @@ function expeditionWin() {
   const best = save.expeditionBest[region] ?? 0;
   if (r.room > best) save.expeditionBest[region] = r.room;
   const up = addXp(10 + r.room);
-  addEventPoints(2);
   const relic = rollRelic(region, new Rng(hashSeed(r.seed, 'relic', r.room)));
   persist();
   const cleared = r.room;
@@ -615,7 +614,7 @@ function expeditionWin() {
   };
   setTimeout(() => {
     if (up) toast(`⬆ Subiu de nível! +${up * 10} 💎`);
-    else toast(`+${gain} 💎`);
+    void gemBurst(gain, { x: innerWidth / 2, y: innerHeight * 0.4 });
     if (relic) {
       const res = addRelic(relic);
       sfx('rare');
@@ -761,10 +760,10 @@ function gameOver() {
   const r = run;
   const best = save.expeditionBest[region] ?? 0;
   openModal(
-    `<small class="eyebrow">Expedição encerrada</small><h2>Caverna ${r.room}</h2>
+    `<small class="eyebrow">Fim da descida</small><h2>Caverna ${r.room}</h2>
      <p>Você chegou à caverna <b>${r.room}</b> do ${esc(REGIONS[region].name)}.${r.room - 1 >= best && r.room > 1 ? ' <b style="color:#ffd56a">Novo recorde!</b>' : ''}</p>
      <span class="reward">${GEM} +${r.diamonds} coletados</span>
-     <div class="row"><button class="btn stone" data-act="home">Início</button><button class="btn gold" data-act="again">Nova expedição</button></div>`,
+     <div class="row"><button class="btn stone" data-act="home">Início</button><button class="btn gold" data-act="again">Jogar de novo</button></div>`,
     {
       home: () => leave(() => nav.home()),
       again: () => guard(() => playExpedition(region)),
@@ -830,7 +829,7 @@ function showRunCards() {
   const counts = new Map<string, number>();
   run.cards.forEach((c) => counts.set(c, (counts.get(c) ?? 0) + 1));
   openModal(
-    `<h2>Cartas da expedição</h2><div class="card-list">${[...counts]
+    `<h2>Suas cartas</h2><div class="card-list">${[...counts]
       .map(([id, n]) => {
         const c = cardById(id as CardDef['id']);
         return `<div class="card-mini ${c.rarity}" style="--rc:${RARITY[c.rarity].color}"><span>${c.icon}</span><div><b>${esc(c.name)}${n > 1 ? ` ×${n}` : ''}</b><small>${esc(c.desc)}</small></div></div>`;
@@ -844,7 +843,7 @@ function showRunCards() {
 
 export function pause() {
   if (!session || modalOpen()) return;
-  const quitLabel = mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? 'Abandonar expedição' : 'Sair para as fases';
+  const quitLabel = mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? mode === 'special' ? 'Abandonar desafio' : 'Encerrar descida' : 'Sair para as fases';
   openModal(
     `<h2>Pausa</h2><p class="muted">${esc(session.level.name)}</p>
      <div class="col">
@@ -867,7 +866,7 @@ export function pause() {
       quit: () => {
         closeModal();
         if (mode === 'daily') dailyFail('Desafio abandonado');
-        else if (mode === 'special') specialFail('Expedição abandonada');
+        else if (mode === 'special') specialFail('Desafio abandonado');
         else if (run) gameOver();
         else leave(() => nav.levels(region));
       },

@@ -327,13 +327,47 @@ export function buildMiner(sink: TextureSink, skinId: string, pickId: string) {
   }
 }
 
-/** Prévia do explorador para os menus (data URL). */
-export function minerPreview(skinId: string, pickId: string, size = 256): string {
+export type PreviewPose = 'front' | 'dig' | 'side' | 'back';
+const PREVIEW_POSES: Record<PreviewPose, A.MinerPose> = {
+  front: { side: false, back: false, stride: 0, swing: 0 },
+  dig: { side: true, back: false, stride: 0.2, swing: 1 },
+  side: { side: true, back: false, stride: 0.6, swing: 0 },
+  back: { side: false, back: true, stride: 0, swing: 0 },
+};
+const previewCache = new Map<string, string>();
+
+/** O explorador de verdade (mesmo desenho da caverna) como imagem para os menus. Fica em cache. */
+export function minerPreview(skinId: string, pickId: string, size = 256, pose: PreviewPose = 'front'): string {
+  const key = `${skinId}|${pickId}|${size}|${pose}`;
+  const hit = previewCache.get(key);
+  if (hit) return hit;
+  const [cv, c] = canvas(size, size);
+  // Margem para a ponta da picareta não encostar na borda.
+  c.scale(size / 72, size / 72);
+  c.translate(4, 5);
+  A.useContext(c, 'forest');
+  A.artMiner(skinById(skinId).colors, pickById(pickId).colors, PREVIEW_POSES[pose]);
+  const url = cv.toDataURL('image/png');
+  previewCache.set(key, url);
+  return url;
+}
+
+/** Ícone da picareta (mesmo desenho usado na mão do explorador). */
+export function pickIcon(pickId: string, size = 160): string {
+  const key = `pick|${pickId}|${size}`;
+  const hit = previewCache.get(key);
+  if (hit) return hit;
   const [cv, c] = canvas(size, size);
   c.scale(size / 64, size / 64);
   A.useContext(c, 'forest');
-  A.artMiner(skinById(skinId).colors, pickById(pickId).colors, { side: false, back: false, stride: 0, swing: 0 });
-  return cv.toDataURL('image/png');
+  const col = pickById(pickId).colors;
+  A.artGlow(32, 28, 30, col.metal + '55');
+  c.translate(17.7, 49);
+  c.scale(1.9, 1.9);
+  A.artPickTool(col);
+  const url = cv.toDataURL('image/png');
+  previewCache.set(key, url);
+  return url;
 }
 
 /** Ícone de relíquia desenhado como cristal (data URL). */
