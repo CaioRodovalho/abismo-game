@@ -13,7 +13,7 @@ export const MECHANICS: Record<string, { name: string; icon: string; desc: strin
   iceRock: { name: 'Rochas no gelo', icon: '🧊', desc: 'Rochas empurradas no gelo deslizam até parar.' },
   fragile: { name: 'Gelo rachado', icon: '≋', desc: 'Vira espinhos depois que você sai dele. Não dá para voltar.' },
   crawler: { name: 'Rastejador', icon: '🐛', desc: 'Anda de um lado a outro. Encostar é fatal. Uma rocha em queda o transforma em diamante.' },
-  wait: { name: 'Esperar', icon: '⏳', desc: 'O botão de espera passa um turno sem se mover.' },
+  wait: { name: 'O tempo corre', icon: '⏳', desc: 'Nesta caverna, criaturas, bombas e gêiseres andam sozinhos a cada segundo, mesmo se você ficar parado.' },
   lava: { name: 'Lava', icon: '🌋', desc: 'Mortal. Uma rocha jogada na lava esfria e vira chão.' },
   bomb: { name: 'Bomba e obsidiana', icon: '💣', desc: 'Toque na bomba para acender: explode em 3 turnos. Só explosões quebram obsidiana.' },
   geyser: { name: 'Gêiser', icon: '♨', desc: 'Entra em erupção a cada 4 turnos. Brilha vermelho um turno antes.' },

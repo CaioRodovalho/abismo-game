@@ -43,18 +43,18 @@ export interface CardDef {
 export const CARDS: CardDef[] = [
   { id: 'pouch', rarity: 'common', name: 'Bolsa de Couro', icon: '👝', desc: '+2 💎 ao concluir cada caverna.' },
   { id: 'breath', rarity: 'common', name: 'Fôlego', icon: '↶', desc: '+3 cargas de desfazer.' },
-  { id: 'lantern', rarity: 'common', name: 'Lampião', icon: '🏮', desc: '+1 dica (mostra o próximo passo).' },
+  { id: 'lantern', rarity: 'common', name: 'Lampião', icon: '🏮', desc: 'Criaturas, bombas e gêiseres andam mais devagar.', max: 2 },
   { id: 'sharpPick', rarity: 'common', name: 'Picareta Afiada', icon: '⛏', desc: 'Raízes e gelo espesso quebram com um golpe.', max: 1 },
   { id: 'clover', rarity: 'rare', name: 'Trevo do Mineiro', icon: '☘', desc: 'Cartas raras ou melhores aparecem com mais frequência.', max: 3 },
   { id: 'helmet', rarity: 'rare', name: 'Capacete Reforçado', icon: '⛑', desc: 'Resiste a 1 rocha em queda por caverna.', max: 2 },
   { id: 'heart', rarity: 'rare', name: 'Coração Extra', icon: '❤', desc: '+1 vida.' },
-  { id: 'map', rarity: 'rare', name: 'Mapa do Cartógrafo', icon: '🗺', desc: '+3 dicas.' },
+  { id: 'map', rarity: 'rare', name: 'Mapa do Cartógrafo', icon: '🗺', desc: '+1 dinamite e +2 cargas de desfazer.' },
   { id: 'prospector', rarity: 'epic', name: 'Faro de Garimpeiro', icon: '💎', desc: 'Diamantes da expedição valem o dobro.', max: 1 },
   { id: 'dynamite', rarity: 'epic', name: 'Dinamite', icon: '🧨', desc: '+2 dinamites: explodem tudo ao seu redor sem ferir você.' },
   { id: 'phoenix', rarity: 'epic', name: 'Pena de Fênix', icon: '🪶', desc: 'Ao morrer, volte um passo no tempo em vez de perder vida.' },
   { id: 'hourglass', rarity: 'epic', name: 'Ampulheta', icon: '⌛', desc: 'Desfazer ilimitado nesta expedição.', max: 1 },
   { id: 'abyssHeart', rarity: 'legendary', name: 'Coração do Abismo', icon: '✦', desc: '+2 vidas e cura total.', max: 1 },
-  { id: 'guardianSight', rarity: 'legendary', name: 'Visão do Guardião', icon: '👁', desc: 'Revela a solução completa de 1 caverna.' },
+  { id: 'guardianSight', rarity: 'legendary', name: 'Visão do Guardião', icon: '👁', desc: 'Congela o tempo: criaturas, bombas e gêiseres só andam quando você anda.', max: 1 },
 ];
 
 export const cardById = (id: CardId) => CARDS.find((c) => c.id === id)!;
@@ -67,14 +67,16 @@ export interface RunState {
   maxLives: number;
   undos: number;
   unlimitedUndo: boolean;
-  hints: number;
+  /** Cartas Lampião: cada uma deixa o tempo das cavernas mais lento. */
+  slow: number;
   dynamite: number;
   phoenix: number;
   helmet: number;
   pouch: number;
   multiplier: number;
   sharpPick: boolean;
-  sight: number;
+  /** Visão do Guardião: o tempo só corre quando o explorador age. */
+  freeze: boolean;
   luck: number;
   diamonds: number;
   cards: CardId[];
@@ -89,14 +91,14 @@ export function newRun(region: string, seed: number): RunState {
     maxLives: 3,
     undos: 3,
     unlimitedUndo: false,
-    hints: 1,
+    slow: 0,
     dynamite: 0,
     phoenix: 0,
     helmet: 0,
     pouch: 0,
     multiplier: 1,
     sharpPick: false,
-    sight: 0,
+    freeze: false,
     luck: 0,
     diamonds: 0,
     cards: [],
@@ -114,7 +116,7 @@ export function applyCard(run: RunState, id: CardId) {
       run.undos += 3;
       break;
     case 'lantern':
-      run.hints += 1;
+      run.slow += 1;
       break;
     case 'sharpPick':
       run.sharpPick = true;
@@ -130,7 +132,8 @@ export function applyCard(run: RunState, id: CardId) {
       run.maxLives += 1;
       break;
     case 'map':
-      run.hints += 3;
+      run.dynamite += 1;
+      run.undos += 2;
       break;
     case 'prospector':
       run.multiplier = 2;
@@ -149,7 +152,7 @@ export function applyCard(run: RunState, id: CardId) {
       run.lives = run.maxLives;
       break;
     case 'guardianSight':
-      run.sight += 1;
+      run.freeze = true;
       break;
   }
 }

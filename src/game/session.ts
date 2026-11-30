@@ -39,6 +39,18 @@ export class Session {
     return { next, rec };
   }
 
+  /**
+   * O tempo passa sozinho (cavernas com criaturas, bombas ou gêiseres).
+   * Não conta movimento nem entra no histórico: desfazer volta para antes da última ação do jogador.
+   */
+  tick(): { next: State; rec: Recorder } | null {
+    const rec: Recorder = { events: [], frames: [] };
+    const next = step(this.state, 4, rec);
+    if (!next) return null;
+    this.state = next;
+    return { next, rec };
+  }
+
   blast(): { next: State; rec: Recorder } {
     const rec: Recorder = { events: [], frames: [] };
     const next = dynamite(this.state, rec);

@@ -10,8 +10,10 @@ import { loadSave, save } from './game/save.ts';
 import { $, closeModal, modalOpen } from './ui/dom.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
-import { backFromMenus, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, settings, shopPage } from './ui/screens.ts';
+import { backFromMenus, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, revealRegion, settings, shopPage } from './ui/screens.ts';
 import './style.css';
+import './menu-parts.css';
+import './menu.css';
 
 async function boot() {
   await loadSave();
@@ -39,6 +41,7 @@ async function boot() {
 
   nav.home = home;
   nav.levels = levels;
+  nav.unlocked = revealRegion;
   nav.codex = codex;
   nav.settings = settings;
   nav.playCampaign = playCampaign;

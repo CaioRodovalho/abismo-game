@@ -5,6 +5,8 @@ export const nav = {
   home: () => {},
   map: (_region?: RegionId) => {},
   levels: (_region?: RegionId) => {},
+  /** Volta ao mapa e comemora a camada recém-liberada. */
+  unlocked: (_region: RegionId) => {},
   codex: () => {},
   settings: (_back: () => void, _inGame?: boolean) => {},
   energy: (_next?: () => void) => {},

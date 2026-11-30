@@ -234,3 +234,31 @@ export function animateRewards(root: HTMLElement, delay = 350) {
     }, delay + i * 250);
   });
 }
+
+/**
+ * Etiqueta vermelha "−1" que sobe de onde o recurso foi gasto (energia, desfazer, vida),
+ * e um tranco no próprio contador, para o custo nunca passar despercebido.
+ */
+export function costPop(anchor: Element | null | undefined, html: string) {
+  if (!anchor) return;
+  const p = centerOf(anchor);
+  const el = document.createElement('div');
+  el.className = 'fx-cost';
+  el.innerHTML = html;
+  el.style.left = `${p.x}px`;
+  el.style.top = `${p.y}px`;
+  layer().appendChild(el);
+  el.animate(
+    [
+      { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
+      { transform: 'translate(-50%,-120%) scale(1.2)', opacity: 1, offset: 0.2 },
+      { transform: 'translate(-50%,-190%) scale(1)', opacity: 1, offset: 0.75 },
+      { transform: 'translate(-50%,-240%) scale(.95)', opacity: 0 },
+    ],
+    { duration: 1500, easing: 'ease-out' },
+  ).onfinish = () => el.remove();
+  (anchor as HTMLElement).animate?.(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }],
+    { duration: 360, easing: 'ease-out' },
+  );
+}

@@ -7,7 +7,6 @@
     <meta name="color-scheme" content="dark" />
     <title>ABISMO — Guardiões das Profundezas</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="assets/ui/home-hero.webp" as="image" />
   </head>
   <body>
     <div id="app">
@@ -17,7 +16,7 @@
         <header class="hud-top">
           <button class="icon-btn" data-act="pause" aria-label="Pausar">❚❚</button>
           <div class="hud-title">
-            <small id="hud-sub"></small>
+            <span id="hud-mode" class="mode-tag"></span>
             <b id="hud-name"></b>
           </div>
           <div class="hud-stats">
@@ -30,9 +29,7 @@
         <footer class="hud-bottom">
           <button data-act="undo" aria-label="Desfazer"><span>↶</span><small>Desfazer</small><em></em></button>
           <button data-act="restart" aria-label="Recomeçar"><span>↻</span><small>Recomeçar</small></button>
-          <button data-act="wait" aria-label="Esperar um turno" hidden><span>⏳</span><small>Esperar</small></button>
           <button data-act="dynamite" aria-label="Dinamite" hidden><span>🧨</span><small>Dinamite</small><em></em></button>
-          <button data-act="hint" aria-label="Dica"><span>💡</span><small>Dica</small><em></em></button>
         </footer>
       </div>
 

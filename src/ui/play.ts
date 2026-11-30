@@ -1,13 +1,13 @@
 import { applyCard, cardById, drawCards, newRun, RARITY, type CardDef, type RunState } from '../core/cards.ts';
 import { MECHANICS, mechanicsIn } from '../core/mechanics.ts';
 import { hashSeed, Rng } from '../core/rng.ts';
-import { decodePath } from '../core/solver.ts';
 import type { DeathReason, Dir, GameEvent, Level, RegionId, State } from '../core/types.ts';
 import { relicIcon } from '../game/art.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
 import { BoardScene } from '../game/BoardScene.ts';
 import { CAMPAIGN, refreshUnlocks, starsFor } from '../game/campaign.ts';
-import { generateRoom, solveFrom } from '../game/jobs.ts';
+import { REGION_ORDER } from '../game/regions.ts';
+import { generateRoom } from '../game/jobs.ts';
 import {
   addRelic,
   addXp,
@@ -24,14 +24,19 @@ import {
 import { setSpecialStatus, specialById, specialChambers, specialLimit, specialStatus, type SpecialDef } from '../game/events.ts';
 import { dailyLevel, poolRoom } from '../game/pool.ts';
 import { REGIONS } from '../game/regions.ts';
+import { haptic } from '../game/platform.ts';
 import { persist, save } from '../game/save.ts';
 import { Session } from '../game/session.ts';
-import { animateRewards, gemBurst } from './fx.ts';
+import { animateRewards, costPop, gemBurst } from './fx.ts';
 import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
 
-const HINT_PRICE = 10;
 const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
+const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
+/** Cargas de desfazer por tentativa numa fase da campanha (voltam ao recomeçar). */
+const LEVEL_UNDOS = 3;
+/** Intervalo do tempo que corre sozinho nas cavernas com criaturas, bombas e gêiseres. */
+const TICK_MS = 1150;
 
 const DEATH_TEXT: Record<DeathReason, string> = {
   crush: 'Esmagado pelas rochas!',
@@ -44,6 +49,14 @@ const DEATH_TEXT: Record<DeathReason, string> = {
 
 type Mode = 'campaign' | 'expedition' | 'daily' | 'special';
 
+/** Como cada modo se apresenta durante a partida (etiqueta, ícone e cor). */
+const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = {
+  campaign: { label: 'Descida', icon: '⛏', color: '#ffc35a' },
+  expedition: { label: 'Infinito', icon: '∞', color: '#59e0ff' },
+  daily: { label: 'Puzzle do dia', icon: '🧩', color: '#c890ff' },
+  special: { label: 'Desafio', icon: '🏆', color: '#ff7a7a' },
+};
+
 const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp' };
 
 let scene: BoardScene;
@@ -54,8 +67,10 @@ let levelIndex = 0;
 let run: RunState | null = null;
 let revives = 0;
 let queued: Dir | null = null;
-let sight = false;
 let ended = false;
+/** Cargas de desfazer restantes nesta tentativa (campanha). */
+let undosLeft = LEVEL_UNDOS;
+let tickTimer = 0;
 /** Puzzle diário: todo gesto conta, inclusive os bloqueados. */
 let gestures = 0;
 let gestureLimit = 0;
@@ -67,7 +82,7 @@ let moveLimit = 0;
 
 export function initPlay(board: BoardScene) {
   scene = board;
-  scene.onInput = (d) => input(d);
+  scene.onInput = (d, repeat) => input(d, repeat);
   scene.gemTarget = () => {
     const r = $('#hud-gems').getBoundingClientRect();
     return BoardScene.cssToCanvas(r.left + 16, r.top + r.height / 2);
@@ -76,16 +91,15 @@ export function initPlay(board: BoardScene) {
     pause: () => pause(),
     undo: () => undo(),
     restart: () => restartConfirm(),
-    hint: () => hint(),
-    wait: () => input(4),
     dynamite: () => blast(),
   });
   window.addEventListener('keydown', (e) => {
     if (!session || modalOpen() || $('#hud').hidden) return;
-    const map: Record<string, Dir> = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3, Space: 4 };
+    const map: Record<string, Dir> = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
     if (e.code in map) {
       e.preventDefault();
-      input(map[e.code]);
+      // Tecla segurada não enfileira passos extras (evita andar demais).
+      input(map[e.code], e.repeat);
     } else if (e.code === 'KeyZ' || e.code === 'Backspace') undo();
     else if (e.code === 'KeyR') restartConfirm();
     else if (e.code === 'Escape') pause();
@@ -196,27 +210,73 @@ function start(level: Level) {
   closeModal();
   ended = false;
   queued = null;
-  sight = false;
+  undosLeft = LEVEL_UNDOS;
   session = new Session(level, run ? 'expedition' : 'campaign', run ?? undefined);
   scene.setOutfit(save.skin, save.pick);
   scene.setRendering(true);
   $('#hud').hidden = false;
   $('#app').style.setProperty('--accent', REGIONS[region].accent);
+  $('#hud').dataset.mode = mode;
+  $('#hud').style.setProperty('--mode', MODE_LOOK[mode].color);
+  scene.setModeColor(MODE_LOOK[mode].color);
   $('#game-root').style.backgroundImage = `linear-gradient(180deg, rgba(5,9,18,.78), rgba(5,9,18,.9)), url(assets/ui/${BOARD_BG[region]})`;
   const tip = $('#tip-banner');
   const tipText =
     mode === 'daily'
-      ? `Termine em até ${gestureLimit} gestos. Sem desfazer e sem dicas!`
+      ? `Termine em até ${gestureLimit} gestos. Sem desfazer!`
       : mode === 'special'
         ? `Câmara ${chamber + 1}/3 · ${special!.rule}. ${special!.undo ? 'Dá para desfazer até depois de morrer.' : 'Morrer encerra o desafio.'}`
         : level.tip;
   tip.hidden = !tipText;
-  tip.innerHTML = tipText ? `<b>${mode === 'daily' ? 'Desafio' : mode === 'special' ? 'Regra' : 'Dica'}</b> ${esc(tipText)}` : '';
+  tip.innerHTML = tipText ? `<b>${mode === 'daily' ? 'Desafio' : mode === 'special' ? 'Regra' : 'Lembrete'}</b> ${esc(tipText)}` : '';
   setMusicScene('game');
   hud();
   relayout();
   scene.loadBoard(session.state, region);
   if (mode !== 'daily' && mode !== 'special') introduce(level, session.state);
+  armTick();
+}
+
+// ---------- O tempo corre sozinho ----------
+
+/** Intervalo do tempo nesta caverna (0 = parado). */
+function tickInterval() {
+  if (!session?.timed) return 0;
+  if (run?.freeze) return 0;
+  return TICK_MS * 1.4 ** (run?.slow ?? 0);
+}
+
+/** Reinicia a contagem até o próximo passo do mundo (cada ação do jogador zera a contagem). */
+function armTick() {
+  clearTimeout(tickTimer);
+  const ms = tickInterval();
+  if (!ms || ended || !session) return;
+  tickTimer = window.setTimeout(autoTick, ms);
+  const ring = document.querySelector<HTMLElement>('#hud-chips .chip.time i');
+  if (ring) {
+    ring.style.animation = 'none';
+    void ring.offsetWidth;
+    ring.style.animation = `time-fill ${ms}ms linear forwards`;
+  }
+}
+
+/** Jogo parado por menu, pausa ou app em segundo plano. */
+const halted = () => modalOpen() || !$('#screen').hidden || document.hidden || $('#hud').hidden;
+
+async function autoTick() {
+  if (!session || ended) return;
+  if (halted() || scene.busy) return armTick();
+  const r = session.tick();
+  if (!r) return armTick();
+  track(r.rec.events);
+  await scene.play(r.rec.frames, r.next, r.rec.events);
+  hud();
+  if (r.next.won) return win();
+  if (r.next.dead) return death(r.next.dead);
+  const q = queued;
+  queued = null;
+  if (q !== null) void input(q);
+  else armTick();
 }
 
 /** Mostra a ficha de mecânicas que o jogador ainda não viu. */
@@ -244,20 +304,24 @@ function hud() {
   const daily = mode === 'daily';
   $('#hud-name').textContent = lvl.name;
   const sp = mode === 'special';
-  $('#hud-sub').textContent = sp
-    ? `ESPECIAL · ${special!.name.toUpperCase()} · CÂMARA ${chamber + 1}/3`
+  const look = MODE_LOOK[mode];
+  const where = sp
+    ? `câmara ${chamber + 1}/3`
     : daily
-    ? `PUZZLE DIÁRIO · ${REGIONS[region].biome.toUpperCase()}`
-    : run
-      ? `INFINITO · ${REGIONS[region].biome.toUpperCase()} · CAVERNA ${run.room}`
-      : `${REGIONS[region].biome.toUpperCase()} · FASE ${levelIndex + 1}`;
+      ? REGIONS[region].name
+      : run
+        ? `caverna ${run.room}`
+        : `fase ${levelIndex + 1}`;
+  $('#hud-mode').innerHTML = `<i>${look.icon}</i><b>${look.label}</b><span>${where}</span>`;
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
   $('#hud-moves b').textContent = String(daily ? gestures : session.moves);
   $('#hud-par').textContent = daily ? `/${gestureLimit}` : moveLimit && sp ? `/${moveLimit}` : lvl.par ? `/${lvl.par}` : '';
   $('#hud-moves').classList.toggle('over', daily ? gestureLimit - gestures <= 3 : sp && moveLimit ? moveLimit - session.moves <= 3 : !!lvl.par && session.moves > lvl.par);
   const chips: string[] = [];
-  if (mode === 'campaign' || mode === 'expedition') chips.push(`<span class="chip ${save.energy <= 1 ? 'warn' : ''}"><img src="assets/ui/ico-bolt.png" alt="">${save.energy}/${MAX_ENERGY}</span>`);
+  if (mode === 'campaign' || mode === 'expedition') chips.push(`<span class="chip energy ${save.energy <= 1 ? 'warn' : ''}"><img src="assets/ui/ico-bolt.png" alt="">${save.energy}/${MAX_ENERGY}</span>`);
+  if (tickInterval()) chips.push('<span class="chip time" title="O tempo corre sozinho nesta caverna"><i></i>Tempo correndo</span>');
+  else if (session.timed && run?.freeze) chips.push('<span class="chip">👁 Tempo congelado</span>');
   if (s.keys > 0) chips.push(`<span class="chip">🔑 ${s.keys}</span>`);
   if (run) {
     chips.unshift(`<span class="chip lives">${'❤'.repeat(Math.max(0, run.lives))}<i>${'❤'.repeat(Math.max(0, run.maxLives - run.lives))}</i></span>`);
@@ -271,16 +335,37 @@ function hud() {
 
   const undoBtn = $('[data-act=undo]');
   undoBtn.hidden = daily || (sp && !special!.undo);
-  undoBtn.toggleAttribute('disabled', !session.canUndo() || (!!run && !run.unlimitedUndo && run.undos <= 0));
-  $('em', undoBtn).textContent = run && !run.unlimitedUndo ? String(run.undos) : '';
+  const charges = undoCharges();
+  undoBtn.toggleAttribute('disabled', !session.canUndo() || charges === 0);
+  $('em', undoBtn).textContent = charges === Infinity ? '' : String(charges);
   $('[data-act=restart]').hidden = daily || (sp && !special!.undo);
-  $('[data-act=wait]').hidden = !session.timed;
   const dyn = $('[data-act=dynamite]');
   dyn.hidden = !run || run.dynamite <= 0;
   $('em', dyn).textContent = run ? String(run.dynamite) : '';
-  const hintBtn = $('[data-act=hint]');
-  hintBtn.hidden = daily || sp;
-  $('em', hintBtn).textContent = run ? String(run.hints + (run.sight > 0 ? 1 : 0)) : save.freeHints > 0 ? `${save.freeHints} grátis` : `${HINT_PRICE}💎`;
+}
+
+/** Cargas de desfazer disponíveis agora (Infinity = sem limite). */
+function undoCharges() {
+  if (mode === 'daily') return 0;
+  if (mode === 'special') return special?.undo ? Infinity : 0;
+  if (run) return run.unlimitedUndo ? Infinity : run.undos;
+  return undosLeft;
+}
+
+/** Gasta uma carga de desfazer. Retorna false se não houver. */
+function spendUndo(): boolean {
+  const n = undoCharges();
+  if (n <= 0) {
+    toast(run ? 'Sem cargas de desfazer. Cartas Fôlego e Mapa dão mais.' : 'Sem desfazer nesta tentativa. Recomeçar devolve as 3 cargas.', 2400);
+    haptic('error');
+    return false;
+  }
+  if (n !== Infinity) {
+    if (run) run.undos--;
+    else undosLeft--;
+    costPop($('[data-act=undo]'), '↶ −1');
+  }
+  return true;
 }
 
 // ---------- Jogadas ----------
@@ -302,13 +387,14 @@ function track(events: GameEvent[]) {
   }
 }
 
-async function input(d: Dir) {
-  if (!session || ended || modalOpen()) return;
+async function input(d: Dir, repeat = false) {
+  if (!session || ended || modalOpen() || d === 4) return;
   if (scene.busy) {
-    queued = d;
+    // Só gestos novos entram na fila; arrastar o dedo ou segurar a tecla não acumula passos.
+    if (!repeat) queued = d;
     return;
   }
-  if (d === 4 && !session.timed) return;
+  clearTimeout(tickTimer);
   if (mode === 'daily') gestures++;
   const r = session.move(d);
   if (!r) {
@@ -318,6 +404,7 @@ async function input(d: Dir) {
       hud();
       if (gestures >= gestureLimit) dailyFail('Limite de gestos atingido!');
     }
+    armTick();
     return;
   }
   if (r.rec.events.some((e) => e.t === 'hit' || e.t === 'lit')) scene.bump(d, true);
@@ -329,19 +416,16 @@ async function input(d: Dir) {
   if (r.next.dead) return death(r.next.dead);
   if (mode === 'daily' && gestures >= gestureLimit) return dailyFail('Limite de gestos atingido!');
   if (mode === 'special' && moveLimit && session.moves >= moveLimit) return specialFail('Limite de movimentos atingido!');
-  if (sight) void hint(true);
   const q = queued;
   queued = null;
   if (q !== null) void input(q);
+  else armTick();
 }
 
 function undo() {
   if (!session || scene.busy || !session.canUndo() || mode === 'daily') return;
   if (mode === 'special' && !special?.undo) return;
-  if (run && !run.unlimitedUndo) {
-    if (run.undos <= 0) return toast('Sem cargas de desfazer.');
-    run.undos--;
-  }
+  if (!spendUndo()) return;
   const s = session.undo();
   if (!s) return;
   queued = null;
@@ -349,6 +433,7 @@ function undo() {
   ended = false;
   scene.jump(s);
   hud();
+  armTick();
 }
 
 function restartConfirm() {
@@ -357,8 +442,10 @@ function restartConfirm() {
   if (session.moves === 0) return;
   if (run) {
     openModal(
-      `<h2>Recomeçar a caverna?</h2><p>No Modo Infinito, recomeçar custa <b>1 vida</b>.</p>
-       <div class="row"><button class="btn stone" data-act="no">Cancelar</button><button class="btn danger" data-act="yes">Recomeçar ❤-1</button></div>`,
+      `<h2>Recomeçar a caverna?</h2>
+       ${costList([{ icon: '❤', label: 'Vida', value: '−1', note: `restam ${run.lives - 1} de ${run.maxLives}`, kind: 'life' }])}
+       <p class="muted small">No Modo Infinito, recomeçar custa 1 vida.</p>
+       <div class="row"><button class="btn stone" data-act="no">Cancelar</button><button class="btn danger" data-act="yes">Recomeçar · ❤ −1</button></div>`,
       {
         no: () => closeModal(),
         yes: () => {
@@ -376,59 +463,53 @@ function restart() {
   if (!session) return;
   ended = false;
   queued = null;
+  undosLeft = LEVEL_UNDOS;
   scene.snap(session.restart());
   hud();
-}
-
-async function hint(auto = false) {
-  if (!session || scene.busy || ended || mode === 'daily' || mode === 'special') return;
-  if (!auto) {
-    if (run) {
-      if (run.sight > 0 && !sight) {
-        run.sight--;
-        sight = true;
-        toast('👁 Visão do Guardião: a rota será revelada a cada passo.');
-      } else if (!sight && run.hints <= 0) return toast('Sem dicas. Cartas Lampião e Mapa dão mais.');
-    } else if (save.freeHints <= 0 && save.diamonds < HINT_PRICE) {
-      return toast(`Dicas custam ${HINT_PRICE} 💎.`);
-    }
-  }
-  const at = session.state;
-  // A fase já tem a solução gravada: use-a enquanto o jogador está no início.
-  let path: Dir[] | null = null;
-  const sol = session.level.solution ? decodePath(session.level.solution) : null;
-  if (sol && session.history.length === 0) path = sol;
-  else {
-    $('[data-act=hint]').classList.add('thinking');
-    path = await solveFrom(at);
-    $('[data-act=hint]').classList.remove('thinking');
-  }
-  if (session.state !== at) return;
-  if (!path || !path.length) {
-    toast('Sem saída daqui. Desfaça alguns passos.', 2600);
-    return;
-  }
-  if (!auto) {
-    if (run) {
-      if (!sight) run.hints--;
-    } else if (save.freeHints > 0) save.freeHints--;
-    else save.diamonds -= HINT_PRICE;
-    session.usedHint = true;
-    persist();
-    hud();
-  }
-  scene.showHint(path[0]);
+  armTick();
 }
 
 async function blast() {
   if (!session || !run || run.dynamite <= 0 || scene.busy || ended) return;
   run.dynamite--;
+  clearTimeout(tickTimer);
   const r = session.blast();
   track(r.rec.events);
   hud();
   await scene.play(r.rec.frames, r.next, r.rec.events);
   hud();
+  armTick();
 }
+
+// ---------- Custos à vista ----------
+
+interface Cost {
+  icon: string;
+  label: string;
+  value: string;
+  note?: string;
+  kind: 'energy' | 'life' | 'gem' | 'undo' | 'skill' | 'free';
+}
+
+/** Recibo do que a derrota (ou a ação) gastou, para não haver surpresa. */
+function costList(costs: Cost[]) {
+  return `<div class="costs">${costs
+    .map((c) => `<div class="cost ${c.kind}"><span class="cost-ic">${c.icon}</span><span class="cost-label">${c.label}${c.note ? `<small>${c.note}</small>` : ''}</span><b>${c.value}</b></div>`)
+    .join('')}</div>`;
+}
+
+/** Botão de escolha com o custo escrito embaixo. */
+function choice(act: string, title: string, cost: string, primary = false, disabled = false) {
+  return `<button class="choice ${primary ? 'primary' : ''}" data-act="${act}" ${disabled ? 'disabled' : ''}><b>${title}</b><small>${cost}</small></button>`;
+}
+
+const energyCost = (): Cost => ({
+  icon: BOLT,
+  label: 'Energia',
+  value: '−1',
+  note: save.energy > 0 ? `restam ${save.energy} de ${MAX_ENERGY}` : 'acabou',
+  kind: 'energy',
+});
 
 // ---------- Fim de fase ----------
 
@@ -448,6 +529,7 @@ function popStars(m: HTMLElement) {
 function win() {
   if (!session) return;
   ended = true;
+  stopClock();
   trackMission('caves');
   save.stats.caves++;
   if (mode === 'daily') return dailyWin();
@@ -468,25 +550,38 @@ function win() {
   const unlocked = refreshUnlocks();
   persist();
   const hasNext = levelIndex + 1 < CAMPAIGN[region].length;
+  // Fim da camada ou camada nova liberada: o botão principal é "Continuar", que mostra o mapa novo.
+  const following = REGION_ORDER[REGION_ORDER.indexOf(region) + 1];
+  const opened = unlocked[0] ?? (!hasNext && following && save.unlocked.includes(following) ? following : undefined);
+  const reveal = !!unlocked.length || !hasNext;
   setTimeout(() => {
     const m = openModal(
-      `<small class="eyebrow">Caverna concluída</small>
+      `<small class="eyebrow">${hasNext ? 'Caverna concluída' : `${REGIONS[region].name} concluído!`}</small>
        <h2>${esc(lvl.name)}</h2>
        <div class="big-stars">${stars(got)}</div>
        <p class="moves-line">${moves} movimentos ${lvl.par ? `· meta <b>${lvl.par}</b>` : ''}</p>
        ${got < 3 && lvl.par ? `<p class="muted small">Complete em ${lvl.par} movimentos para 3 estrelas.</p>` : ''}
        ${reward ? `<span class="reward gem-reward" data-gems-reward="${reward}">${GEM} +<b>${reward}</b></span>` : ''}<span class="reward">⭐ +${xp} XP</span>
        ${levelUpNote(up)}
-       ${unlocked.map((r) => `<div class="unlock">🔓 ${REGIONS[r].name} liberado!</div>`).join('')}
-       <div class="row">
-         <button class="btn stone" data-act="levels">Fases</button>
-         <button class="btn stone" data-act="again">↻</button>
-         ${hasNext ? '<button class="btn gold" data-act="next">Próxima</button>' : ''}
-       </div>`,
+       ${unlocked.map((r) => `<div class="unlock">🔓 Nova camada: ${REGIONS[r].name}!</div>`).join('')}
+       ${
+         reveal
+           ? `<button class="btn gold big" data-act="continue" style="width:100%;margin-top:16px">Continuar</button>
+              <div class="row" style="margin-top:12px">
+                <button class="btn stone" data-act="again">↻ Jogar de novo</button>
+                ${hasNext ? '<button class="btn stone" data-act="next">Próxima fase</button>' : ''}
+              </div>`
+           : `<div class="row">
+                <button class="btn stone" data-act="levels">Mapa</button>
+                <button class="btn stone" data-act="again">↻</button>
+                <button class="btn gold" data-act="next">Próxima</button>
+              </div>`
+       }`,
       {
         levels: () => leave(() => nav.levels(region)),
         again: () => guard(() => playCampaign(region, levelIndex)),
         next: () => guard(() => playCampaign(region, levelIndex + 1)),
+        continue: () => leave(() => (opened ? nav.unlocked(opened) : nav.levels(region))),
       },
     );
     popStars(m);
@@ -527,7 +622,12 @@ function dailyFail(reason: string) {
   persist();
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${reason}</h2><p>O puzzle diário só pode ser jogado uma vez. Volte amanhã para um novo desafio!</p>
+      `<div class="skull">✖</div><h2>${reason}</h2>
+       ${costList([
+         { icon: '🧩', label: 'Tentativa do dia', value: 'usada', note: 'volta amanhã', kind: 'skill' },
+         { icon: GEM, label: 'Entrada', value: `${DAILY_ENTRY}`, note: 'paga ao começar, não volta', kind: 'gem' },
+         { icon: BOLT, label: 'Energia', value: '0', note: 'o puzzle do dia não gasta energia', kind: 'free' },
+       ])}
        <button class="btn gold" data-act="ok" style="width:100%;margin-top:14px">Voltar ao início</button>`,
       { ok: () => leave(() => nav.home()) },
     );
@@ -568,7 +668,12 @@ function specialFail(reason: string) {
   ended = true;
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${reason}</h2><p>O desafio da semana terminou. Amanhã você pode tentar de novo.</p>
+      `<div class="skull">✖</div><h2>${reason}</h2>
+       ${costList([
+         { icon: '🏆', label: 'Tentativa do dia', value: 'usada', note: 'tente de novo amanhã', kind: 'skill' },
+         { icon: GEM, label: 'Entrada', value: `${special?.entry ?? 0}`, note: 'paga ao entrar, não volta', kind: 'gem' },
+         { icon: BOLT, label: 'Energia', value: '0', note: 'desafios não gastam energia', kind: 'free' },
+       ])}
        <button class="btn gold" data-act="ok" style="width:100%;margin-top:14px">Voltar ao início</button>`,
       { ok: () => leave(() => nav.home()) },
     );
@@ -579,8 +684,12 @@ function specialDeath(why: DeathReason) {
   if (!special?.undo) return specialFail(DEATH_TEXT[why]);
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2><p>Neste desafio você pode voltar um passo.</p>
-       <div class="row"><button class="btn stone" data-act="quit">Desistir</button><button class="btn gold" data-act="undo">↶ Desfazer</button></div>`,
+      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
+       ${costList([{ icon: BOLT, label: 'Energia', value: '0', note: 'desafios não gastam energia', kind: 'free' }])}
+       <div class="choices">
+         ${choice('undo', '↶ Desfazer', 'Grátis neste desafio', true)}
+         ${choice('quit', 'Desistir', 'Encerra o desafio de hoje')}
+       </div>`,
       {
         quit: () => {
           closeModal();
@@ -637,30 +746,55 @@ function expeditionWin() {
 function death(why: DeathReason) {
   if (!session) return;
   ended = true;
+  clearTimeout(tickTimer);
   if (mode === 'daily') return dailyFail(DEATH_TEXT[why]);
   if (mode === 'special') return specialDeath(why);
   if (run && run.phoenix > 0) {
+    // Habilidade: a Pena de Fênix volta um passo e não cobra energia nem vida.
     run.phoenix--;
     setTimeout(() => {
-      toast('🪶 A Pena de Fênix te trouxe de volta!');
-      const s = session!.undo();
-      if (s) scene.jump(s);
-      ended = false;
-      hud();
+      openModal(
+        `<div class="skull phoenix">🪶</div><h2>${DEATH_TEXT[why]}</h2>
+         ${costList([
+           { icon: '🪶', label: 'Pena de Fênix', value: '−1', note: `restam ${run!.phoenix}`, kind: 'skill' },
+           { icon: BOLT, label: 'Energia', value: '0', note: 'a pena protegeu você', kind: 'free' },
+           { icon: '❤', label: 'Vidas', value: '0', note: `continua com ${run!.lives}`, kind: 'free' },
+         ])}
+         <button class="btn gold big" data-act="ok" style="width:100%;margin-top:14px">Voltar um passo</button>`,
+        {
+          ok: () => {
+            closeModal();
+            const s = session!.undo();
+            if (s) scene.jump(s);
+            ended = false;
+            hud();
+            armTick();
+          },
+        },
+        { cls: 'blocking' },
+      );
     }, 650);
     return;
   }
   spendEnergy();
   hud();
+  costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
   const noEnergy = save.energy <= 0;
-  const energyLine = `<p class="muted small">⚡ Energia: ${save.energy}/${MAX_ENERGY}${noEnergy ? ' — acabou!' : ''}</p>`;
+  const charges = undoCharges();
+  const canUndo = charges > 0 && session.canUndo();
+  const undoNote = !session.canUndo() ? 'Nenhum passo para desfazer' : charges === Infinity ? 'Ampulheta: desfazer ilimitado' : charges > 0 ? `Usa 1 carga · restam ${charges}` : run ? 'Sem cargas de desfazer' : 'Sem cargas nesta tentativa';
   setTimeout(() => {
     if (noEnergy) {
       openModal(
-        `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2><p>Sua energia acabou. Recarregue para continuar esta caverna.</p>${energyLine}
-         <div class="row"><button class="btn stone" data-act="quit">Sair</button><button class="btn gold" data-act="refill">⚡ Recarregar</button></div>`,
+        `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
+         ${costList([energyCost()])}
+         <p>Sua energia acabou. Recarregue para continuar esta caverna${run ? '' : ' de onde parou'}.</p>
+         <div class="choices">
+           ${choice('refill', `${BOLT} Recarregar`, 'Abre a tela de energia', true)}
+           ${choice('quit', 'Sair', run ? 'Encerra a descida' : 'Volta para o mapa')}
+         </div>`,
         {
-          quit: () => leave(() => nav.home()),
+          quit: () => leave(() => (run ? nav.home() : nav.levels(region))),
           refill: () => {
             closeModal();
             nav.energy(() => {
@@ -674,13 +808,14 @@ function death(why: DeathReason) {
       return;
     }
     if (run) {
-      const canUndo = run.unlimitedUndo || run.undos > 0;
+      const last = run.lives <= 1;
       openModal(
         `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
-         <p>${canUndo ? 'Volte um passo usando uma carga de desfazer, ou recomece a caverna perdendo uma vida.' : 'Recomece a caverna perdendo uma vida.'}</p>${energyLine}
-         <div class="row">
-          ${canUndo ? `<button class="btn gold" data-act="undo">↶ Voltar${run.unlimitedUndo ? '' : ` (${run.undos})`}</button>` : ''}
-          <button class="btn ${canUndo ? 'stone' : 'gold'}" data-act="retry">Recomeçar ❤-1</button>
+         ${costList([energyCost()])}
+         <p class="muted small">Cada derrota gasta 1 de energia. Escolha como continuar:</p>
+         <div class="choices">
+           ${choice('undo', '↶ Voltar um passo', undoNote, canUndo, !canUndo)}
+           ${choice('retry', '↻ Recomeçar a caverna', last ? `Custa ❤ 1 · era sua última vida!` : `Custa ❤ 1 · restam ${run.lives - 1}`, !canUndo)}
          </div>`,
         {
           undo: () => {
@@ -696,8 +831,13 @@ function death(why: DeathReason) {
       return;
     }
     openModal(
-      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2><p>Desfaça o último passo ou recomece a caverna.</p>${energyLine}
-       <div class="row"><button class="btn stone" data-act="retry">↻ Recomeçar</button><button class="btn gold" data-act="undo">↶ Desfazer</button></div>`,
+      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
+       ${costList([energyCost()])}
+       <p class="muted small">Cada derrota gasta 1 de energia. Escolha como continuar:</p>
+       <div class="choices">
+         ${choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
+         ${choice('retry', '↻ Recomeçar', `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
+       </div>`,
       {
         undo: () => {
           closeModal();
@@ -714,6 +854,7 @@ function death(why: DeathReason) {
 
 function undoAfterDeath() {
   if (!session) return;
+  if (mode === 'campaign' && !spendUndo()) return restart();
   const s = session.undo();
   if (!s) return;
   ended = false;
@@ -721,13 +862,14 @@ function undoAfterDeath() {
   sfx('undo');
   scene.jump(s);
   hud();
+  armTick();
 }
 
 function loseLife() {
   if (!run) return;
   run.lives--;
   if (run.lives <= 0) return offerRevive();
-  toast(`❤ ${run.lives} ${run.lives === 1 ? 'vida restante' : 'vidas restantes'}`);
+  toast(`❤ −1 · ${run.lives} ${run.lives === 1 ? 'vida restante' : 'vidas restantes'}`);
   restart();
 }
 
@@ -736,8 +878,13 @@ function offerRevive() {
   if (!run) return;
   const price = 15 * 2 ** revives;
   openModal(
-    `<div class="skull">✖</div><h2>Sem vidas!</h2><p>Renasça na mesma caverna e mantenha a profundidade.</p>
-     <div class="row"><button class="btn stone" data-act="end">Encerrar</button><button class="btn gold" data-act="revive" ${save.diamonds < price ? 'disabled' : ''}>Renascer · ${GEM} ${price}</button></div>`,
+    `<div class="skull">✖</div><h2>Sem vidas!</h2>
+     <p>Renasça na mesma caverna e mantenha a profundidade.</p>
+     ${costList([{ icon: GEM, label: 'Renascer', value: `${price}`, note: `você tem ${save.diamonds} · o preço dobra a cada vez`, kind: 'gem' }])}
+     <div class="choices">
+       ${choice('revive', `Renascer · ${GEM} ${price}`, save.diamonds < price ? 'Diamantes insuficientes' : 'Volta com 1 vida', true, save.diamonds < price)}
+       ${choice('end', 'Encerrar a descida', `Fica com os ${run.diamonds} 💎 coletados`)}
+     </div>`,
     {
       end: () => gameOver(),
       revive: () => {
@@ -845,7 +992,7 @@ export function pause() {
   if (!session || modalOpen()) return;
   const quitLabel = mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? mode === 'special' ? 'Abandonar desafio' : 'Encerrar descida' : 'Sair para as fases';
   openModal(
-    `<h2>Pausa</h2><p class="muted">${esc(session.level.name)}</p>
+    `<small class="eyebrow" style="color:${MODE_LOOK[mode].color}">${MODE_LOOK[mode].icon} ${MODE_LOOK[mode].label}</small><h2>Pausa</h2><p class="muted">${esc(session.level.name)}</p>
      <div class="col">
       <button class="btn gold" data-act="resume">Continuar</button>
       ${mode === 'daily' || (mode === 'special' && !special?.undo) ? '' : '<button class="btn stone" data-act="restart">↻ Recomeçar</button>'}
@@ -874,7 +1021,13 @@ export function pause() {
   );
 }
 
+/** Fim do tempo correndo ao sair de uma partida. */
+function stopClock() {
+  clearTimeout(tickTimer);
+}
+
 function leave(then: () => void) {
+  stopClock();
   closeModal();
   session = null;
   run = null;
@@ -898,5 +1051,10 @@ if (import.meta.env.DEV) {
     solution: () => session?.level.solution ?? null,
     state: () => session?.state ?? null,
     busy: () => scene?.busy ?? false,
+    die: (why: DeathReason = 'crawler') => death(why),
+    win: () => win(),
+    campaign: playCampaign,
+    expedition: playExpedition,
+    save: () => save,
   };
 }

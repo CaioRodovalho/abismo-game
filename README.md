@@ -16,6 +16,22 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.1
+
+- **Modo à vista**: no topo da partida, uma etiqueta colorida diz onde você está (⛏ Descida · fase 6, ∞ Infinito · caverna 4, 🧩 Puzzle do dia, 🏆 Desafio · câmara 2/3), e a moldura do tabuleiro usa a mesma cor.
+- **Custos claros**: ao morrer, um recibo mostra o que foi gasto (energia −1 e quanto resta) e cada botão diz o seu custo (carga de desfazer, vida, diamantes ou habilidade, como a Pena de Fênix). Um "−1" vermelho sobe do contador gasto.
+- **Desfazer limitado**: 3 cargas por tentativa na campanha (recomeçar devolve). A **dica** saiu do jogo; as cartas Lampião, Mapa e Visão do Guardião ganharam efeitos novos.
+- **O tempo corre**: sem botão de esperar. Em cavernas com rastejadores, bombas ou gêiseres, o mundo dá um passo sozinho a cada 1,15 s parado (o anel ⏳ mostra quando).
+- **Fim de camada**: a última fase mostra **Continuar**, que volta à Descida, comemora a camada nova e desce até ela.
+- **Gestos mais precisos**: diagonais ambíguas são ignoradas, passos extras do arrasto pedem uma célula inteira e não se acumulam enquanto o explorador ainda está andando.
+
+## Novidades da v7
+
+- **A Descida**: o início virou um corte vertical da terra. A campanha inteira é um caminho que desce pelas camadas (Bosque → Picos → Forja → Cristal), com régua de profundidade. O explorador fica na fase atual com a lanterna acesa, e as fases mais fundas ficam no escuro. Tocar numa fase abre uma ficha que sobe de baixo (estrelas, meta, seu melhor, Jogar). Não há mais as telas separadas de mapa e de fases.
+- **Navegação nova**: barra superior e cinto de ferramentas fixos (Loja · Oficina · **Descer** · Modos · Perfil). Só o conteúdo troca: as abas deslizam para os lados, as páginas internas entram por cima e voltam com o botão ‹ ou com o voltar do Android.
+- **Modos** reúne recompensa diária, missões, Modo Infinito, Puzzle do dia e Desafios da semana. **Perfil** reúne nome, nível, estatísticas, conquistas, relíquias, cartas e o guia de mecânicas.
+- **Explorador redesenhado** (`src/game/miner.ts`): traço cartoon com sombreado em duas cores, desenhado por parâmetros (vista, passada, golpe, respiração, piscada, expressão). Na caverna são 32 quadros: respira, pisca, anda alternando as pernas com poeira nos pés, cava com a picareta subindo e descendo, empurra inclinado, desce do alto ao entrar, se achata ao pousar, leva susto e tomba ao morrer, e comemora com pulinhos ao vencer. Nos menus ele é animado ao vivo (Descida, Oficina e Perfil) e reage ao toque.
+
 ## Novidades da v6.2
 
 - **Menu reorganizado**: *Jogar* leva à campanha (mapa → região → fases). Os outros modos ficam separados: **Modo Infinito** (antiga Expedição), **Puzzle do dia** e **Desafios da semana** (antigas Expedições especiais).

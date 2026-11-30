@@ -1,6 +1,7 @@
 import type { RegionId } from '../core/types.ts';
 import { pickById, skinById } from './cosmetics.ts';
 import * as A from './legacyArt.ts';
+import { drawMiner, drawPick, minerFrames, type Pose } from './miner.ts';
 
 /**
  * Texturas desenhadas com Canvas 2D em alta resolução (T px por célula) e registradas no Phaser.
@@ -201,23 +202,6 @@ const ring: Painter = (c) => {
   c.stroke();
 };
 
-const hintArrow: Painter = (c) => {
-  c.fillStyle = '#ffe9a8';
-  c.strokeStyle = '#8a5a14';
-  c.lineWidth = 6;
-  c.beginPath();
-  c.moveTo(T / 2, 14);
-  c.lineTo(T - 22, T / 2);
-  c.lineTo(T / 2 + 16, T / 2);
-  c.lineTo(T / 2 + 16, T - 16);
-  c.lineTo(T / 2 - 16, T - 16);
-  c.lineTo(T / 2 - 16, T / 2);
-  c.lineTo(22, T / 2);
-  c.closePath();
-  c.fill();
-  c.stroke();
-};
-
 const vignette =
   (w: number, h: number): Painter =>
   (c) => {
@@ -302,37 +286,40 @@ export function buildTextures(sink: TextureSink) {
   paint(sink, 'spark', spark, 32, 32);
   paint(sink, 'chunk', chunk, 24, 24);
   paint(sink, 'ring', ring);
-  paint(sink, 'hint', hintArrow);
   paint(sink, 'vignette', vignette(512, 512), 512, 512);
 }
 
-export const MINER_POSES = ['front', 'frontDig', 'side', 'sideStep', 'sideDig', 'back', 'backStep'] as const;
-export type MinerPoseKey = (typeof MINER_POSES)[number];
-
-/** Gera o explorador (7 poses) com a skin e a picareta equipadas. */
+/** Gera todos os quadros do explorador com a skin e a picareta equipadas. */
 export function buildMiner(sink: TextureSink, skinId: string, pickId: string) {
   const skin = skinById(skinId).colors;
   const pick = pickById(pickId).colors;
-  const poses: Record<MinerPoseKey, A.MinerPose> = {
-    front: { side: false, back: false, stride: 0, swing: 0 },
-    frontDig: { side: false, back: false, stride: 0, swing: 0.9 },
-    side: { side: true, back: false, stride: 0, swing: 0 },
-    sideStep: { side: true, back: false, stride: 0.8, swing: 0 },
-    sideDig: { side: true, back: false, stride: 0.2, swing: 1 },
-    back: { side: false, back: true, stride: 0, swing: 0 },
-    backStep: { side: false, back: true, stride: 0.8, swing: 0 },
-  };
-  for (const k of MINER_POSES) {
-    classic(sink, `miner:${k}`, 'forest', () => A.artMiner(skin, pick, poses[k]));
+  for (const f of minerFrames()) {
+    paint(sink, f.key, (c) => {
+      c.scale(T / 64, T / 64);
+      drawMiner(c, skin, pick, f.pose);
+    });
   }
 }
 
-export type PreviewPose = 'front' | 'dig' | 'side' | 'back';
-const PREVIEW_POSES: Record<PreviewPose, A.MinerPose> = {
-  front: { side: false, back: false, stride: 0, swing: 0 },
-  dig: { side: true, back: false, stride: 0.2, swing: 1 },
-  side: { side: true, back: false, stride: 0.6, swing: 0 },
-  back: { side: false, back: true, stride: 0, swing: 0 },
+/** Sombra oval do explorador (fica no chão quando ele pula). */
+export function buildShadow(sink: TextureSink) {
+  paint(sink, 'shadow', (c) => {
+    c.fillStyle = rad(c, T / 2, T / 2, T / 2, [
+      [0, 'rgba(0,0,0,.55)'],
+      [0.7, 'rgba(0,0,0,.35)'],
+      [1, 'rgba(0,0,0,0)'],
+    ]);
+    c.fillRect(0, 0, T, T);
+  });
+}
+
+export type PreviewPose = 'front' | 'dig' | 'side' | 'back' | 'face';
+const PREVIEW_POSES: Record<PreviewPose, Pose> = {
+  front: { view: 'front', breath: 0.4, shadow: true },
+  dig: { view: 'side', swing: 1, mood: 'effort', lean: 0.4, shadow: true },
+  side: { view: 'side', walk: 0.125, stride: 1, shadow: true },
+  back: { view: 'back', shadow: true },
+  face: { view: 'front', breath: 0.4 },
 };
 const previewCache = new Map<string, string>();
 
@@ -342,11 +329,16 @@ export function minerPreview(skinId: string, pickId: string, size = 256, pose: P
   const hit = previewCache.get(key);
   if (hit) return hit;
   const [cv, c] = canvas(size, size);
-  // Margem para a ponta da picareta não encostar na borda.
-  c.scale(size / 72, size / 72);
-  c.translate(4, 5);
-  A.useContext(c, 'forest');
-  A.artMiner(skinById(skinId).colors, pickById(pickId).colors, PREVIEW_POSES[pose]);
+  if (pose === 'face') {
+    // Só a cabeça, para avatares redondos.
+    c.scale(size / 34, size / 34);
+    c.translate(-15, -2.5);
+  } else {
+    // Margem para a ponta da picareta não encostar na borda.
+    c.scale(size / 72, size / 72);
+    c.translate(4, 2);
+  }
+  drawMiner(c, skinById(skinId).colors, pickById(pickId).colors, PREVIEW_POSES[pose]);
   const url = cv.toDataURL('image/png');
   previewCache.set(key, url);
   return url;
@@ -362,9 +354,7 @@ export function pickIcon(pickId: string, size = 160): string {
   A.useContext(c, 'forest');
   const col = pickById(pickId).colors;
   A.artGlow(32, 28, 30, col.metal + '55');
-  c.translate(17.7, 49);
-  c.scale(1.9, 1.9);
-  A.artPickTool(col);
+  drawPick(c, col, 27, 47, 0.62, 2.1);
   const url = cv.toDataURL('image/png');
   previewCache.set(key, url);
   return url;
@@ -447,7 +437,7 @@ export function boardPreview(rows: string[], region: RegionId, cell = 26): strin
           lava(0)();
           break;
         case '@':
-          A.artMiner(classicSkin, basicPick, { side: false, back: false, stride: 0, swing: 0 });
+          drawMiner(c, classicSkin, basicPick, { view: 'front' });
           break;
       }
       c.restore();

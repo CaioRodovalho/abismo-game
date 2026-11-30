@@ -69,7 +69,7 @@ const ice: Hand[] = [
   {
     id: 'ice-4',
     name: 'O rastejador',
-    tip: 'Rastejadores andam sem parar. Derrube uma rocha neles para virarem diamante. Toque ⏳ para esperar.',
+    tip: 'Rastejadores andam sozinhos com o tempo. Derrube uma rocha neles para virarem diamante.',
     intro: ['crawler', 'wait'],
     need: 2,
     rows: ['#########', '#@..O ..#', '#.### ###', '#q      #', '#...D...#', '####E####'],
@@ -94,7 +94,7 @@ const fire: Hand[] = [
   {
     id: 'fire-3',
     name: 'Ritmo dos gêiseres',
-    tip: 'Gêiseres brilham antes de entrar em erupção. Espere ⏳ o momento certo.',
+    tip: 'Gêiseres brilham antes de entrar em erupção. Fique parado e passe na hora certa.',
     intro: ['geyser'],
     rows: ['#########', '#@ ghgh #', '####### #', '#D hghgD#', '#E#######'],
   },
