@@ -1,0 +1,142 @@
+import type { Level, RegionId } from '../core/types.ts';
+
+/**
+ * Fases feitas à mão. As primeiras de cada região ensinam uma mecânica nova cada.
+ * O solver confirma todas elas no teste automatizado e no script de geração.
+ */
+type Hand = Omit<Level, 'region' | 'w' | 'h'>;
+
+const forest: Hand[] = [
+  {
+    id: 'forest-1',
+    name: 'Primeiros passos',
+    tip: 'Deslize para cavar. Pegue todos os diamantes e entre na saída.',
+    intro: ['dig'],
+    rows: ['#######', '#@..D.#', '#.....#', '#.D...#', '#....D#', '###E###'],
+  },
+  {
+    id: 'forest-2',
+    name: 'Rochas pesadas',
+    tip: 'Você pode segurar uma rocha na cabeça, mas saia pelos lados: descer faz ela cair em você. Duas empilhadas esmagam na hora!',
+    intro: ['rock'],
+    rows: ['########', '#@  O  #', '#...O..#', '#.D.D.O#', '#.....D#', '#......#', '#E######'],
+  },
+  {
+    id: 'forest-3',
+    name: 'Empurrão',
+    tip: 'Ande contra uma rocha na horizontal para empurrá-la. Ela cai se ficar sem apoio.',
+    intro: ['push'],
+    rows: ['#######', '#@O  .#', '### #.#', '#D# #D#', '#.....#', '#E#####'],
+  },
+  {
+    id: 'forest-4',
+    name: 'Raízes e chaves',
+    tip: 'Raízes precisam de dois golpes. A chave abre um portão dourado.',
+    intro: ['root', 'gate'],
+    rows: ['#######', '#@.R.K#', '#####.#', '#..D..#', '###G###', '#D...D#', '###E###'],
+  },
+  {
+    id: 'forest-5',
+    name: 'O peso certo',
+    tip: 'Uma rocha sobre a placa abre a porta de pedra. Só rochas ativam a placa.',
+    intro: ['door'],
+    rows: ['#######', '#@ O p#', '#.#####', '#.....#', '###|###', '#D.D.D#', '###E###'],
+  },
+];
+
+const ice: Hand[] = [
+  {
+    id: 'ice-1',
+    name: 'Gelo liso',
+    tip: 'No gelo você desliza até bater em algo. Use paredes e rochas como freio.',
+    intro: ['ice'],
+    rows: ['#######', '#@~~~$#', '#~#~~~#', '#~~~###', '#$~~~~#', '###E###'],
+  },
+  {
+    id: 'ice-2',
+    name: 'Rocha patinadora',
+    tip: 'Rochas empurradas no gelo deslizam até parar. Coloque-as onde precisar de um freio.',
+    intro: ['iceRock'],
+    rows: ['#########', '#@%~~ D.#', '#.### ###', '#$~~~~~~#', '####E####'],
+  },
+  {
+    id: 'ice-3',
+    name: 'Gelo rachado',
+    tip: 'Gelo rachado vira espinhos depois que você sai dele. Planeje a rota sem voltar.',
+    intro: ['fragile'],
+    rows: ['#######', '#@fffD#', '#ffDff#', '#Dffff#', '###E###'],
+  },
+  {
+    id: 'ice-4',
+    name: 'O rastejador',
+    tip: 'Rastejadores andam sem parar. Derrube uma rocha neles para virarem diamante. Toque ⏳ para esperar.',
+    intro: ['crawler', 'wait'],
+    need: 2,
+    rows: ['#########', '#@..O ..#', '#.### ###', '#q      #', '#...D...#', '####E####'],
+  },
+];
+
+const fire: Hand[] = [
+  {
+    id: 'fire-1',
+    name: 'Ponte de pedra',
+    tip: 'Lava é mortal. Empurre uma rocha para dentro dela e crie uma ponte.',
+    intro: ['lava'],
+    rows: ['#######', '#@ O .#', '####L##', '#D...D#', '###E###'],
+  },
+  {
+    id: 'fire-2',
+    name: 'Pavio curto',
+    tip: 'Toque na bomba para acender. Ela explode em 3 turnos e destrói obsidiana. Afaste-se!',
+    intro: ['bomb'],
+    rows: ['#######', '#@ B .#', '#XXXXX#', '#D...D#', '###E###'],
+  },
+  {
+    id: 'fire-3',
+    name: 'Ritmo dos gêiseres',
+    tip: 'Gêiseres brilham antes de entrar em erupção. Espere ⏳ o momento certo.',
+    intro: ['geyser'],
+    rows: ['#########', '#@ ghgh #', '####### #', '#D hghgD#', '#E#######'],
+  },
+];
+
+const crystal: Hand[] = [
+  {
+    id: 'crystal-1',
+    name: 'Interruptor',
+    tip: 'Interruptores trocam as barreiras: vermelhas descem e azuis sobem (e vice-versa).',
+    intro: ['switch'],
+    rows: ['#########', '#@ S  .D#', '###r###b#', '#D.....D#', '####E####'],
+  },
+  {
+    id: 'crystal-2',
+    name: 'Portais gêmeos',
+    tip: 'Entre em um portal para sair pelo outro.',
+    intro: ['portal'],
+    rows: ['#######', '#@..P.#', '#######', '#D.P.D#', '###E###'],
+  },
+  {
+    id: 'crystal-3',
+    name: 'Mão única',
+    tip: 'Setas só deixam passar na direção indicada. Não dá para voltar!',
+    intro: ['arrow'],
+    rows: ['#######', '#@.D..#', '#.##v.#', '#D...D#', '###E###'],
+  },
+  {
+    id: 'crystal-4',
+    name: 'Vai e volta',
+    tip: 'Às vezes é preciso apertar o mesmo interruptor mais de uma vez.',
+    rows: ['#########', '#@  S  D#', '#b#####r#', '#D  S  D#', '####E####'],
+  },
+];
+
+function finish(region: RegionId, list: Hand[]): Level[] {
+  return list.map((l) => ({ ...l, region, w: l.rows[0].length, h: l.rows.length }));
+}
+
+export const HANDMADE: Record<RegionId, Level[]> = {
+  forest: finish('forest', forest),
+  ice: finish('ice', ice),
+  fire: finish('fire', fire),
+  crystal: finish('crystal', crystal),
+};

@@ -1,0 +1,150 @@
+import type { RegionId } from '../core/types.ts';
+
+export interface Palette {
+  bg: string;
+  floor: string;
+  floorSpeck: string;
+  dirt: string;
+  dirtDark: string;
+  dirtSpeck: string;
+  wall: string;
+  wallDark: string;
+  wallLight: string;
+  rock: string;
+  rockDark: string;
+  rockLight: string;
+  root: string;
+  rootDark: string;
+  glow: string;
+}
+
+export interface RegionDef {
+  id: RegionId;
+  name: string;
+  biome: string;
+  icon: string;
+  accent: string;
+  pitch: string;
+  /** Fases concluídas na região anterior para liberar (ou compre com diamantes). */
+  unlockAfter: number;
+  price: number;
+  palette: Palette;
+  rootName: string;
+}
+
+export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal'];
+
+export const REGIONS: Record<RegionId, RegionDef> = {
+  forest: {
+    id: 'forest',
+    name: 'Bosque Perdido',
+    biome: 'Floresta',
+    icon: '🌿',
+    accent: '#8dd4a0',
+    pitch: 'Rochas, raízes, chaves e placas de pressão. Aprenda a cavar sem ser esmagado.',
+    unlockAfter: 0,
+    price: 0,
+    rootName: 'Raízes',
+    palette: {
+      bg: '#0e1712',
+      floor: '#1a2219',
+      floorSpeck: '#243024',
+      dirt: '#7a5634',
+      dirtDark: '#5a3d24',
+      dirtSpeck: '#9b7448',
+      wall: '#4b5a45',
+      wallDark: '#2c3529',
+      wallLight: '#6f8566',
+      rock: '#8f8a80',
+      rockDark: '#5b5650',
+      rockLight: '#c2bcae',
+      root: '#7c9c4c',
+      rootDark: '#4b6630',
+      glow: '#a8f0b8',
+    },
+  },
+  ice: {
+    id: 'ice',
+    name: 'Picos Congelados',
+    biome: 'Neve',
+    icon: '❄',
+    accent: '#a6dfff',
+    pitch: 'Gelo liso, gelo rachado e rastejadores. Use rochas como freio.',
+    unlockAfter: 10,
+    price: 120,
+    rootName: 'Gelo espesso',
+    palette: {
+      bg: '#0b1420',
+      floor: '#17243a',
+      floorSpeck: '#1f3150',
+      dirt: '#c9dcef',
+      dirtDark: '#8ea8c6',
+      dirtSpeck: '#ffffff',
+      wall: '#4d6488',
+      wallDark: '#2b3a55',
+      wallLight: '#7f9cc6',
+      rock: '#8b97a8',
+      rockDark: '#566275',
+      rockLight: '#c6d2e2',
+      root: '#9fd8ff',
+      rootDark: '#5b9fd0',
+      glow: '#bfe9ff',
+    },
+  },
+  fire: {
+    id: 'fire',
+    name: 'Forja Vulcânica',
+    biome: 'Vulcão',
+    icon: '🔥',
+    accent: '#ff9f63',
+    pitch: 'Lava, bombas, obsidiana e gêiseres. Tempo e ordem importam.',
+    unlockAfter: 10,
+    price: 250,
+    rootName: 'Crosta de magma',
+    palette: {
+      bg: '#170c0b',
+      floor: '#241514',
+      floorSpeck: '#2f1b18',
+      dirt: '#6a3b2c',
+      dirtDark: '#4a281e',
+      dirtSpeck: '#94523a',
+      wall: '#4a3a3c',
+      wallDark: '#2a2022',
+      wallLight: '#6e5658',
+      rock: '#7d6f6a',
+      rockDark: '#4d4340',
+      rockLight: '#ad9c94',
+      root: '#c4572d',
+      rootDark: '#7a2f18',
+      glow: '#ffb070',
+    },
+  },
+  crystal: {
+    id: 'crystal',
+    name: 'Abismo de Cristal',
+    biome: 'Cristais',
+    icon: '✦',
+    accent: '#cbb3ff',
+    pitch: 'Interruptores, portais e setas. Os puzzles mais complexos do Abismo.',
+    unlockAfter: 10,
+    price: 500,
+    rootName: 'Quartzo',
+    palette: {
+      bg: '#100c1c',
+      floor: '#1b1630',
+      floorSpeck: '#251e40',
+      dirt: '#4a3d72',
+      dirtDark: '#342a55',
+      dirtSpeck: '#7d6bb8',
+      wall: '#3e3a5e',
+      wallDark: '#24213a',
+      wallLight: '#625c8e',
+      rock: '#7f7a96',
+      rockDark: '#4f4b66',
+      rockLight: '#b5b0cc',
+      root: '#d6b6ff',
+      rootDark: '#8a68c6',
+      glow: '#e2ccff',
+    },
+  },
+};

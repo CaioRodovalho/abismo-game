@@ -1,0 +1,91 @@
+import '@fontsource/lilita-one/400.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
+import * as Phaser from 'phaser';
+import { configureAudio, suspendAudio, unlockAudio } from './game/audio.ts';
+import { BoardScene } from './game/BoardScene.ts';
+import { initPlatform, setHaptics } from './game/platform.ts';
+import { loadSave, save } from './game/save.ts';
+import { $, closeModal, modalOpen } from './ui/dom.ts';
+import { nav } from './ui/nav.ts';
+import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
+import { backFromMenus, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, settings, shopPage } from './ui/screens.ts';
+import './style.css';
+
+async function boot() {
+  await loadSave();
+  configureAudio(save.settings.sound, save.settings.music);
+  setHaptics(save.settings.haptics);
+
+  // O canvas roda na resolução física da tela (nítido em celulares com alta densidade).
+  const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
+  const size = () => ({ w: Math.round(window.innerWidth * dpr()), h: Math.round(window.innerHeight * dpr()) });
+  const scene = new BoardScene();
+  const s0 = size();
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game-root',
+    transparent: true,
+    scale: { mode: Phaser.Scale.NONE, width: s0.w, height: s0.h, zoom: 1 / dpr() },
+    render: { antialias: true, powerPreference: 'high-performance' },
+    input: { activePointers: 2 },
+    banner: false,
+    scene: [scene],
+  });
+  await document.fonts?.ready;
+  await scene.whenReady();
+  initPlay(scene);
+
+  nav.home = home;
+  nav.levels = levels;
+  nav.codex = codex;
+  nav.settings = settings;
+  nav.playCampaign = playCampaign;
+  nav.playExpedition = playExpedition;
+  nav.playDaily = playDaily;
+  nav.playSpecial = playSpecial;
+  nav.map = mapPage;
+  nav.energy = energyPage;
+  nav.shop = shopPage;
+  nav.refreshTop = refreshTop;
+  nav.back = () => {
+    if (modalOpen()) {
+      if (!$('#modal').classList.contains('blocking')) closeModal();
+      return true;
+    }
+    if (inGame()) {
+      pause();
+      return true;
+    }
+    if (backFromMenus()) return true;
+    quitPrompt();
+    return true;
+  };
+
+  let resizeRaf = 0;
+  const onResize = () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      const s = size();
+      game.scale.resize(s.w, s.h);
+      game.scale.setZoom(1 / dpr());
+      relayout();
+    });
+  };
+  window.addEventListener('resize', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', () => suspendAudio(document.hidden));
+  document.addEventListener('pointerdown', unlockAudio, { passive: true });
+  document.addEventListener('keydown', unlockAudio);
+  // Evita zoom/rolagem acidentais no WebView.
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  await initPlatform(() => nav.back(), autoPause);
+  $('#boot').remove();
+  scene.setRendering(false);
+  home();
+}
+
+boot();

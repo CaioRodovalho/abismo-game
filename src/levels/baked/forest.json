@@ -1,0 +1,248 @@
+[
+ {
+  "id": "forest-g1",
+  "region": "forest",
+  "name": "Refúgio dos Vagalumes",
+  "w": 7,
+  "h": 8,
+  "rows": [
+   "#######",
+   "#D.OO@#",
+   "#  D..#",
+   "####.##",
+   "#.D...#",
+   "#D  .O#",
+   "#.....#",
+   "#E#####"
+  ],
+  "par": 20,
+  "solution": "DLLRLULLRRDRDDLLDLDD"
+ },
+ {
+  "id": "forest-g2",
+  "region": "forest",
+  "name": "Bosque das Corujas",
+  "w": 7,
+  "h": 8,
+  "rows": [
+   "#######",
+   "#..  @#",
+   "#...D.#",
+   "#O.D.D#",
+   "#####.#",
+   "#DORO.#",
+   "# DR..#",
+   "####E##"
+  ],
+  "par": 23,
+  "solution": "LDDLRRDDDLLLLLLURRRRDRD"
+ },
+ {
+  "id": "forest-g3",
+  "region": "forest",
+  "name": "Toca Sussurrante",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#.@...#",
+   "# O..D#",
+   "#.O..O#",
+   "#.D...#",
+   "####.##",
+   "#OODRD#",
+   "# DRD.#",
+   "#####E#"
+  ],
+  "par": 28,
+  "solution": "RDLRRRLDDLLRRDDDDRLLLDRRRRRD"
+ },
+ {
+  "id": "forest-g4",
+  "region": "forest",
+  "name": "Covil dos Vagalumes",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#...@.#",
+   "#D O#O#",
+   "#....D#",
+   "# #...#",
+   "#.#####",
+   "#.DOO.#",
+   "#. DDD#",
+   "#E#####"
+  ],
+  "par": 28,
+  "solution": "LLDDRRRLLULLDDDDRDRRRULLLDLD"
+ },
+ {
+  "id": "forest-g5",
+  "region": "forest",
+  "name": "Refúgio dos Vagalumes",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#O@...#",
+   "#.. .D#",
+   "#DpO. #",
+   "####|##",
+   "#DDO.D#",
+   "##  #.#",
+   "#.. ..#",
+   "##E####"
+  ],
+  "par": 23,
+  "solution": "DDLURRRRDLLRDDRLLLLRDDD"
+ },
+ {
+  "id": "forest-g6",
+  "region": "forest",
+  "name": "Bosque Sussurrante",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#   @.#",
+   "#  .DO#",
+   "#...DD#",
+   "#O.D..#",
+   "#####.#",
+   "#OO  .#",
+   "#DD .D#",
+   "####E##"
+  ],
+  "par": 29,
+  "solution": "DLDDRRDDDLLLLRURRRUUULDRDDLDD"
+ },
+ {
+  "id": "forest-g7",
+  "region": "forest",
+  "name": "Gruta das Samambaias",
+  "w": 7,
+  "h": 10,
+  "rows": [
+   "#######",
+   "#D.@K.#",
+   "#D. .O#",
+   "#O..  #",
+   "####G##",
+   "#D.OR.#",
+   "#.R..O#",
+   "#.   D#",
+   "#.D ..#",
+   "#####E#"
+  ],
+  "par": 30,
+  "solution": "RLLLDRRDRDDDDDDRLLLLUUDDRDRRRD"
+ },
+ {
+  "id": "forest-g8",
+  "region": "forest",
+  "name": "Trilha das Corujas",
+  "w": 7,
+  "h": 10,
+  "rows": [
+   "#######",
+   "#O DR@#",
+   "#D ODK#",
+   "##G####",
+   "#DO ..#",
+   "#D  ..#",
+   "##.####",
+   "#  DOO#",
+   "#..D.D#",
+   "##E####"
+  ],
+  "par": 27,
+  "solution": "DLUUULLDLRDDLDRDDDRRRLULLDD"
+ },
+ {
+  "id": "forest-g9",
+  "region": "forest",
+  "name": "Bosque Esquecido",
+  "w": 7,
+  "h": 10,
+  "rows": [
+   "#######",
+   "#DKO@v#",
+   "#DO  ##",
+   "# ..DD#",
+   "#G#####",
+   "# OO..#",
+   "#.O.D #",
+   "#.D..O#",
+   "#...D.#",
+   "#E#####"
+  ],
+  "par": 39,
+  "solution": "DDRLUULLLDDDDDDDRRRUULRDDLLLUUURLDDRLDD"
+ },
+ {
+  "id": "forest-g10",
+  "region": "forest",
+  "name": "Covil Esquecido",
+  "w": 7,
+  "h": 10,
+  "rows": [
+   "#######",
+   "#vO O@#",
+   "#RDD  #",
+   "###R###",
+   "#.O...#",
+   "#D..O #",
+   "#  OD #",
+   "#. D  #",
+   "#D.. D#",
+   "###E###"
+  ],
+  "par": 26,
+  "solution": "LLDDDLRDDDLLDDDRRRRLUULDDD"
+ },
+ {
+  "id": "forest-g11",
+  "region": "forest",
+  "name": "Clareira Úmida",
+  "w": 7,
+  "h": 11,
+  "rows": [
+   "#######",
+   "#@.OD #",
+   "#   .<#",
+   "#..DO.#",
+   "###R###",
+   "#.ODDO#",
+   "# DRDR#",
+   "###v###",
+   "# O.O.#",
+   "#D . .#",
+   "#####E#"
+  ],
+  "par": 29,
+  "solution": "RRRDLDDDDDRDLLLLRDDLLDURRRRDD"
+ },
+ {
+  "id": "forest-g12",
+  "region": "forest",
+  "name": "Trilha Úmida",
+  "w": 7,
+  "h": 11,
+  "rows": [
+   "#######",
+   "#ORD @#",
+   "#KRDOD#",
+   "####G##",
+   "# O DD#",
+   "#OD.Op#",
+   "###|###",
+   "#O. DO#",
+   "#.. ..#",
+   "#..  .#",
+   "#####E#"
+  ],
+  "par": 29,
+  "solution": "DULLDLLLLRRRDDRLLLDRRLDDRDDRD"
+ }
+]

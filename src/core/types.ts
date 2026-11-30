@@ -1,0 +1,122 @@
+/**
+ * Núcleo do jogo: tipos e constantes.
+ *
+ * O tabuleiro tem duas camadas:
+ *  - floor: o piso (saída, gelo, lava, placas, portais, barreiras...)
+ *  - obj:   o que ocupa a célula (terra, parede, rocha, diamante...)
+ * Separar as camadas permite combinar mecânicas (rocha sobre placa, rocha deslizando no gelo etc.).
+ */
+
+export const Floor = {
+  NONE: 0,
+  EXIT: 1,
+  PLATE: 2,
+  ICE: 3,
+  LAVA: 4,
+  SPIKES: 5,
+  FRAGILE: 6,
+  ARROW_R: 7,
+  ARROW_L: 8,
+  ARROW_D: 9,
+  ARROW_U: 10,
+  PORTAL: 11,
+  SWITCH: 12,
+  RED: 13,
+  BLUE: 14,
+  GEYSER: 15,
+  GEYSER2: 16,
+} as const;
+export type FloorT = (typeof Floor)[keyof typeof Floor];
+
+export const Obj = {
+  NONE: 0,
+  DIRT: 1,
+  WALL: 2,
+  ROCK: 3,
+  GEM: 4,
+  KEY: 5,
+  GATE: 6,
+  DOOR: 7,
+  ROOT: 8,
+  ROOT1: 9,
+  BOMB: 10,
+  OBSIDIAN: 11,
+  CRAWLER_R: 12,
+  CRAWLER_L: 13,
+} as const;
+export type ObjT = (typeof Obj)[keyof typeof Obj];
+
+export type Dir = 0 | 1 | 2 | 3 | 4; // 0 cima, 1 direita, 2 baixo, 3 esquerda, 4 esperar
+export const DX = [0, 1, 0, -1, 0] as const;
+export const DY = [-1, 0, 1, 0, 0] as const;
+export const WAIT: Dir = 4;
+
+export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal';
+
+export interface State {
+  w: number;
+  h: number;
+  floor: Uint8Array;
+  obj: Uint8Array;
+  /** Pavio das bombas (0 = apagada, 1..3 = turnos até explodir). */
+  aux: Uint8Array;
+  /** Identidade estável de cada objeto, usada só para animar. Não faz parte da assinatura do solver. */
+  oid: Int32Array;
+  nextId: number;
+  p: number;
+  gems: number;
+  need: number;
+  keys: number;
+  turn: number;
+  /** false: barreiras vermelhas levantadas. true: barreiras azuis levantadas. */
+  flip: boolean;
+  dead: DeathReason | null;
+  won: boolean;
+  /** Golpes extras que a picareta precisa em raízes (cartas podem zerar). */
+  rootHits: number;
+  /** Cartas: capacete absorve esmagamentos. */
+  helmet: number;
+}
+
+export type DeathReason = 'crush' | 'lava' | 'spikes' | 'geyser' | 'crawler' | 'blast';
+
+export type GameEvent =
+  | { t: 'move'; a: number; b: number }
+  | { t: 'dig'; a: number }
+  | { t: 'hit'; a: number }
+  | { t: 'push'; a: number; b: number }
+  | { t: 'fall'; a: number; b: number }
+  | { t: 'gem'; a: number }
+  | { t: 'key'; a: number }
+  | { t: 'gate'; a: number }
+  | { t: 'door'; open: boolean }
+  | { t: 'slide'; a: number; b: number }
+  | { t: 'teleport'; a: number; b: number }
+  | { t: 'switch'; a: number; flip: boolean }
+  | { t: 'lit'; a: number }
+  | { t: 'boom'; a: number }
+  | { t: 'sink'; a: number }
+  | { t: 'crack'; a: number }
+  | { t: 'squash'; a: number }
+  | { t: 'erupt'; a: number }
+  | { t: 'helmet'; a: number }
+  | { t: 'win'; a: number }
+  | { t: 'death'; a: number; why: DeathReason };
+
+export interface Level {
+  id: string;
+  region: RegionId;
+  name: string;
+  w: number;
+  h: number;
+  /** Linhas do mapa em texto (ver legend.ts). */
+  rows: string[];
+  need?: number;
+  /** Número de movimentos da solução de referência (meta para 3 estrelas). */
+  par?: number;
+  solution?: string;
+  /** Dica exibida no início (fases de tutorial). */
+  tip?: string;
+  /** Mecânicas que esta fase apresenta. */
+  intro?: string[];
+}

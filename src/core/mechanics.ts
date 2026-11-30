@@ -1,0 +1,47 @@
+import { isCrawler, isGeyser } from './rules.ts';
+import { Floor, Obj, type State } from './types.ts';
+
+/** Fichas das mecânicas, exibidas como "Nova mecânica!" na primeira vez que aparecem. */
+export const MECHANICS: Record<string, { name: string; icon: string; desc: string }> = {
+  dig: { name: 'Escavação', icon: '⛏', desc: 'Deslize para cavar a terra. Colete os diamantes e entre na saída.' },
+  rock: { name: 'Rochas', icon: '🪨', desc: 'Você pode segurar uma rocha parada na cabeça. Rocha caindo em você, ou duas empilhadas, esmagam o explorador.' },
+  push: { name: 'Empurrar', icon: '➡', desc: 'Ande contra uma rocha na horizontal para empurrá-la, se houver espaço livre.' },
+  root: { name: 'Raízes', icon: '🌿', desc: 'Precisam de dois golpes de picareta. Você não sai do lugar ao golpear.' },
+  gate: { name: 'Chave e portão', icon: '🔑', desc: 'Cada chave abre um portão dourado.' },
+  door: { name: 'Placa e porta', icon: '⬒', desc: 'A porta de pedra abre quando todas as placas têm uma rocha em cima.' },
+  ice: { name: 'Gelo liso', icon: '❄', desc: 'No gelo você desliza até bater em algo.' },
+  iceRock: { name: 'Rochas no gelo', icon: '🧊', desc: 'Rochas empurradas no gelo deslizam até parar.' },
+  fragile: { name: 'Gelo rachado', icon: '≋', desc: 'Vira espinhos depois que você sai dele. Não dá para voltar.' },
+  crawler: { name: 'Rastejador', icon: '🐛', desc: 'Anda de um lado a outro. Encostar é fatal. Uma rocha em queda o transforma em diamante.' },
+  wait: { name: 'Esperar', icon: '⏳', desc: 'O botão de espera passa um turno sem se mover.' },
+  lava: { name: 'Lava', icon: '🌋', desc: 'Mortal. Uma rocha jogada na lava esfria e vira chão.' },
+  bomb: { name: 'Bomba e obsidiana', icon: '💣', desc: 'Toque na bomba para acender: explode em 3 turnos. Só explosões quebram obsidiana.' },
+  geyser: { name: 'Gêiser', icon: '♨', desc: 'Entra em erupção a cada 4 turnos. Brilha vermelho um turno antes.' },
+  spikes: { name: 'Espinhos', icon: '▲', desc: 'Pisar é fatal. Rochas podem cobri-los.' },
+  switch: { name: 'Interruptor', icon: '◐', desc: 'Troca as barreiras: vermelhas e azuis se alternam.' },
+  portal: { name: 'Portal', icon: '◎', desc: 'Entre em um portal para sair pelo outro.' },
+  arrow: { name: 'Mão única', icon: '➜', desc: 'Só é possível entrar na direção da seta.' },
+};
+
+export function mechanicsIn(s: State): string[] {
+  const found = new Set<string>();
+  for (let i = 0; i < s.obj.length; i++) {
+    const o = s.obj[i];
+    const f = s.floor[i];
+    if (o === Obj.ROCK) found.add('rock');
+    if (o === Obj.ROOT) found.add('root');
+    if (o === Obj.KEY || o === Obj.GATE) found.add('gate');
+    if (o === Obj.DOOR || f === Floor.PLATE) found.add('door');
+    if (o === Obj.BOMB || o === Obj.OBSIDIAN) found.add('bomb');
+    if (isCrawler(o)) found.add('crawler');
+    if (f === Floor.ICE) found.add('ice');
+    if (f === Floor.FRAGILE) found.add('fragile');
+    if (f === Floor.LAVA) found.add('lava');
+    if (f === Floor.SPIKES) found.add('spikes');
+    if (isGeyser(f)) found.add('geyser');
+    if (f === Floor.SWITCH || f === Floor.RED || f === Floor.BLUE) found.add('switch');
+    if (f === Floor.PORTAL) found.add('portal');
+    if (f >= Floor.ARROW_R && f <= Floor.ARROW_U) found.add('arrow');
+  }
+  return [...found];
+}

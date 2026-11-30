@@ -1,0 +1,66 @@
+{
+ "forest-1": {
+  "par": 14,
+  "solution": "DRDURRUDDRDLLD"
+ },
+ "forest-2": {
+  "par": 17,
+  "solution": "RRRRDDDRLLULLDDLD"
+ },
+ "forest-3": {
+  "par": 14,
+  "solution": "RRRRDDDLLLLUDD"
+ },
+ "forest-4": {
+  "par": 21,
+  "solution": "RRRRRRDDLLDDLLRRRRLLD"
+ },
+ "forest-5": {
+  "par": 21,
+  "solution": "RRRLLLDDRRDDLLRRRRLLD"
+ },
+ "ice-1": {
+  "par": 6,
+  "solution": "DURDLD"
+ },
+ "ice-2": {
+  "par": 9,
+  "solution": "RRRLLDDRD"
+ },
+ "ice-3": {
+  "par": 13,
+  "solution": "DDRURRURDDLLD"
+ },
+ "ice-4": {
+  "par": 18,
+  "solution": "DURRWRLLLDDRRRRLDD"
+ },
+ "fire-1": {
+  "par": 13,
+  "solution": "RRRDDRLLLLRRD"
+ },
+ "fire-2": {
+  "par": 15,
+  "solution": "RRLWRDDLRRRRLLD"
+ },
+ "fire-3": {
+  "par": 17,
+  "solution": "RRRRWRRDDLLLWLLLD"
+ },
+ "crystal-1": {
+  "par": 20,
+  "solution": "RRRLRRRRDDLLLLLLRRRD"
+ },
+ "crystal-2": {
+  "par": 16,
+  "solution": "RRRRRLLLRLLRRLRD"
+ },
+ "crystal-3": {
+  "par": 13,
+  "solution": "RRRDDRLLLLRRD"
+ },
+ "crystal-4": {
+  "par": 16,
+  "solution": "DDUURRRRRRDDLLLD"
+ }
+}

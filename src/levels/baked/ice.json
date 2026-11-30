@@ -1,0 +1,250 @@
+[
+ {
+  "id": "ice-g1",
+  "region": "ice",
+  "name": "Caverna do Vento Norte",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#.O..@#",
+   "#.D...#",
+   "#~~~~D#",
+   "#~~~$.#",
+   "##.####",
+   "#O...D#",
+   "#.. ..#",
+   "##E####"
+  ],
+  "par": 20,
+  "solution": "DDLURRDLRLDDRRRDLLLD"
+ },
+ {
+  "id": "ice-g2",
+  "region": "ice",
+  "name": "Fenda do Vento Norte",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#DDDO@#",
+   "#$~~%~#",
+   "#~~~~~#",
+   "####.##",
+   "#..D .#",
+   "#...O.#",
+   "#.....#",
+   "##E####"
+  ],
+  "par": 17,
+  "solution": "DLULDURRDRDDLDDLD"
+ },
+ {
+  "id": "ice-g3",
+  "region": "ice",
+  "name": "Geleira Congelada",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "# D@..#",
+   "#D O..#",
+   "#~~~~$#",
+   "##.####",
+   "#O....#",
+   "#DDO..#",
+   "#..D .#",
+   "#####E#"
+  ],
+  "par": 20,
+  "solution": "LDLRRRRDLLDDDLRDRRRD"
+ },
+ {
+  "id": "ice-g4",
+  "region": "ice",
+  "name": "Fenda Cristalina",
+  "w": 7,
+  "h": 9,
+  "rows": [
+   "#######",
+   "#D.@D #",
+   "#.O.. #",
+   "#.D.K #",
+   "##G####",
+   "#O~%$~#",
+   "#.ffff#",
+   "#  D..#",
+   "#####E#"
+  ],
+  "par": 22,
+  "solution": "RLLLDDRRRLLDDDRRUURDDD"
+ },
+ {
+  "id": "ice-g5",
+  "region": "ice",
+  "name": "Glaciar da Aurora",
+  "w": 7,
+  "h": 10,
+  "rows": [
+   "#######",
+   "#@.D..#",
+   "# KDO.#",
+   "#.....#",
+   "#####G#",
+   "#~$~~~#",
+   "#~~%~~#",
+   "#ffffO#",
+   "#..DDD#",
+   "##E####"
+  ],
+  "par": 25,
+  "solution": "RRDLDRRRDDLURDLDDRRRRLLLD"
+ },
+ {
+  "id": "ice-g6",
+  "region": "ice",
+  "name": "Câmara do Vento Norte",
+  "w": 7,
+  "h": 10,
+  "rows": [
+   "#######",
+   "#O.K@.#",
+   "#D   .#",
+   "#####G#",
+   "#O  OD#",
+   "#D  c.#",
+   "###.###",
+   "#O$~~~#",
+   "#D.~~~#",
+   "##E####"
+  ],
+  "par": 39,
+  "solution": "LDLLRRRRDDDWULLDRUWLLWWDLRUWWDRDDLUDLRD"
+ },
+ {
+  "id": "ice-g7",
+  "region": "ice",
+  "name": "Abrigo do Iceberg",
+  "w": 8,
+  "h": 9,
+  "rows": [
+   "########",
+   "# .O@.D#",
+   "#.D...D#",
+   "# .O...#",
+   "###.####",
+   "#.OO.DD#",
+   "#~~~%~.#",
+   "#.$~~~.#",
+   "#E######"
+  ],
+  "par": 24,
+  "solution": "RRDLDLULLDRRLDDRRRDLLDLD"
+ },
+ {
+  "id": "ice-g8",
+  "region": "ice",
+  "name": "Caverna Congelada",
+  "w": 8,
+  "h": 9,
+  "rows": [
+   "########",
+   "#..D.D@#",
+   "#.. ~~~#",
+   "#..O%$~#",
+   "#....OD#",
+   "####R###",
+   "#DOODDO#",
+   "#. q  .#",
+   "######E#"
+  ],
+  "par": 36,
+  "solution": "LLLLDDDRLURURDULDLDDDDDLLLRRRRWWWDRD"
+ },
+ {
+  "id": "ice-g9",
+  "region": "ice",
+  "name": "Câmara do Vento Norte",
+  "w": 8,
+  "h": 9,
+  "rows": [
+   "########",
+   "#.@ O..#",
+   "#D..D.D#",
+   "#..DO..#",
+   "#Dpq. O#",
+   "####|###",
+   "#O~~~~$#",
+   "#D~.~~~#",
+   "###E####"
+  ],
+  "par": 25,
+  "solution": "DDRURRRLLLLLDDRRRLRDDLLRD"
+ },
+ {
+  "id": "ice-g10",
+  "region": "ice",
+  "name": "Fenda do Iceberg",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#@.. ..#",
+   "#..OD..#",
+   "# Off.D#",
+   "#..K.D.#",
+   "#......#",
+   "######G#",
+   "#OD.. .#",
+   "# .D.OD#",
+   "#$~~%..#",
+   "#####E##"
+  ],
+  "par": 30,
+  "solution": "DRRRDDLRRURDDDDDULLLLDDLRURRDD"
+ },
+ {
+  "id": "ice-g11",
+  "region": "ice",
+  "name": "Caverna do Vento Norte",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#D @ODO#",
+   "#pO.DDO#",
+   "#####|##",
+   "#DOKDOO#",
+   "# Dffff#",
+   "#.~~$~~#",
+   "##G#####",
+   "#..O.OO#",
+   "#D.cD  #",
+   "##E#####"
+  ],
+  "par": 41,
+  "solution": "DRLLULRRRRDDDLLRDDLLUURDDDDWDLURRRDULLWDD"
+ },
+ {
+  "id": "ice-g12",
+  "region": "ice",
+  "name": "Túnel Silencioso",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "# @Off.#",
+   "#O. . D#",
+   "#####R##",
+   "#  D...#",
+   "# O .DD#",
+   "#OD.pO.#",
+   "###|####",
+   "#O DOO.#",
+   "#$D.q  #",
+   "###E####"
+  ],
+  "par": 31,
+  "solution": "RRRRDLDDDDDRDLULLUDDLRDDLDLRWRD"
+ }
+]

@@ -1,0 +1,82 @@
+import { sfx } from '../game/audio.ts';
+
+export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
+export const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
+
+export function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+/** Liga cliques por atributo data-act="nome" dentro de um elemento. */
+export function bind(root: HTMLElement, actions: Record<string, (el: HTMLElement) => void>) {
+  root.addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!el || !root.contains(el) || el.hasAttribute('disabled')) return;
+    const fn = actions[el.dataset.act!];
+    if (fn) {
+      sfx('tap');
+      fn(el);
+    }
+  });
+}
+
+const screenEl = () => $('#screen');
+const modalEl = () => $('#modal');
+
+/** Troca a tela cheia atual (menus). */
+export function showScreen(html: string, actions: Record<string, (el: HTMLElement) => void>, cls = ''): HTMLElement {
+  const el = screenEl();
+  const fresh = el.cloneNode(false) as HTMLElement;
+  fresh.className = `screen ${cls}`;
+  fresh.innerHTML = html;
+  fresh.hidden = false;
+  el.replaceWith(fresh);
+  bind(fresh, actions);
+  return fresh;
+}
+
+export function hideScreen() {
+  const el = screenEl();
+  el.hidden = true;
+  el.innerHTML = '';
+}
+
+let modalCloseHook: (() => void) | null = null;
+
+export function openModal(html: string, actions: Record<string, (el: HTMLElement) => void>, opts: { cls?: string; onClose?: () => void } = {}) {
+  const el = modalEl();
+  const fresh = el.cloneNode(false) as HTMLElement;
+  fresh.className = `modal ${opts.cls ?? ''}`;
+  fresh.innerHTML = `<div class="modal-card">${html}</div>`;
+  fresh.hidden = false;
+  el.replaceWith(fresh);
+  bind(fresh, actions);
+  modalCloseHook = opts.onClose ?? null;
+  requestAnimationFrame(() => fresh.classList.add('in'));
+  return fresh;
+}
+
+export function closeModal() {
+  const el = modalEl();
+  el.hidden = true;
+  el.classList.remove('in');
+  el.innerHTML = '';
+  const hook = modalCloseHook;
+  modalCloseHook = null;
+  hook?.();
+}
+
+export const modalOpen = () => !modalEl().hidden;
+
+let toastTimer = 0;
+export function toast(text: string, ms = 1800) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.classList.remove('show'), ms);
+}
+
+export function stars(n: number, max = 3) {
+  return Array.from({ length: max }, (_, i) => `<i class="star ${i < n ? 'on' : ''}">★</i>`).join('');
+}

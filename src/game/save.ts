@@ -1,0 +1,117 @@
+import type { CardId } from '../core/cards.ts';
+import type { RegionId } from '../core/types.ts';
+import { storageGet, storageSet } from './platform.ts';
+
+const KEY = 'abismo-v6';
+
+export interface SaveData {
+  v: 6;
+  name: string;
+  xp: number;
+  diamonds: number;
+  /** Energia atual (máx. 5). */
+  energy: number;
+  /** Quando a energia chegou a zero (recarga gratuita em 30 min). */
+  energyEmptyAt: number;
+  /** Recargas pagas hoje (o preço dobra a cada uma). */
+  refills: number;
+  refillDay: string;
+  stars: Record<string, number>;
+  moves: Record<string, number>;
+  unlocked: RegionId[];
+  expeditionBest: Partial<Record<RegionId, number>>;
+  seenMechanics: string[];
+  cardsFound: CardId[];
+  freeHints: number;
+  skin: string;
+  skins: string[];
+  pick: string;
+  picks: string[];
+  relics: Record<string, number>;
+  achievements: string[];
+  missions: { day: string; progress: Record<string, number>; claimed: string[] };
+  daily: { day: string; status: 'none' | 'playing' | 'won' | 'lost' };
+  dailyWins: number;
+  event: { id: number; points: number; claimed: number[] };
+  specials: { day: string; status: Record<string, 'won' | 'lost'> };
+  chestDay: string;
+  stats: { caves: number; digs: number; gems: number };
+  settings: { sound: boolean; music: boolean; haptics: boolean };
+}
+
+export const fresh = (): SaveData => ({
+  v: 6,
+  name: '',
+  xp: 0,
+  diamonds: 60,
+  energy: 5,
+  energyEmptyAt: 0,
+  refills: 0,
+  refillDay: '',
+  stars: {},
+  moves: {},
+  unlocked: ['forest'],
+  expeditionBest: {},
+  seenMechanics: [],
+  cardsFound: [],
+  freeHints: 3,
+  skin: 'classic',
+  skins: ['classic'],
+  pick: 'basic',
+  picks: ['basic'],
+  relics: {},
+  achievements: [],
+  missions: { day: '', progress: {}, claimed: [] },
+  daily: { day: '', status: 'none' },
+  dailyWins: 0,
+  event: { id: -1, points: 0, claimed: [] },
+  specials: { day: '', status: {} },
+  chestDay: '',
+  stats: { caves: 0, digs: 0, gems: 0 },
+  settings: { sound: true, music: true, haptics: true },
+});
+
+export let save: SaveData = fresh();
+
+export async function loadSave() {
+  const raw = await storageGet(KEY);
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      save = { ...fresh(), ...data, stats: { ...fresh().stats, ...data.stats }, settings: { ...fresh().settings, ...data.settings } };
+      return;
+    } catch {
+      /* save corrompido: começa do zero */
+    }
+  }
+  // Migra o progresso da versão 5.
+  const old = await storageGet('abismo-v5');
+  if (old) {
+    try {
+      const o = JSON.parse(old);
+      if (Number.isFinite(o.diamonds)) save.diamonds = Math.max(0, Math.floor(o.diamonds));
+      if (typeof o.playerName === 'string') save.name = o.playerName.slice(0, 16);
+      if (Number.isFinite(o.playerXP)) save.xp = Math.max(0, Math.floor(o.playerXP));
+      if (Array.isArray(o.unlockedRegions)) {
+        save.unlocked = ['forest', ...o.unlockedRegions.filter((r: string) => ['ice', 'fire', 'crystal'].includes(r))];
+      }
+      save.settings.sound = !o.muted;
+      save.settings.music = !o.musicMuted;
+    } catch {
+      /* ignora */
+    }
+  }
+  persist();
+}
+
+let timer = 0;
+export function persist() {
+  clearTimeout(timer);
+  timer = window.setTimeout(() => storageSet(KEY, JSON.stringify(save)), 120);
+}
+
+export function resetSave() {
+  const name = save.name;
+  save = { ...fresh(), name };
+  persist();
+}

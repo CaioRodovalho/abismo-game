@@ -1,0 +1,258 @@
+[
+ {
+  "id": "fire-g1",
+  "region": "fire",
+  "name": "Cratera Sulfurosa",
+  "w": 8,
+  "h": 9,
+  "rows": [
+   "########",
+   "#..@...#",
+   "#.. ..O#",
+   "#O. .D.#",
+   "#.. ...#",
+   "#L######",
+   "#D.O..D#",
+   "#......#",
+   "###E####"
+  ],
+  "par": 25,
+  "solution": "DRDRLDLLLRLDDDRRRURRDLLLD"
+ },
+ {
+  "id": "fire-g2",
+  "region": "fire",
+  "name": "Caldeira das Brasas",
+  "w": 8,
+  "h": 9,
+  "rows": [
+   "########",
+   "# .O..@#",
+   "#D.DODO#",
+   "#......#",
+   "######L#",
+   "#D.D  .#",
+   "#..O..O#",
+   "#.....D#",
+   "##E#####"
+  ],
+  "par": 33,
+  "solution": "LDDLLLULRRRRDRLRDDLDDRLLUULLLRDDD"
+ },
+ {
+  "id": "fire-g3",
+  "region": "fire",
+  "name": "Fornalha de Cinzas",
+  "w": 8,
+  "h": 9,
+  "rows": [
+   "########",
+   "#  ...@#",
+   "#...O^.#",
+   "#..D.^.#",
+   "#B....D#",
+   "#XX#####",
+   "#. O ..#",
+   "#..D.D.#",
+   "##E#####"
+  ],
+  "par": 24,
+  "solution": "DDDLLLLLURDLDDLDRRRRLLLD"
+ },
+ {
+  "id": "fire-g4",
+  "region": "fire",
+  "name": "Veio do Magma",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#..@.  #",
+   "#..DO  #",
+   "#####g##",
+   "#..O. .#",
+   "#DO.gh.#",
+   "###L####",
+   "#D .DO.#",
+   "#....L #",
+   "#E######"
+  ],
+  "par": 27,
+  "solution": "DRRDDLWDLRLULLDURRDDDRLLLDD"
+ },
+ {
+  "id": "fire-g5",
+  "region": "fire",
+  "name": "Poço do Magma",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#  O@h.#",
+   "#  .LOD#",
+   "###L####",
+   "#.  ..D#",
+   "#.. ...#",
+   "#.....O#",
+   "#....DD#",
+   "#D.....#",
+   "#####E##"
+  ],
+  "par": 30,
+  "solution": "WRRDLLLRLDDRRRLDDDRLDLLLLRRRRD"
+ },
+ {
+  "id": "fire-g6",
+  "region": "fire",
+  "name": "Fosso do Magma",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "# O.@D #",
+   "# DD..B#",
+   "#####XX#",
+   "#.D....#",
+   "#..^.O.#",
+   "#...XB.#",
+   "# .XDX.#",
+   "#  .X..#",
+   "###E####"
+  ],
+  "par": 31,
+  "solution": "RDRLLLRRRDDRDDLDDULLUUULLDDDDRD"
+ },
+ {
+  "id": "fire-g7",
+  "region": "fire",
+  "name": "Caldeira Sulfurosa",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#...D.@#",
+   "# ..OO.#",
+   "#  ....#",
+   "#####L##",
+   "#D.Oghg#",
+   "#..LDO #",
+   "##g#####",
+   "#. O.D.#",
+   "#D.. ..#",
+   "##E#####"
+  ],
+  "par": 33,
+  "solution": "LLLDDRRLRDDLDLLLUDRDDDLRRRRUDLLLD"
+ },
+ {
+  "id": "fire-g8",
+  "region": "fire",
+  "name": "Câmara de Basalto",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#ODDO@.#",
+   "#ghgL.B#",
+   "#####XX#",
+   "#.     #",
+   "#DO.O  #",
+   "#####L##",
+   "#O.D   #",
+   "#.D.D..#",
+   "######E#"
+  ],
+  "par": 34,
+  "solution": "DRLLULDRRRDDLLLLDURRDRRDDLLDLRRRRD"
+ },
+ {
+  "id": "fire-g9",
+  "region": "fire",
+  "name": "Fornalha do Magma",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#^D .@.#",
+   "#B  .O.#",
+   "##XX####",
+   "#....X #",
+   "#.D.XDO#",
+   "#.O.BX.#",
+   "######L#",
+   "#O. .D.#",
+   "#D..D. #",
+   "#####E##"
+  ],
+  "par": 36,
+  "solution": "LLLDLWRLDDDRDRUURDRDRLRDDLDLLLLRRRRD"
+ },
+ {
+  "id": "fire-g10",
+  "region": "fire",
+  "name": "Poço de Basalto",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#D@.OD.#",
+   "#.O.O  #",
+   "# OpD. #",
+   "######|#",
+   "#XDX  O#",
+   "# XB  ^#",
+   "####XX##",
+   "#DOD.OD#",
+   "# Dhgh.#",
+   "######E#"
+  ],
+  "par": 44,
+  "solution": "LRRDRLDRRLURUDRDDDLDLLURLLLRDRDDDLLLURRRRRDD"
+ },
+ {
+  "id": "fire-g11",
+  "region": "fire",
+  "name": "Forja de Cinzas",
+  "w": 8,
+  "h": 12,
+  "rows": [
+   "########",
+   "#DDD@  #",
+   "#. O.OO#",
+   "##L#####",
+   "#.O XDX#",
+   "#. .BX #",
+   "#DBO.D #",
+   "#XXX####",
+   "#.^.D .#",
+   "#.O.  O#",
+   "#.^..  #",
+   "####E###"
+  ],
+  "par": 34,
+  "solution": "DLULLRDDDLDDUURRDRLDRRURDDLLDDRDDD"
+ },
+ {
+  "id": "fire-g12",
+  "region": "fire",
+  "name": "Fornalha das Brasas",
+  "w": 8,
+  "h": 12,
+  "rows": [
+   "########",
+   "#hgh@..#",
+   "#O.D  .#",
+   "# .O.Op#",
+   "####|###",
+   "#^DODD.#",
+   "#.D^OB #",
+   "###XXX##",
+   "# . DO #",
+   "# OBXDO#",
+   "#..XDX.#",
+   "#E######"
+  ],
+  "par": 31,
+  "solution": "DLRDRLDDRDLLLDURRDDDLDRRDLDLLLD"
+ }
+]

@@ -1,23 +1,95 @@
 # ABISMO — Guardiões das Profundezas
 
-Versão atual: **5.41**.
+Versão **6.1** — puzzle de mineração para Android, reescrito em **TypeScript + Phaser 4 + Capacitor 8**.
 
-Jogo de mineração, puzzles e sobrevivência com visual 2D, desenvolvido em HTML, CSS e JavaScript. Funciona offline, sem dependências externas.
+A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index.html`](legacy/index.html).
 
-## Como jogar ou desenvolver
+## O que mudou na v6
 
-1. Clone o repositório: `git clone https://github.com/caiorodovalhooficial/Abismo.git`.
-2. Abra `index.html` em um navegador moderno. Para desenvolvimento, também é possível executar `python -m http.server 8000` na pasta e acessar `http://localhost:8000`.
-3. No celular, deslize para movimentar o explorador. Colete diamantes, evite armadilhas e encontre a saída.
+| Antes (v5) | Agora (v6) |
+| --- | --- |
+| 1 arquivo HTML com várias camadas de CSS sobrepostas | Projeto modular em TypeScript, build com Vite |
+| Canvas 2D redesenhando tudo a cada quadro | Phaser 4 (WebGL), sprites animados por interpolação, partículas, e renderização pausada nos menus |
+| 6 gabaritos fixos com blocos sorteados (fases repetitivas) | Gerador por **zonas e travas** + pontuação de "tensão de puzzle"; 48 fases geradas offline e curadas |
+| Tutorial repetia o básico | 16 tutoriais feitos à mão, **um por mecânica nova**, e ficha "Nova mecânica!" na primeira aparição |
+| Pouco foco em puzzle | Desfazer ilimitado, meta de movimentos com 3 estrelas, dica que avisa quando não há mais saída |
+| 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
+| Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
-## Recursos
+## Sistemas do jogo (v6.1)
 
-- Quatro mundos: Bosque Perdido, Picos Congelados, Forja Vulcânica e Abismo de Cristal.
-- Cavernas procedurais, eventos especiais e chefes baseados em puzzles com rochas.
-- Inimigos invulneráveis, energia, diamantes, relíquias, conquistas e personalização.
-- Três cartas misteriosas para escolher uma vantagem a cada três cavernas concluídas na expedição principal.
-- Progresso armazenado localmente no navegador.
+- **Perfil, XP e nível**: cada caverna dá XP; cada nível novo dá 10 💎.
+- **Energia**: 5 unidades, cada derrota consome 1. Recarga gratuita 30 min após zerar, ou recarga com diamantes (100, dobrando no mesmo dia).
+- **Puzzle diário**: caverna difícil igual para todos no dia, entrada 12 💎, prêmio 36 💎, 1 tentativa, limite de gestos (todo gesto conta), sem desfazer/dicas.
+- **Missões diárias** (3) com resgate manual, **baú diário** e **conquistas** (42) com resgate.
+- **Loja** de diamantes (modo de desenvolvimento: crédito grátis, sem cobrança real) e **Oficina** com skins e picaretas que aparecem no mineiro dentro da caverna.
+- **Relíquias**: 12 (comum, rara e épica por região), encontradas na Expedição; coleção completa dá 25 💎.
+- **Expedição**: 3 vidas, cartas por raridade a cada 3 cavernas e renascimento pago (15 💎, dobrando).
+
+A arte dos menus (cenário do topo, mapa, retratos das skins, picaretas, ícones da barra inferior, insígnias, baú) foi recortada das ilustrações de referência e fica em `public/assets/ui/`. Para trocar por artes finais, basta substituir os arquivos mantendo os nomes. O tabuleiro usa o traço da v5, portado para `src/game/legacyArt.ts`.
+
+## Mecânicas por região
+
+- **Bosque Perdido** — terra, rochas com gravidade, empurrar, raízes (2 golpes), chave e portão, placa e porta, setas de mão única.
+- **Picos Congelados** — gelo liso (desliza até bater), rochas que patinam, gelo rachado (vira espinhos), rastejadores (esmague com uma rocha para virar diamante).
+- **Forja Vulcânica** — lava (jogue uma rocha para fazer ponte), bombas com pavio e obsidiana, gêiseres em ciclo, espinhos.
+- **Abismo de Cristal** — interruptores com barreiras vermelhas/azuis, portais, e combinações de tudo.
+
+Regra das rochas: **uma rocha sozinha nunca esmaga** o explorador (nem caindo). **Duas ou mais empilhadas esmagam.**
+
+## Desenvolvimento
+
+Requisitos: Node 22+ (o projeto usa Node 24).
+
+```bash
+npm install
+npm run dev        # servidor local (abra no celular pela rede: http://<ip-do-pc>:5173)
+npm test           # testes do motor de regras + todas as fases da campanha
+npm run build      # checagem de tipos + build de produção em dist/
+npm run levels     # gera novamente as fases da campanha (src/levels/baked)
+npm run pool       # gera novamente o banco de cavernas da Expedição
+```
+
+## Gerar o APK (Android)
+
+Requisitos: [Android Studio](https://developer.android.com/studio) (inclui o JDK e o Android SDK).
+
+```bash
+npm run build
+npx cap add android      # só na primeira vez
+npx cap sync android
+npx cap open android     # abre no Android Studio → Build > Build Bundle(s) / APK(s)
+```
+
+Depois da primeira vez, `npm run android` faz build, sincroniza e abre o Android Studio.
+
+Antes de publicar, troque o `appId` em [`capacitor.config.ts`](capacitor.config.ts) (`com.abismo.game`) pelo identificador do seu app na Play Store, se já existir um.
 
 ## Estrutura
 
-`index.html` contém o código completo da versão web, incluindo a interface, as regras, os desenhos e os sons. O APK e o projeto nativo Android não fazem parte deste envio.
+```
+src/
+  core/          regras puras e determinísticas (sem gráficos)
+    rules.ts       turno: ação, gelo, gravidade, rastejadores, bombas, gêiseres
+    solver.ts      A* que valida fases e calcula a meta de movimentos
+    generator.ts   gerador de cavernas por zonas e travas
+    cards.ts       cartas por raridade
+    mechanics.ts   fichas de "Nova mecânica!"
+  levels/
+    handmade.ts    tutoriais feitos à mão
+    progression.ts dificuldade por região e nomes das cavernas
+    baked/         fases e banco gerados offline (JSON)
+  game/
+    BoardScene.ts  cena Phaser: desenho, animação, gestos
+    art.ts         texturas desenhadas por código (sem arquivos de imagem)
+    audio.ts       efeitos e música sintetizados (Web Audio)
+    session.ts     partida: estado, histórico, desfazer
+    worker.ts      geração e dicas fora da thread principal
+    platform.ts    Capacitor: vibração, armazenamento, botão voltar
+  ui/            telas e HUD em HTML/CSS
+tests/           testes (Vitest)
+scripts/         geração offline das fases
+legacy/          versão 5.41
+```
+
+O progresso é salvo localmente (Capacitor Preferences no Android). Se o app for atualizado mantendo o mesmo identificador (appId), diamantes, regiões liberadas e ajustes de áudio da v5 são importados na primeira abertura.

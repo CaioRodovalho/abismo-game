@@ -1,0 +1,471 @@
+import { DX, DY, Floor, Obj, WAIT, type DeathReason, type Dir, type GameEvent, type State } from './types.ts';
+
+/**
+ * Regras do jogo. Tudo é por turnos e determinístico: o mesmo código roda na partida,
+ * no gerador de fases e no solver que garante que toda caverna tem solução.
+ *
+ * Ordem de um turno:
+ *  1. ação do explorador (andar, cavar, empurrar, golpear raiz, acender bomba, esperar)
+ *  2. deslizes no gelo, portais, interruptores
+ *  3. gravidade (rocha em queda ou pilha de 2+ rochas esmaga quem estiver embaixo)
+ *  4. rastejadores andam
+ *  5. bombas acesas contam o pavio e explodem
+ *  6. o turno avança: gêiseres entram em erupção
+ */
+
+export interface Recorder {
+  events: GameEvent[];
+  frames: State[];
+}
+
+export function clone(s: State): State {
+  return {
+    ...s,
+    floor: s.floor.slice(),
+    obj: s.obj.slice(),
+    aux: s.aux.slice(),
+    oid: s.oid.slice(),
+  };
+}
+
+export const isCrawler = (o: number) => o === Obj.CRAWLER_R || o === Obj.CRAWLER_L;
+export const isGeyser = (f: number) => f === Floor.GEYSER || f === Floor.GEYSER2;
+export const exitOpen = (s: State) => s.gems >= s.need;
+
+/** Fase do gêiser (0 dormente, 1 dormente, 2 aviso, 3 erupção). */
+export function geyserPhase(f: number, turn: number): number {
+  return (turn + (f === Floor.GEYSER2 ? 2 : 0)) % 4;
+}
+
+export function barrierUp(s: State, i: number): boolean {
+  const f = s.floor[i];
+  return (f === Floor.RED && !s.flip) || (f === Floor.BLUE && s.flip);
+}
+
+export function doorsOpen(s: State): boolean {
+  let plates = 0;
+  for (let i = 0; i < s.floor.length; i++) {
+    if (s.floor[i] === Floor.PLATE) {
+      plates++;
+      if (s.obj[i] !== Obj.ROCK) return false;
+    }
+  }
+  return plates > 0;
+}
+
+/** O nível tem algo que muda com o tempo (esperar faz sentido)? */
+export function isTimed(s: State): boolean {
+  for (let i = 0; i < s.floor.length; i++) {
+    if (isGeyser(s.floor[i]) || isCrawler(s.obj[i]) || s.obj[i] === Obj.BOMB) return true;
+  }
+  return false;
+}
+
+function arrowAllows(f: number, d: Dir): boolean {
+  if (f === Floor.ARROW_R) return d === 1;
+  if (f === Floor.ARROW_L) return d === 3;
+  if (f === Floor.ARROW_D) return d === 2;
+  if (f === Floor.ARROW_U) return d === 0;
+  return true;
+}
+
+function neighbor(s: State, i: number, d: Dir): number {
+  const x = (i % s.w) + DX[d];
+  const y = Math.floor(i / s.w) + DY[d];
+  if (x < 0 || y < 0 || x >= s.w || y >= s.h) return -1;
+  return y * s.w + x;
+}
+
+function rockCanEnter(s: State, i: number): boolean {
+  if (i < 0 || i === s.p) return false;
+  if (s.obj[i] !== Obj.NONE) return false;
+  if (barrierUp(s, i)) return false;
+  return s.floor[i] !== Floor.EXIT;
+}
+
+function crawlerCanEnter(s: State, i: number): boolean {
+  if (i < 0 || s.obj[i] !== Obj.NONE || barrierUp(s, i)) return false;
+  const f = s.floor[i];
+  return f !== Floor.LAVA && f !== Floor.SPIKES && f !== Floor.EXIT;
+}
+
+function moveObj(s: State, a: number, b: number) {
+  s.obj[b] = s.obj[a];
+  s.oid[b] = s.oid[a];
+  s.aux[b] = s.aux[a];
+  s.obj[a] = Obj.NONE;
+  s.oid[a] = 0;
+  s.aux[a] = 0;
+}
+
+function clearObj(s: State, i: number) {
+  s.obj[i] = Obj.NONE;
+  s.oid[i] = 0;
+  s.aux[i] = 0;
+}
+
+function spawn(s: State, i: number, o: number) {
+  s.obj[i] = o;
+  s.oid[i] = s.nextId++;
+  s.aux[i] = 0;
+}
+
+function die(s: State, why: DeathReason, rec?: Recorder) {
+  if (s.dead) return;
+  s.dead = why;
+  rec?.events.push({ t: 'death', a: s.p, why });
+}
+
+const snap = (s: State, rec?: Recorder) => {
+  if (rec) rec.frames.push(clone(s));
+};
+
+/** Efeitos de pisar numa célula (lava, espinhos, saída, portal, interruptor). Retorna true se o movimento acabou. */
+function landOn(s: State, i: number, rec?: Recorder): boolean {
+  const f = s.floor[i];
+  const o = s.obj[i];
+  if (o === Obj.GEM) {
+    s.gems++;
+    clearObj(s, i);
+    rec?.events.push({ t: 'gem', a: i });
+  } else if (o === Obj.KEY) {
+    s.keys++;
+    clearObj(s, i);
+    rec?.events.push({ t: 'key', a: i });
+  } else if (o === Obj.DIRT) {
+    clearObj(s, i);
+    rec?.events.push({ t: 'dig', a: i });
+  }
+  if (f === Floor.LAVA) {
+    die(s, 'lava', rec);
+    return true;
+  }
+  if (f === Floor.SPIKES) {
+    die(s, 'spikes', rec);
+    return true;
+  }
+  if (f === Floor.EXIT) {
+    s.won = true;
+    rec?.events.push({ t: 'win', a: i });
+    return true;
+  }
+  if (f === Floor.PORTAL) {
+    for (let j = 0; j < s.floor.length; j++) {
+      if (j !== i && s.floor[j] === Floor.PORTAL && s.obj[j] === Obj.NONE) {
+        s.p = j;
+        rec?.events.push({ t: 'teleport', a: i, b: j });
+        snap(s, rec);
+        return true;
+      }
+    }
+  }
+  if (f === Floor.SWITCH) {
+    s.flip = !s.flip;
+    rec?.events.push({ t: 'switch', a: i, flip: s.flip });
+  }
+  return false;
+}
+
+/** O explorador pode entrar nesta célula andando na direção d? */
+function playerCanEnter(s: State, i: number, d: Dir): boolean {
+  if (i < 0 || barrierUp(s, i) || !arrowAllows(s.floor[i], d)) return false;
+  if (s.floor[i] === Floor.EXIT && !exitOpen(s)) return false;
+  return true;
+}
+
+function slideRock(s: State, at: number, d: Dir, rec?: Recorder): number {
+  let cur = at;
+  while (s.floor[cur] === Floor.ICE) {
+    const nx = neighbor(s, cur, d);
+    if (!rockCanEnter(s, nx)) break;
+    moveObj(s, cur, nx);
+    rec?.events.push({ t: 'slide', a: cur, b: nx });
+    cur = nx;
+    if (s.floor[cur] === Floor.LAVA) break;
+  }
+  return cur;
+}
+
+function sinkIfLava(s: State, i: number, rec?: Recorder) {
+  if (s.floor[i] === Floor.LAVA && s.obj[i] === Obj.ROCK) {
+    clearObj(s, i);
+    s.floor[i] = Floor.NONE;
+    rec?.events.push({ t: 'sink', a: i });
+  }
+}
+
+function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
+  if (d === WAIT) return true;
+  const from = s.p;
+  const t = neighbor(s, from, d);
+  if (t < 0) return false;
+  const o = s.obj[t];
+
+  if (o === Obj.WALL || o === Obj.OBSIDIAN) return false;
+  if (isCrawler(o)) {
+    if (!playerCanEnter(s, t, d)) return false;
+    s.p = t;
+    die(s, 'crawler', rec);
+    return true;
+  }
+  if (o === Obj.ROOT || o === Obj.ROOT1) {
+    if (o === Obj.ROOT && s.rootHits > 1) s.obj[t] = Obj.ROOT1;
+    else clearObj(s, t);
+    rec?.events.push({ t: 'hit', a: t });
+    return true;
+  }
+  if (o === Obj.BOMB) {
+    if (s.aux[t] > 0) return false;
+    s.aux[t] = 3;
+    rec?.events.push({ t: 'lit', a: t });
+    return true;
+  }
+  if (!playerCanEnter(s, t, d)) return false;
+  if (o === Obj.GATE) {
+    if (s.keys <= 0) return false;
+    s.keys--;
+    clearObj(s, t);
+    rec?.events.push({ t: 'gate', a: t });
+  } else if (o === Obj.DOOR) {
+    if (!doorsOpen(s)) return false;
+  } else if (o === Obj.ROCK) {
+    if (d !== 1 && d !== 3) return false;
+    const dest = neighbor(s, t, d);
+    if (!rockCanEnter(s, dest) || isCrawler(s.obj[dest])) return false;
+    moveObj(s, t, dest);
+    rec?.events.push({ t: 'push', a: t, b: dest });
+    const end = slideRock(s, dest, d, rec);
+    sinkIfLava(s, end, rec);
+  }
+
+  // O explorador entra na célula.
+  s.p = t;
+  if (s.floor[from] === Floor.FRAGILE) {
+    s.floor[from] = Floor.SPIKES;
+    rec?.events.push({ t: 'crack', a: from });
+  }
+  rec?.events.push({ t: 'move', a: from, b: t });
+  if (landOn(s, t, rec)) return true;
+  snap(s, rec);
+
+  // Deslize no gelo.
+  let cur = t;
+  while (s.floor[cur] === Floor.ICE) {
+    const nx = neighbor(s, cur, d);
+    if (!playerCanEnter(s, nx, d)) break;
+    const no = s.obj[nx];
+    if (no !== Obj.NONE && no !== Obj.GEM && no !== Obj.KEY) {
+      if (isCrawler(no)) {
+        s.p = nx;
+        die(s, 'crawler', rec);
+        return true;
+      }
+      break;
+    }
+    s.p = nx;
+    rec?.events.push({ t: 'slide', a: cur, b: nx });
+    cur = nx;
+    if (landOn(s, nx, rec)) return true;
+    snap(s, rec);
+  }
+  return true;
+}
+
+/**
+ * Gravidade até estabilizar.
+ * Uma rocha parada fica apoiada no explorador (ele pode segurá-la na cabeça).
+ * Esmaga quando: a rocha já está caindo (ex.: ele desceu com a rocha em cima)
+ * ou quando há duas ou mais rochas empilhadas sobre ele (o peso da pilha).
+ */
+function gravity(s: State, rec?: Recorder) {
+  const { w, h } = s;
+  const falling = new Uint8Array(w * h);
+  for (let guard = 0; guard < h + 2; guard++) {
+    let moved = false;
+    for (let y = h - 2; y >= 0; y--) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (s.obj[i] !== Obj.ROCK) continue;
+        const d = i + w;
+        if (d === s.p) {
+          const above = i - w;
+          if (falling[i] || (above >= 0 && s.obj[above] === Obj.ROCK)) {
+            if (s.helmet > 0) {
+              s.helmet--;
+              clearObj(s, i);
+              rec?.events.push({ t: 'helmet', a: d });
+              moved = true;
+            } else {
+              moveObj(s, i, d);
+              die(s, 'crush', rec);
+              snap(s, rec);
+              return;
+            }
+          }
+          falling[i] = 0;
+          continue;
+        }
+        if (isCrawler(s.obj[d])) {
+          if (falling[i]) {
+            clearObj(s, d);
+            spawn(s, d, Obj.GEM);
+            rec?.events.push({ t: 'squash', a: d });
+            moved = true;
+          }
+          falling[i] = 0;
+          continue;
+        }
+        if (rockCanEnter(s, d)) {
+          moveObj(s, i, d);
+          falling[i] = 0;
+          falling[d] = 1;
+          rec?.events.push({ t: 'fall', a: i, b: d });
+          if (s.floor[d] === Floor.LAVA) {
+            sinkIfLava(s, d, rec);
+            falling[d] = 0;
+          }
+          moved = true;
+        } else falling[i] = 0;
+      }
+    }
+    if (!moved) break;
+    snap(s, rec);
+  }
+}
+
+function moveCrawlers(s: State, rec?: Recorder) {
+  const list: number[] = [];
+  for (let i = 0; i < s.obj.length; i++) if (isCrawler(s.obj[i])) list.push(i);
+  if (!list.length) return;
+  let moved = false;
+  for (const i of list) {
+    const o = s.obj[i];
+    if (!isCrawler(o)) continue;
+    const d: Dir = o === Obj.CRAWLER_R ? 1 : 3;
+    const t = neighbor(s, i, d);
+    if (t >= 0 && t === s.p) {
+      moveObj(s, i, t);
+      die(s, 'crawler', rec);
+      snap(s, rec);
+      return;
+    }
+    if (crawlerCanEnter(s, t)) {
+      moveObj(s, i, t);
+      moved = true;
+    } else {
+      s.obj[i] = o === Obj.CRAWLER_R ? Obj.CRAWLER_L : Obj.CRAWLER_R;
+    }
+  }
+  if (moved) snap(s, rec);
+}
+
+const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN]);
+
+export function explode(s: State, at: number, rec?: Recorder, hurtsPlayer = true) {
+  rec?.events.push({ t: 'boom', a: at });
+  if (s.obj[at] === Obj.BOMB) clearObj(s, at);
+  const ax = at % s.w;
+  const ay = Math.floor(at / s.w);
+  for (let y = ay - 1; y <= ay + 1; y++) {
+    for (let x = ax - 1; x <= ax + 1; x++) {
+      if (x < 1 || y < 1 || x >= s.w - 1 || y >= s.h - 1) continue;
+      const k = y * s.w + x;
+      if (k === s.p && hurtsPlayer) die(s, 'blast', rec);
+      const o = s.obj[k];
+      if (DESTRUCTIBLE.has(o)) clearObj(s, k);
+      else if (o === Obj.BOMB && s.aux[k] !== 1) s.aux[k] = 1;
+      else if (isCrawler(o)) {
+        clearObj(s, k);
+        spawn(s, k, Obj.GEM);
+        rec?.events.push({ t: 'squash', a: k });
+      }
+    }
+  }
+}
+
+function tickBombs(s: State, rec?: Recorder): boolean {
+  const boom: number[] = [];
+  for (let i = 0; i < s.obj.length; i++) {
+    if (s.obj[i] === Obj.BOMB && s.aux[i] > 0) {
+      if (s.aux[i] === 1) boom.push(i);
+      else s.aux[i]--;
+    }
+  }
+  for (const i of boom) explode(s, i, rec);
+  if (boom.length) snap(s, rec);
+  return boom.length > 0;
+}
+
+/**
+ * Executa um turno. Retorna null se o movimento não é possível (parede, porta fechada...).
+ * Movimentos que terminam em morte retornam o estado com `dead` preenchido.
+ */
+export function step(src: State, d: Dir, rec?: Recorder): State | null {
+  if (src.dead || src.won) return null;
+  const s = clone(src);
+  const doorBefore = rec ? doorsOpen(s) : false;
+  if (!playerAction(s, d, rec)) return null;
+  if (s.dead || s.won) return s;
+
+  gravity(s, rec);
+  if (s.dead) return s;
+  moveCrawlers(s, rec);
+  if (s.dead) return s;
+  gravity(s, rec);
+  if (s.dead) return s;
+  if (tickBombs(s, rec)) {
+    if (s.dead) return s;
+    gravity(s, rec);
+    if (s.dead) return s;
+  }
+
+  s.turn++;
+  for (let i = 0; i < s.floor.length; i++) {
+    if (isGeyser(s.floor[i]) && geyserPhase(s.floor[i], s.turn) === 3 && s.obj[i] === Obj.NONE) {
+      rec?.events.push({ t: 'erupt', a: i });
+      if (i === s.p) die(s, 'geyser', rec);
+    }
+  }
+  if (rec) {
+    const doorAfter = doorsOpen(s);
+    if (doorAfter !== doorBefore) rec.events.push({ t: 'door', open: doorAfter });
+  }
+  return s;
+}
+
+/** Aplica a gravidade inicial (rochas sem apoio caem antes do primeiro movimento). */
+export function settle(src: State): State {
+  const s = clone(src);
+  gravity(s);
+  return s;
+}
+
+/** Carta "Dinamite": explosão em volta do explorador sem feri-lo. */
+export function dynamite(src: State, rec?: Recorder): State {
+  const s = clone(src);
+  explode(s, s.p, rec, false);
+  snap(s, rec);
+  gravity(s, rec);
+  return s;
+}
+
+let sigBuf = new Uint8Array(0);
+/** Assinatura compacta do estado para o solver (ignora ids de animação). */
+export function signature(s: State, timed: boolean): string {
+  const n = s.obj.length;
+  if (sigBuf.length !== n * 3) sigBuf = new Uint8Array(n * 3);
+  sigBuf.set(s.obj, 0);
+  sigBuf.set(s.floor, n);
+  sigBuf.set(s.aux, n * 2);
+  let str = '';
+  for (let i = 0; i < sigBuf.length; i += 4096) {
+    str += String.fromCharCode.apply(null, sigBuf.subarray(i, i + 4096) as unknown as number[]);
+  }
+  return `${s.p}|${s.gems}|${s.keys}|${s.flip ? 1 : 0}|${timed ? s.turn % 4 : 0}|${str}`;
+}
+
+export function remainingGems(s: State): number {
+  let n = 0;
+  for (let i = 0; i < s.obj.length; i++) if (s.obj[i] === Obj.GEM || isCrawler(s.obj[i])) n++;
+  return n;
+}
