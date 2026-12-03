@@ -8,7 +8,7 @@ export const MECHANICS: Record<string, { name: string; icon: string; desc: strin
   push: { name: 'Empurrar', icon: '➡', desc: 'Ande contra uma rocha na horizontal para empurrá-la, se houver espaço livre.' },
   root: { name: 'Raízes', icon: '🌿', desc: 'Precisam de dois golpes de picareta. Você não sai do lugar ao golpear.' },
   gate: { name: 'Chave e portão', icon: '🔑', desc: 'Cada chave abre um portão dourado.' },
-  door: { name: 'Placa e porta', icon: '⬒', desc: 'A porta de pedra abre quando todas as placas têm uma rocha em cima.' },
+  door: { name: 'Placa e porta', icon: '⬒', desc: 'A porta de pedra abre quando todas as placas têm uma rocha (ou um caixote) em cima.' },
   ice: { name: 'Gelo liso', icon: '❄', desc: 'No gelo você desliza até bater em algo.' },
   iceRock: { name: 'Rochas no gelo', icon: '🧊', desc: 'Rochas empurradas no gelo deslizam até parar.' },
   fragile: { name: 'Gelo rachado', icon: '≋', desc: 'Vira espinhos depois que você sai dele. Não dá para voltar.' },
@@ -21,6 +21,8 @@ export const MECHANICS: Record<string, { name: string; icon: string; desc: strin
   switch: { name: 'Interruptor', icon: '◐', desc: 'Troca as barreiras: vermelhas e azuis se alternam.' },
   portal: { name: 'Portal', icon: '◎', desc: 'Entre em um portal para sair pelo outro.' },
   arrow: { name: 'Mão única', icon: '➜', desc: 'Só é possível entrar na direção da seta.' },
+  mushroom: { name: 'Cogumelo-mola', icon: '🍄', desc: 'Pise nele para saltar duas casas na mesma direção, por cima de espinhos, lava, rochas e rastejadores. Parede segura o salto.' },
+  crate: { name: 'Caixote', icon: '📦', desc: 'Empurre em qualquer direção, até para cima. Não cai, aperta placas e pega fogo na lava.' },
 };
 
 export function mechanicsIn(s: State): string[] {
@@ -42,6 +44,8 @@ export function mechanicsIn(s: State): string[] {
     if (f === Floor.SWITCH || f === Floor.RED || f === Floor.BLUE) found.add('switch');
     if (f === Floor.PORTAL) found.add('portal');
     if (f >= Floor.ARROW_R && f <= Floor.ARROW_U) found.add('arrow');
+    if (f === Floor.MUSHROOM) found.add('mushroom');
+    if (o === Obj.CRATE) found.add('crate');
   }
   return [...found];
 }

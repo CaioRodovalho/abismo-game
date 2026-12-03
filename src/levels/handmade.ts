@@ -130,6 +130,35 @@ const crystal: Hand[] = [
   },
 ];
 
+const fungi: Hand[] = [
+  {
+    id: 'fungi-1',
+    name: 'Salto de cogumelo',
+    tip: 'Pise no cogumelo para saltar duas casas, por cima dos espinhos.',
+    intro: ['mushroom'],
+    rows: ['#########', '#@.m^.D.#', '#######.#', '#D.^m...#', '#E#######'],
+  },
+  {
+    id: 'fungi-2',
+    name: 'Caixote',
+    tip: 'Empurre o caixote até a placa para abrir a porta. Caixotes não caem.',
+    intro: ['crate'],
+    rows: ['#########', '#@ C  p #', '####|####', '#D.....D#', '#####E###'],
+  },
+  {
+    id: 'fungi-3',
+    name: 'Para baixo',
+    tip: 'Diferente da rocha, o caixote vai para cima e para baixo também.',
+    rows: ['########', '#@.....#', '#..C.###', '#D.p.|D#', '######E#'],
+  },
+  {
+    id: 'fungi-4',
+    name: 'Pulo e empurrão',
+    tip: 'Salte os espinhos e leve o caixote até a placa.',
+    rows: ['###########', '#@..m^.C p#', '########|##', '#D......D.#', '#E#########'],
+  },
+];
+
 function finish(region: RegionId, list: Hand[]): Level[] {
   return list.map((l) => ({ ...l, region, w: l.rows[0].length, h: l.rows.length }));
 }
@@ -139,4 +168,5 @@ export const HANDMADE: Record<RegionId, Level[]> = {
   ice: finish('ice', ice),
   fire: finish('fire', fire),
   crystal: finish('crystal', crystal),
+  fungi: finish('fungi', fungi),
 };

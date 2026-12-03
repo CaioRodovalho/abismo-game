@@ -16,6 +16,17 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.5
+
+- **Nova região: Gruta dos Cogumelos 🍄** (5ª camada, 768–948 m), com duas mecânicas novas:
+  - **Cogumelo-mola** (`m`): pisou, salta duas casas na mesma direção, por cima de espinhos, lava, rochas e rastejadores (parede segura o salto; dá para encadear).
+  - **Caixote** (`C`): empurra em qualquer direção (até para cima), não cai, aperta placas e pega fogo na lava.
+  - 4 fases-tutorial à mão + 12 geradas; 55 cavernas no banco do Infinito (o Infinito já mistura a região nova).
+- **Relógio do mundo fixo**: gêiseres, bombas e rastejadores andam só no tempo (1,15 s), não a cada passo. Andar rápido não acelera mais nada. Teste garante que todas as fases continuam com solução.
+- **Skins e picaretas com peças próprias** (capas, coroas, chifres, ombreiras, auréola; cabeças de picareta de cristal, obsidiana, machado duplo e ouro).
+- **Puzzle do dia já jogado**: cofre trancado com contagem regressiva e o resultado do dia.
+- **Barra de baixo**: Início · Desafios · Recompensas · Skin.
+
 ## Novidades da v7.4: Modo Juntos (online, a dois)
 
 - **Dois papéis**: Brasa 🔥 (anda na lava, acende bombas, escorrega no gelo) e Geada ❄ (não escorrega no gelo, não quebra gelo rachado, morre na lava). Os dois usam placas, chaves, rochas e interruptores; **placa com alguém em pé abre a porta**.

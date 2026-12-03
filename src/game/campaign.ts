@@ -3,6 +3,7 @@ import type { Level, RegionId } from '../core/types.ts';
 import crystal from '../levels/baked/crystal.json';
 import fire from '../levels/baked/fire.json';
 import forest from '../levels/baked/forest.json';
+import fungi from '../levels/baked/fungi.json';
 import handmadePar from '../levels/baked/handmade.json';
 import ice from '../levels/baked/ice.json';
 import { HANDMADE } from '../levels/handmade.ts';
@@ -15,6 +16,7 @@ const BAKED: Record<RegionId, Level[]> = {
   ice: ice as Level[],
   fire: fire as Level[],
   crystal: crystal as Level[],
+  fungi: fungi as Level[],
 };
 
 function assemble(region: RegionId): Level[] {
@@ -38,6 +40,7 @@ export const CAMPAIGN: Record<RegionId, Level[]> = {
   ice: assemble('ice'),
   fire: assemble('fire'),
   crystal: assemble('crystal'),
+  fungi: assemble('fungi'),
 };
 
 export const completedIn = (region: RegionId) => CAMPAIGN[region].filter((l) => (save.stars[l.id] ?? 0) > 0).length;

@@ -32,7 +32,7 @@ export interface RegionDef {
   rootName: string;
 }
 
-export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal'];
+export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi'];
 
 export const REGIONS: Record<RegionId, RegionDef> = {
   forest: {
@@ -145,6 +145,34 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       root: '#d6b6ff',
       rootDark: '#8a68c6',
       glow: '#e2ccff',
+    },
+  },
+  fungi: {
+    id: 'fungi',
+    name: 'Gruta dos Cogumelos',
+    biome: 'Fungos',
+    icon: '🍄',
+    accent: '#6ff2c8',
+    pitch: 'Cogumelos que lançam você por cima de tudo e caixotes que vão para qualquer lado.',
+    unlockAfter: 10,
+    price: 1000,
+    rootName: 'Fungo duro',
+    palette: {
+      bg: '#0b1213',
+      floor: '#142020',
+      floorSpeck: '#1c2d2c',
+      dirt: '#4f3a56',
+      dirtDark: '#36283f',
+      dirtSpeck: '#7c5c8a',
+      wall: '#33434a',
+      wallDark: '#1c272c',
+      wallLight: '#52707a',
+      rock: '#8a8296',
+      rockDark: '#57506a',
+      rockLight: '#bcb2cc',
+      root: '#d66fb0',
+      rootDark: '#8a3a72',
+      glow: '#7dffd4',
     },
   },
 };

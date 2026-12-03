@@ -68,6 +68,101 @@ function door(open: boolean) {
   };
 }
 
+/** Gruta dos Cogumelos: cogumelo-mola (chapéu fofo com pintas e um anel de brilho). */
+function mushroom() {
+  A.artFloor(5);
+  A.artGlow(32, 40, 30, '#7dffd455');
+  A.ellipse(32, 54, 20, 5, '#0006');
+  // Caule.
+  A.rr(25, 34, 14, 20, 6, A.artGrad(25, 0, 39, 0, [
+    [0, '#fff3e0'],
+    [1, '#d8c2a8'],
+  ]), '#2a1a24');
+  A.line([[29, 40], [29, 50]], '#ffffffaa', 2);
+  // Chapéu.
+  ctxFill(() => {
+    const c = A.ctx_();
+    c.beginPath();
+    c.moveTo(8, 38);
+    c.quadraticCurveTo(10, 12, 32, 11);
+    c.quadraticCurveTo(54, 12, 56, 38);
+    c.quadraticCurveTo(32, 44, 8, 38);
+    c.closePath();
+  }, A.artGrad(0, 11, 0, 42, [
+    [0, '#ff9ad8'],
+    [0.6, '#d6479e'],
+    [1, '#8a1f6a'],
+  ]));
+  for (const [x, y, r] of [
+    [22, 22, 4.5],
+    [38, 19, 3.6],
+    [46, 30, 3],
+    [16, 32, 2.6],
+    [31, 31, 2.8],
+  ] as const)
+    A.ellipse(x, y, r, r * 0.85, '#fff4fb');
+  A.line([[14, 26], [22, 16]], '#ffffffaa', 2.5);
+  // Molas (setas para cima, sinal do salto).
+  A.line([[32, 6], [28, 9]], '#7dffd4', 2);
+  A.line([[32, 6], [36, 9]], '#7dffd4', 2);
+}
+
+function ctxFill(path: () => void, fill: string | CanvasGradient) {
+  const c = A.ctx_();
+  path();
+  c.fillStyle = fill;
+  c.fill();
+  c.lineWidth = 2.2;
+  c.strokeStyle = '#2a1a24';
+  c.stroke();
+}
+
+/** Caixote de madeira com tábuas, travessas em X e pregos. */
+function crate() {
+  A.ellipse(32, 58, 26, 5, '#0006');
+  A.rr(5, 5, 54, 54, 6, A.artGrad(0, 5, 0, 59, [
+    [0, '#d79a5a'],
+    [0.5, '#b3743c'],
+    [1, '#7a4a24'],
+  ]), '#3a2010');
+  for (const y of [21, 37]) A.line([[8, y], [56, y]], '#5a3418', 2);
+  A.rr(8, 8, 48, 48, 4, '#0000', '#5a3418');
+  A.line([[11, 11], [53, 53]], '#8a5428', 7);
+  A.line([[11, 11], [53, 53]], '#e0a868', 3);
+  A.line([[53, 11], [11, 53]], '#8a5428', 7);
+  A.line([[53, 11], [11, 53]], '#e0a868', 3);
+  for (const [x, y] of [
+    [11, 11],
+    [53, 11],
+    [11, 53],
+    [53, 53],
+  ] as const)
+    A.ellipse(x, y, 2.6, 2.6, '#c9c4bc');
+  A.line([[9, 7], [40, 7]], '#ffe0b0aa', 2);
+}
+
+/** "Fungo duro" (as raízes desta região): cachos de orelhas-de-pau sobre a pedra. */
+function hardFungus(cracked: boolean) {
+  return () => {
+    A.artWall(2);
+    const shelf = (x: number, y: number, w: number, col: string) => {
+      ctxFill(() => {
+        const c = A.ctx_();
+        c.beginPath();
+        c.moveTo(x - w, y);
+        c.quadraticCurveTo(x, y - w * 0.8, x + w, y);
+        c.quadraticCurveTo(x, y + w * 0.3, x - w, y);
+        c.closePath();
+      }, col);
+    };
+    shelf(22, 22, 14, '#d66fb0');
+    shelf(42, 36, 13, '#b0508e');
+    shelf(24, 50, 11, '#e88cc4');
+    A.artGlow(32, 34, 24, '#ff9ad855');
+    if (cracked) A.line([[12, 10], [30, 30], [22, 42], [42, 58]], '#1a0f16', 4);
+  };
+}
+
 function plate() {
   A.ellipse(32, 50, 24, 7, '#0007');
   A.rr(10, 14, 44, 38, 9, '#3a3744', '#1b1a22');
@@ -212,7 +307,7 @@ const vignette =
     c.fillRect(0, 0, w, h);
   };
 
-const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal'];
+const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi'];
 
 /** Gera todas as texturas do tabuleiro (menos o explorador, que depende da skin). */
 export function buildTextures(sink: TextureSink) {
@@ -229,6 +324,7 @@ export function buildTextures(sink: TextureSink) {
         if (cracked) A.line([[10, 8], [30, 30], [22, 44], [40, 58]], '#1b120c', 4);
       } else if (r === 'ice') A.artIce(cracked ? 'crack' : 'thick', 2);
       else if (r === 'fire') A.artMagmaCrust(5, cracked);
+      else if (r === 'fungi') hardFungus(cracked)();
       else A.artQuartz(6, cracked);
     };
     classic(sink, `${r}:root`, r, root(false));
@@ -265,6 +361,8 @@ export function buildTextures(sink: TextureSink) {
   classic(sink, 'geyserWarn', 'fire', () => A.artVent('warn', false));
   classic(sink, 'geyserErupt', 'fire', () => A.artVent('hot', false));
   classic(sink, 'plate', 'forest', plate);
+  classic(sink, 'mushroom', 'fungi', mushroom);
+  classic(sink, 'crate', 'fungi', crate);
   classic(sink, 'lava0', 'fire', lava(0));
   classic(sink, 'lava1', 'fire', lava(1));
   classic(sink, 'switch0', 'crystal', switchTile(false));

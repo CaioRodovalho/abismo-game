@@ -3,6 +3,7 @@ import type { Level, RegionId } from '../core/types.ts';
 import crystal from '../levels/baked/pool-crystal.json';
 import fire from '../levels/baked/pool-fire.json';
 import forest from '../levels/baked/pool-forest.json';
+import fungi from '../levels/baked/pool-fungi.json';
 import ice from '../levels/baked/pool-ice.json';
 import { mirrorLevel } from '../levels/mirror.ts';
 import { caveName } from '../levels/progression.ts';
@@ -19,6 +20,7 @@ const POOLS: Record<RegionId, PoolEntry[][]> = {
   ice: ice as PoolEntry[][],
   fire: fire as PoolEntry[][],
   crystal: crystal as PoolEntry[][],
+  fungi: fungi as PoolEntry[][],
 };
 
 const ROOMS_PER_TIER = 4;

@@ -13,8 +13,22 @@ import type { Dir, GameEvent, Level, RegionId, State } from './types.ts';
  * da região. Cada candidata é validada pelo solver e pontuada; fica a mais interessante.
  */
 
-export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser';
-export type Extra = 'roots' | 'walls' | 'ice' | 'fragile' | 'crawler' | 'lavaPool' | 'spikes' | 'geysers' | 'bombVault' | 'blueVault' | 'arrows' | 'rockDrop';
+export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate';
+export type Extra =
+  | 'roots'
+  | 'walls'
+  | 'ice'
+  | 'fragile'
+  | 'crawler'
+  | 'lavaPool'
+  | 'spikes'
+  | 'geysers'
+  | 'bombVault'
+  | 'blueVault'
+  | 'arrows'
+  | 'rockDrop'
+  | 'mushrooms'
+  | 'crates';
 
 export interface GenParams {
   region: RegionId;
@@ -37,6 +51,8 @@ const LOCK_PROOF: Partial<Record<Lock, GameEvent['t']>> = {
   obsidian: 'boom',
   barrier: 'switch',
   portal: 'teleport',
+  bounce: 'bounce',
+  crate: 'door',
 };
 
 type Grid = string[][];
@@ -194,6 +210,56 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
         ];
         const order = rng.shuffle([0, 1]);
         if (!variants[order[0]]() && !variants[order[1]]()) return null;
+        break;
+      }
+      case 'bounce': {
+        // Espinho na passagem; um cogumelo logo acima lança o explorador por cima dele.
+        if (zh < 2 || isRes(gx, y - 1) || isRes(gx, y - 2) || isRes(gx, y + 1)) return null;
+        g[y][gx] = '^';
+        g[y - 1][gx] = 'm';
+        g[y - 2][gx] = rng.chance(0.5) ? '.' : ' ';
+        g[y + 1][gx] = '.';
+        res(gx, y - 1);
+        res(gx, y - 2);
+        res(gx, y + 1);
+        break;
+      }
+      case 'crate': {
+        // Porta que só abre com um caixote empurrado até a placa.
+        g[y][gx] = '|';
+        const plates = free(above, (ch, x) => ch === '.' && x !== gx);
+        let placed = false;
+        for (const [px, py] of plates) {
+          const dirs = rng.shuffle([
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]);
+          for (const [dx, dy] of dirs) {
+            const k = rng.int(1, 2);
+            const cx = px + dx * k;
+            const cy = py + dy * k;
+            const bx = cx + dx;
+            const by = cy + dy;
+            const inside = (x: number, yy: number) => x >= 1 && x <= w - 2 && yy >= above.top && yy <= above.bottom;
+            if (!inside(cx, cy) || !inside(bx, by) || isRes(cx, cy) || isRes(bx, by)) continue;
+            g[py][px] = 'p';
+            res(px, py);
+            for (let j = 1; j < k; j++) {
+              g[py + dy * j][px + dx * j] = ' ';
+              res(px + dx * j, py + dy * j);
+            }
+            g[cy][cx] = 'C';
+            res(cx, cy);
+            if (g[by][bx] === '#') g[by][bx] = '.';
+            res(bx, by);
+            placed = true;
+            break;
+          }
+          if (placed) break;
+        }
+        if (!placed) return null;
         break;
       }
       case 'obsidian': {
@@ -380,6 +446,38 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
         if (c) g[c[1]][c[0]] = rng.pick(['>', '<', 'v']);
         break;
       }
+      case 'mushrooms': {
+        // Cogumelo diante de um obstáculo, com o pouso livre: m ^ .  (ou com lava/rocha no meio).
+        for (let n = 0; n < rng.int(1, 2); n++) {
+          const opts = free(z, (ch, x, y) => {
+            if (ch !== '.' && ch !== ' ') return false;
+            for (const dx of [1, -1]) {
+              const mx = x + dx;
+              const lx = x + 2 * dx;
+              if (lx < 1 || lx > w - 2 || isRes(mx, y) || isRes(lx, y)) continue;
+              return true;
+            }
+            return false;
+          });
+          const c = opts[0];
+          if (!c) break;
+          const [x, y] = c;
+          const dx = x + 2 <= w - 2 && !isRes(x + 1, y) && !isRes(x + 2, y) ? 1 : -1;
+          g[y][x] = 'm';
+          g[y][x + dx] = rng.pick(['^', '^', 'O', zi === 0 ? '^' : 'L']);
+          if (g[y][x + 2 * dx] === '#') g[y][x + 2 * dx] = '.';
+          res(x, y);
+          res(x + dx, y);
+          res(x + 2 * dx, y);
+        }
+        break;
+      }
+      case 'crates':
+        for (const c of free(z).slice(0, rng.int(1, 2))) {
+          g[c[1]][c[0]] = 'C';
+          res(c[0], c[1]);
+        }
+        break;
     }
   }
 
@@ -448,7 +546,7 @@ export function generate(
     const ev = solutionEvents(start, path);
     // Cada trava precisa ter sido usada de fato.
     if (built.locks.some((l) => LOCK_PROOF[l] && !ev.has(LOCK_PROOF[l]!))) continue;
-    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit'].filter((m) =>
+    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn'].filter((m) =>
       ev.has(m as GameEvent['t']),
     );
     const score = Math.min(path.length, 70) + mech.length * 5 + (ev.has('squash') ? 6 : 0);

@@ -1,0 +1,263 @@
+[
+ {
+  "id": "fungi-g1",
+  "region": "fungi",
+  "name": "Gruta Luminosa",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#@.....#",
+   "#......#",
+   "#....D.#",
+   "#.Om ..#",
+   "###^####",
+   "# ..m^.#",
+   "# D.O..#",
+   "#.....D#",
+   "###E####"
+  ],
+  "par": 20,
+  "solution": "DDRRRRLLDDLDRRRRLLLD"
+ },
+ {
+  "id": "fungi-g2",
+  "region": "fungi",
+  "name": "Gruta do Orvalho",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#mO...@#",
+   "#.^m. .#",
+   "#O.Dm..#",
+   "####^###",
+   "#..D..D#",
+   "#O. ..D#",
+   "#......#",
+   "#......#",
+   "###E####"
+  ],
+  "par": 19,
+  "solution": "DDLLRURDRRDLLLUDDDD"
+ },
+ {
+  "id": "fungi-g3",
+  "region": "fungi",
+  "name": "Gruta do Micélio",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#..O@..#",
+   "#.D... #",
+   "#......#",
+   "#.....m#",
+   "######^#",
+   "#mL..O.#",
+   "#D..D. #",
+   "#.mL..D#",
+   "#####E##"
+  ],
+  "par": 21,
+  "solution": "DLLRDRRRDDDLLULLLDRRD"
+ },
+ {
+  "id": "fungi-g4",
+  "region": "fungi",
+  "name": "Poço do Micélio",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#. K@O.#",
+   "#.. ..D#",
+   "##G#####",
+   "#...^m.#",
+   "#mO D.D#",
+   "#^######",
+   "#.O..DC#",
+   "#..  ..#",
+   "#E######"
+  ],
+  "par": 33,
+  "solution": "DRRLLULLDDDRDRRRULLLDDRRURRLLLLDD"
+ },
+ {
+  "id": "fungi-g5",
+  "region": "fungi",
+  "name": "Câmara das Sombras",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#.   @.#",
+   "#.m D.O#",
+   "##^#####",
+   "#.... D#",
+   "#O... .#",
+   "#mL.C.K#",
+   "####G###",
+   "#D O. D#",
+   "#....D.#",
+   "###E####"
+  ],
+  "par": 33,
+  "solution": "DLLLUDRRRRDDLULLDRDDRRDLLLLLURDRD"
+ },
+ {
+  "id": "fungi-g6",
+  "region": "fungi",
+  "name": "Canteiro Úmido",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#.^m@D.#",
+   "#.DO.DO#",
+   "#m.D ^m#",
+   "#^######",
+   "#.O.   #",
+   "#p C. D#",
+   "######|#",
+   "#..O.O.#",
+   "# ^D.D.#",
+   "####E###"
+  ],
+  "par": 29,
+  "solution": "RDULLDRDRRLLLUDRRRDRRDDDLLLRD"
+ },
+ {
+  "id": "fungi-g7",
+  "region": "fungi",
+  "name": "Gruta dos Esporos",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#@^ D.D.#",
+   "#.Om... #",
+   "###^#####",
+   "#.....O.#",
+   "#C.. O.D#",
+   "#p.. D..#",
+   "###|#####",
+   "#O  D .O#",
+   "#..Dm^.D#",
+   "#E#######"
+  ],
+  "par": 39,
+  "solution": "DRRRULLLDLLDRDRRRRRUDLLLLDDDRRLULLDLLLD"
+ },
+ {
+  "id": "fungi-g8",
+  "region": "fungi",
+  "name": "Viveiro das Sombras",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#C..@C  #",
+   "#.DO.D..#",
+   "# O. Op.#",
+   "###|#####",
+   "#...m^.D#",
+   "#  D...D#",
+   "# ...O..#",
+   "#  O....#",
+   "#D...L..#",
+   "###E#####"
+  ],
+  "par": 28,
+  "solution": "DDRULDLLUDRDDRRDLLLLDLDDLRRD"
+ },
+ {
+  "id": "fungi-g9",
+  "region": "fungi",
+  "name": "Viveiro dos Esporos",
+  "w": 9,
+  "h": 10,
+  "rows": [
+   "#########",
+   "#. O@DDD#",
+   "#Dmm^.LO#",
+   "##^######",
+   "# .D ..O#",
+   "#.......#",
+   "#......D#",
+   "#...O.C.#",
+   "#.......#",
+   "#####E###"
+  ],
+  "par": 25,
+  "solution": "RRRLLLLLLDURDRRRDDRRDDLLD"
+ },
+ {
+  "id": "fungi-g10",
+  "region": "fungi",
+  "name": "Viveiro Encantado",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#O.@    #",
+   "#..D.O ^#",
+   "#^..D...#",
+   "#####L###",
+   "# O.K. .#",
+   "#ODD.. .#",
+   "##G######",
+   "# m^.mO.#",
+   "# .O.C D#",
+   "#D..D  .#",
+   "###E#####"
+  ],
+  "par": 30,
+  "solution": "DRDRLRDDLLDULDDDLRRRUURDLLDLLD"
+ },
+ {
+  "id": "fungi-g11",
+  "region": "fungi",
+  "name": "Viveiro das Sombras",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#.@..O..#",
+   "#.. O. O#",
+   "# . .D..#",
+   "####L####",
+   "#O O..DD#",
+   "#DmDD^DO#",
+   "##^######",
+   "# ...O.C#",
+   "# OmL...#",
+   "#D.... .#",
+   "###E#####"
+  ],
+  "par": 31,
+  "solution": "DRDRRLDDRRRLDULLDLLRLLRUDLDDRRD"
+ },
+ {
+  "id": "fungi-g12",
+  "region": "fungi",
+  "name": "Viveiro do Orvalho",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#..C.OD@#",
+   "#D.O....#",
+   "#KmO....#",
+   "#######G#",
+   "#ODDp C.#",
+   "#   O  .#",
+   "######|##",
+   "#OOD.D .#",
+   "#   ^^D.#",
+   "#######E#"
+  ],
+  "par": 45,
+  "solution": "LDLLDLRULLLDURRRDRRRDDLLDLLULRDRRRDDLLLRRRDRD"
+ }
+]

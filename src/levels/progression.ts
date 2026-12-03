@@ -42,6 +42,14 @@ const STAGES: Record<RegionId, Stage[]> = {
     { from: 0.6, locks: ['barrier', 'lava', 'door'], extras: ['blueVault', 'ice', 'arrows'] },
     { from: 0.8, locks: ['portal', 'barrier', 'obsidian', 'door'], extras: ['blueVault', 'crawler', 'ice', 'rockDrop'] },
   ],
+  fungi: [
+    { from: 0, locks: ['bounce'], extras: ['mushrooms'] },
+    { from: 0.15, locks: ['crate', 'open'], extras: ['crates'] },
+    { from: 0.3, locks: ['bounce', 'gate'], extras: ['mushrooms', 'crates'] },
+    { from: 0.45, locks: ['crate', 'bounce'], extras: ['mushrooms', 'rockDrop', 'spikes'] },
+    { from: 0.6, locks: ['bounce', 'crate', 'door'], extras: ['crates', 'mushrooms', 'lavaPool'] },
+    { from: 0.8, locks: ['crate', 'bounce', 'lava', 'gate'], extras: ['mushrooms', 'crates', 'spikes', 'rockDrop'] },
+  ],
 };
 
 const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
@@ -49,6 +57,7 @@ const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
   ice: { w: [7, 8], h: [9, 11] },
   fire: { w: [8, 8], h: [9, 12] },
   crystal: { w: [8, 9], h: [10, 12] },
+  fungi: { w: [8, 9], h: [10, 12] },
 };
 
 const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
@@ -82,12 +91,14 @@ const NOUNS: Record<RegionId, [string, 'm' | 'f'][]> = {
   ice: [['Fenda', 'f'], ['Caverna', 'f'], ['Passagem', 'f'], ['Geleira', 'f'], ['Câmara', 'f'], ['Túnel', 'm'], ['Abrigo', 'm'], ['Glaciar', 'm']],
   fire: [['Forja', 'f'], ['Caldeira', 'f'], ['Fornalha', 'f'], ['Câmara', 'f'], ['Veio', 'm'], ['Cratera', 'f'], ['Poço', 'm'], ['Fosso', 'm']],
   crystal: [['Prisma', 'm'], ['Santuário', 'm'], ['Espelho', 'm'], ['Câmara', 'f'], ['Portal', 'm'], ['Labirinto', 'm'], ['Relicário', 'm'], ['Nave', 'f']],
+  fungi: [['Gruta', 'f'], ['Toca', 'f'], ['Estufa', 'f'], ['Câmara', 'f'], ['Viveiro', 'm'], ['Jardim', 'm'], ['Poço', 'm'], ['Canteiro', 'm']],
 };
 const ADJ: Record<RegionId, [string, string][]> = {
   forest: [['do Musgo', 'do Musgo'], ['das Samambaias', 'das Samambaias'], ['Esquecido', 'Esquecida'], ['do Carvalho', 'do Carvalho'], ['Úmido', 'Úmida'], ['dos Vagalumes', 'dos Vagalumes'], ['Sussurrante', 'Sussurrante'], ['das Corujas', 'das Corujas']],
   ice: [['Cristalino', 'Cristalina'], ['do Vento Norte', 'do Vento Norte'], ['Silencioso', 'Silenciosa'], ['da Aurora', 'da Aurora'], ['Azul', 'Azul'], ['do Iceberg', 'do Iceberg'], ['Congelado', 'Congelada'], ['da Nevasca', 'da Nevasca']],
   fire: [['de Basalto', 'de Basalto'], ['Rubro', 'Rubra'], ['das Brasas', 'das Brasas'], ['Sulfuroso', 'Sulfurosa'], ['do Dragão', 'do Dragão'], ['Incandescente', 'Incandescente'], ['de Cinzas', 'de Cinzas'], ['do Magma', 'do Magma']],
   crystal: [['Lunar', 'Lunar'], ['Arcano', 'Arcana'], ['Refratado', 'Refratada'], ['dos Ecos', 'dos Ecos'], ['Violeta', 'Violeta'], ['Estelar', 'Estelar'], ['Sem Fim', 'Sem Fim'], ['dos Guardiões', 'dos Guardiões']],
+  fungi: [['dos Esporos', 'dos Esporos'], ['Luminoso', 'Luminosa'], ['Úmido', 'Úmida'], ['do Micélio', 'do Micélio'], ['Fosforescente', 'Fosforescente'], ['das Sombras', 'das Sombras'], ['Encantado', 'Encantada'], ['do Orvalho', 'do Orvalho']],
 };
 
 export function caveName(region: RegionId, seed: number): string {

@@ -62,5 +62,21 @@
  "crystal-4": {
   "par": 16,
   "solution": "DDUURRRRRRDDLLLD"
+ },
+ "fungi-1": {
+  "par": 11,
+  "solution": "RRRRDDLLLLD"
+ },
+ "fungi-2": {
+  "par": 19,
+  "solution": "RRRRLDDLLLRRRRRRLLD"
+ },
+ "fungi-3": {
+  "par": 12,
+  "solution": "DDRUURDRDRRD"
+ },
+ "fungi-4": {
+  "par": 15,
+  "solution": "RRRRRDDLLLLLLLD"
  }
 }

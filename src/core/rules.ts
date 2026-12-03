@@ -48,7 +48,7 @@ export function doorsOpen(s: State): boolean {
   for (let i = 0; i < s.floor.length; i++) {
     if (s.floor[i] === Floor.PLATE) {
       plates++;
-      const pressed = s.obj[i] === Obj.ROCK || (s.p2 !== undefined && (i === s.p || i === s.p2));
+      const pressed = s.obj[i] === Obj.ROCK || s.obj[i] === Obj.CRATE || (s.p2 !== undefined && (i === s.p || i === s.p2));
       if (!pressed) return false;
     }
   }
@@ -188,6 +188,35 @@ function playerCanEnter(s: State, i: number, d: Dir): boolean {
   return true;
 }
 
+/** Caixote: aceita qualquer direção; entra onde uma rocha entraria. */
+function crateCanEnter(s: State, i: number): boolean {
+  return rockCanEnter(s, i) && !isCrawler(s.obj[i]);
+}
+
+/** Caixote empurrado para a lava pega fogo e some (a lava continua). */
+function burnIfLava(s: State, i: number, rec?: Recorder) {
+  if (s.floor[i] === Floor.LAVA && s.obj[i] === Obj.CRATE) {
+    clearObj(s, i);
+    rec?.events.push({ t: 'burn', a: i });
+  }
+}
+
+/** Gruta dos Cogumelos: do cogumelo o explorador salta por cima da próxima casa e cai na seguinte. */
+function bounce(s: State, from: number, d: Dir, rec?: Recorder): boolean {
+  const mid = neighbor(s, from, d);
+  const land = mid >= 0 ? neighbor(s, mid, d) : -1;
+  if (mid < 0 || land < 0) return false;
+  const om = s.obj[mid];
+  // Passa por cima de rocha, lava, espinhos, rastejador, terra... mas não atravessa parede nem barreira.
+  if (om === Obj.WALL || om === Obj.OBSIDIAN || om === Obj.GATE || om === Obj.DOOR || barrierUp(s, mid)) return false;
+  const ol = s.obj[land];
+  if (land === s.p2 || !(ol === Obj.NONE || ol === Obj.DIRT || ol === Obj.GEM || ol === Obj.KEY)) return false;
+  if (!playerCanEnter(s, land, d)) return false;
+  s.p = land;
+  rec?.events.push({ t: 'bounce', a: from, b: land });
+  return true;
+}
+
 function slideRock(s: State, at: number, d: Dir, rec?: Recorder): number {
   let cur = at;
   while (s.floor[cur] === Floor.ICE) {
@@ -244,6 +273,14 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     rec?.events.push({ t: 'gate', a: t });
   } else if (o === Obj.DOOR) {
     if (!doorsOpen(s)) return false;
+  } else if (o === Obj.CRATE) {
+    // Caixote: qualquer direção, uma casa (e desliza no gelo).
+    const dest = neighbor(s, t, d);
+    if (!crateCanEnter(s, dest)) return false;
+    moveObj(s, t, dest);
+    rec?.events.push({ t: 'push', a: t, b: dest });
+    const end = slideRock(s, dest, d, rec);
+    burnIfLava(s, end, rec);
   } else if (o === Obj.ROCK) {
     if (d !== 1 && d !== 3) return false;
     const dest = neighbor(s, t, d);
@@ -265,8 +302,16 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
   if (landOn(s, t, rec)) return true;
   snap(s, rec);
 
+  // Cogumelo-mola: salta duas casas (pode encadear em outro cogumelo).
+  for (let hops = 0; hops < 4 && s.floor[s.p] === Floor.MUSHROOM; hops++) {
+    const at = s.p;
+    if (!bounce(s, at, d, rec)) break;
+    if (landOn(s, s.p, rec)) return true;
+    snap(s, rec);
+  }
+
   // Deslize no gelo (a Geada não escorrega).
-  let cur = t;
+  let cur = s.p;
   while (s.floor[cur] === Floor.ICE && s.role !== ROLE.FROST) {
     const nx = neighbor(s, cur, d);
     if (nx === s.p2 || !playerCanEnter(s, nx, d)) break;
@@ -380,7 +425,7 @@ function moveCrawlers(s: State, rec?: Recorder) {
   if (moved) snap(s, rec);
 }
 
-const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN]);
+const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN, Obj.CRATE]);
 
 export function explode(s: State, at: number, rec?: Recorder, hurtsPlayer = true) {
   rec?.events.push({ t: 'boom', a: at });

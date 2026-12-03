@@ -25,6 +25,8 @@ export const Floor = {
   BLUE: 14,
   GEYSER: 15,
   GEYSER2: 16,
+  /** Gruta dos Cogumelos: pisar lança o explorador duas casas adiante. */
+  MUSHROOM: 17,
 } as const;
 export type FloorT = (typeof Floor)[keyof typeof Floor];
 
@@ -43,6 +45,8 @@ export const Obj = {
   OBSIDIAN: 11,
   CRAWLER_R: 12,
   CRAWLER_L: 13,
+  /** Gruta dos Cogumelos: empurra-se em qualquer direção, não cai, aperta placas e queima na lava. */
+  CRATE: 14,
 } as const;
 export type ObjT = (typeof Obj)[keyof typeof Obj];
 
@@ -51,7 +55,7 @@ export const DX = [0, 1, 0, -1, 0] as const;
 export const DY = [-1, 0, 1, 0, 0] as const;
 export const WAIT: Dir = 4;
 
-export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal';
+export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi';
 
 export interface State {
   w: number;
@@ -112,6 +116,8 @@ export type GameEvent =
   | { t: 'squash'; a: number }
   | { t: 'erupt'; a: number }
   | { t: 'helmet'; a: number }
+  | { t: 'bounce'; a: number; b: number }
+  | { t: 'burn'; a: number }
   | { t: 'win'; a: number }
   | { t: 'death'; a: number; why: DeathReason }
   /** Modo Juntos: um explorador chegou à saída e espera o outro. */

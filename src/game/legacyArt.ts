@@ -8,6 +8,9 @@ import type { RegionId } from '../core/types.ts';
 let ctx!: CanvasRenderingContext2D;
 let region: RegionId = 'forest';
 
+/** Contexto em uso (para desenhos novos que precisam de caminhos livres). */
+export const ctx_ = () => ctx;
+
 export function useContext(c: CanvasRenderingContext2D, r: RegionId) {
   ctx = c;
   region = r;
@@ -22,6 +25,7 @@ export const PALETTES: Record<RegionId, [string, string, string, string]> = {
   ice: ['#548da6', '#b5e5ef', '#3c708c', '#142c46'],
   fire: ['#a34e38', '#dd8550', '#5e2f2c', '#331a24'],
   crystal: ['#73549a', '#bd9cde', '#493568', '#201a3a'],
+  fungi: ['#5a4566', '#9a7fb2', '#3a2e48', '#0f1c1c'],
 };
 
 export function rr(x: number, y: number, w: number, h: number, r: number, c: Fill, stroke?: string) {
@@ -130,12 +134,14 @@ const STONE: Record<RegionId, [string, string, string]> = {
   ice: ['#a4c5df', '#6186a4', '#304b66'],
   fire: ['#a18075', '#674a4a', '#382934'],
   crystal: ['#aa94c5', '#706184', '#382e50'],
+  fungi: ['#8ea2a6', '#586c70', '#2c383c'],
 };
 const ROCK: Record<RegionId, [string, string, string]> = {
   forest: ['#b0baa4', '#65776c', '#2d4547'],
   ice: ['#bed3df', '#7599b5', '#344a69'],
   fire: ['#bd9a85', '#76514d', '#3b303c'],
   crystal: ['#b6a5cc', '#76668e', '#40344f'],
+  fungi: ['#b0a4bc', '#6e6280', '#3a3248'],
 };
 
 export function artStone(x: number, y: number, w: number, h: number, seed = 0, kind: 'wall' | 'rock' | 'obsidian' = 'wall') {

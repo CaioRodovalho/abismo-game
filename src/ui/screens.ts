@@ -1390,6 +1390,7 @@ const REGION_THUMB: Record<RegionId, string> = {
   ice: 'medal-ice.webp',
   fire: 'medal-fire.webp',
   crystal: 'medal-crystal.webp',
+  fungi: 'medal-fungi.webp',
 };
 
 function achRow(a: Achievement) {

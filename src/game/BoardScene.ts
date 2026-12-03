@@ -436,6 +436,8 @@ export class BoardScene extends Phaser.Scene {
         return 'arrow3';
       case Floor.PORTAL:
         return 'portal';
+      case Floor.MUSHROOM:
+        return 'mushroom';
       case Floor.SWITCH:
         return s.flip ? 'switch1' : 'switch0';
       case Floor.RED:
@@ -478,6 +480,8 @@ export class BoardScene extends Phaser.Scene {
         return s.aux[i] > 0 ? 'bombLit' : 'bomb';
       case Obj.OBSIDIAN:
         return 'obsidian';
+      case Obj.CRATE:
+        return 'crate';
       default:
         return `${r}:crawler${this.animTick % 2}`;
     }
@@ -511,7 +515,9 @@ export class BoardScene extends Phaser.Scene {
       const f = frames[k];
       const moved = f.p !== prev.p || f.p2 !== prev.p2;
       const tele = events.some((e) => e.t === 'teleport' && (e.b === f.p || e.b === f.p2)) && moved;
-      const dur = k === 0 ? 105 : moved ? 55 : 70;
+      const hop = events.some((e) => e.t === 'bounce' && (e.b === f.p || e.b === f.p2));
+      const dur = hop ? 210 : k === 0 ? 105 : moved ? 55 : 70;
+      if (hop) this.hopArc(prev, f, dur);
       await this.sync(prev, f, dur, tele);
       prev = f;
     }
@@ -649,6 +655,15 @@ export class BoardScene extends Phaser.Scene {
     return Promise.all(tasks).then(() => undefined);
   }
 
+  /** Salto do cogumelo: o explorador sobe em arco enquanto avança duas casas. */
+  private hopArc(prev: State, next: State, dur: number) {
+    const mate = next.p2 !== undefined && prev.p2 !== next.p2;
+    const t = mate ? this.m : this.pl;
+    const from = mate ? prev.p2! : prev.p;
+    this.tweens.add({ targets: t, hop: this.cs * 0.95, duration: dur / 2, yoyo: true, ease: 'Quad.easeOut', onComplete: () => void (t.squash = 0.2) });
+    this.burst(from, 0x7dffd4, 10);
+  }
+
   private landCheck(s: State, i: number) {
     const below = i + s.w;
     if (below >= s.obj.length || s.obj[below] !== Obj.NONE || below === s.p) {
@@ -780,6 +795,13 @@ export class BoardScene extends Phaser.Scene {
           break;
         case 'teleport':
           sfx('teleport');
+          break;
+        case 'bounce':
+          sfx('push');
+          haptic('light');
+          break;
+        case 'burn':
+          sfx('sink');
           break;
         case 'slide':
           sfx('slide');
