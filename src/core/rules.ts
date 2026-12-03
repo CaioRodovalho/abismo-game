@@ -296,7 +296,11 @@ function gravity(s: State, rec?: Recorder) {
               rec?.events.push({ t: 'helmet', a: d });
               moved = true;
             } else {
-              moveObj(s, i, d);
+              // A pilha inteira desce junto sobre o explorador (não só a rocha de baixo).
+              for (let c = i; c >= 0 && s.obj[c] === Obj.ROCK; c -= w) {
+                moveObj(s, c, c + w);
+                rec?.events.push({ t: 'fall', a: c, b: c + w });
+              }
               die(s, 'crush', rec);
               snap(s, rec);
               return;

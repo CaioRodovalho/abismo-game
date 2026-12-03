@@ -63,6 +63,14 @@ describe('rochas e gravidade', () => {
     const s = run(load('#####', '# O #', '#@O.#', '# . #', '#####'), D, R)!;
     expect(s.dead).toBe('crush');
   });
+  it('ao esmagar, as duas rochas da pilha descem juntas', () => {
+    const s = run(load('#####', '# O #', '#@O.#', '# . #', '#####'), D, R)!;
+    // Explorador em (2,3): a rocha de baixo cai nele e a de cima ocupa (2,2).
+    expect(pos(s)).toEqual([2, 3]);
+    expect(at(s, 2, 3)).toBe(Obj.ROCK);
+    expect(at(s, 2, 2)).toBe(Obj.ROCK);
+    expect(at(s, 2, 1)).toBe(Obj.NONE);
+  });
   it('uma pilha que cai sobre o explorador esmaga', () => {
     const s = run(load('#####', '#@O #', '# O.#', '# ..#', '# ..#', '#####'), D, D, R)!;
     expect(s?.dead).toBe('crush');

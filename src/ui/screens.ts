@@ -1259,7 +1259,6 @@ function forgePage(tab: 'skins' | 'picks' = 'skins', selected?: string, anim: Pu
 // =====================================================================
 
 type ProfileTab = 'ach' | 'relics' | 'cards' | 'guide';
-type AchTab = 'all' | Achievement['group'];
 
 const relicArt = new Map<string, string>();
 function relicImg(id: string) {
@@ -1275,31 +1274,40 @@ const REGION_THUMB: Record<RegionId, string> = {
   crystal: 'medal-crystal.webp',
 };
 
-function achievementsBody(group: AchTab) {
-  const inGroup = (a: Achievement, g: AchTab) => g === 'all' || a.group === g || (g === 'mestre' && a.group === 'colecao');
-  const list = ACHIEVEMENTS.filter((a) => inGroup(a, group)).sort((a, b) => {
-    const rank = (x: Achievement) => (achievementClaimable(x) ? 0 : save.achievements.includes(x.id) ? 2 : 1);
-    return rank(a) - rank(b);
-  });
-  const count = (g: AchTab) => {
-    const l = ACHIEVEMENTS.filter((a) => inGroup(a, g));
-    return `${l.filter((a) => save.achievements.includes(a.id)).length}/${l.length}`;
-  };
-  const chip = (g: AchTab, label: string) => `<button class="${group === g || (g === 'mestre' && group === 'colecao') ? 'on' : ''}" data-act="ach-group" data-g="${g}">${label} <small>${count(g)}</small></button>`;
-  return `<div class="points-row slab"><img src="${UI('ins-1.png')}" alt=""><div class="grow"><small>Pontos de conquista</small><b>${achievementPoints().toLocaleString('pt-BR')}</b></div></div>
-    <div class="chips">${chip('all', 'Todas')}${chip('campanha', 'Campanha')}${chip('expedicao', 'Infinito')}${chip('mestre', 'Mestre')}</div>
-    <div class="ach-list">${list
-      .map((a) => {
-        const p = Math.min(a.goal, a.progress());
-        const claimed = save.achievements.includes(a.id);
-        const can = achievementClaimable(a);
-        return `<div class="ach ${achievementDone(a) ? '' : 'locked'}">
-          <img src="${a.badge}" alt="">
-          <div class="ach-text"><b>${a.title}</b><small>${a.desc}</small><div class="bar ${p >= a.goal ? 'green' : ''}"><i style="width:${(p / a.goal) * 100}%"></i><span>${p}/${a.goal}</span></div></div>
-          <div class="ach-side">${claimed ? '<span class="done-mark"><i>✔</i></span>' : can ? `<button class="btn gold small glow" data-act="claim" data-id="${a.id}">${GEM}+${a.reward}</button>` : `<span class="reward-chip">${GEM}${a.reward}</span>`}</div>
-        </div>`;
-      })
-      .join('')}</div>`;
+function achRow(a: Achievement) {
+  const p = Math.min(a.goal, a.progress());
+  const claimed = save.achievements.includes(a.id);
+  const can = achievementClaimable(a);
+  return `<div class="ach ${achievementDone(a) ? '' : 'locked'} ${can ? 'ready' : ''}">
+    <img src="${a.badge}" alt="">
+    <div class="ach-text"><b>${a.title}</b><small>${a.desc}</small>${claimed ? '' : `<div class="bar ${p >= a.goal ? 'green' : ''}"><i style="width:${(p / a.goal) * 100}%"></i><span>${p}/${a.goal}</span></div>`}</div>
+    <div class="ach-side">${claimed ? '<span class="done-mark"><i>✔</i></span>' : can ? `<button class="btn gold small glow" data-act="claim" data-id="${a.id}">${GEM}+${a.reward}</button>` : `<span class="reward-chip">${GEM}${a.reward}</span>`}</div>
+  </div>`;
+}
+
+/** Conquistas em 3 grupos: para resgatar, em andamento e já resgatadas (recolhidas). */
+function achievementsBody() {
+  const ready = ACHIEVEMENTS.filter((a) => achievementClaimable(a));
+  const going = ACHIEVEMENTS.filter((a) => !save.achievements.includes(a.id) && !achievementClaimable(a)).sort(
+    (a, b) => b.progress() / b.goal - a.progress() / a.goal,
+  );
+  const done = ACHIEVEMENTS.filter((a) => save.achievements.includes(a.id));
+  const total = ready.reduce((n, a) => n + a.reward, 0);
+  return `<div class="points-row slab"><img src="${UI('ins-1.png')}" alt=""><div class="grow"><small>Pontos de conquista</small><b>${achievementPoints().toLocaleString('pt-BR')}</b></div><span class="ach-count">${done.length}/${ACHIEVEMENTS.length}</span></div>
+    ${
+      ready.length
+        ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Para resgatar <small>${ready.length}</small></h2>${ready.length > 1 ? `<button class="btn gold small glow" data-act="claim-all">Pegar tudo · ${GEM}${total}</button>` : ''}</div>
+           <div class="ach-list">${ready.map(achRow).join('')}</div></section>`
+        : ''
+    }
+    <section class="ach-sec"><div class="ach-sec-head"><h2>Em andamento <small>${going.length}</small></h2></div>
+      <div class="ach-list">${going.map(achRow).join('') || '<p class="muted center">Você completou todas!</p>'}</div></section>
+    ${
+      done.length
+        ? `<details class="ach-sec ach-done"><summary><h2>Já resgatadas <small>${done.length}</small></h2><span class="chev">›</span></summary>
+           <div class="ach-list">${done.map(achRow).join('')}</div></details>`
+        : ''
+    }`;
 }
 
 function relicsBody() {
@@ -1347,11 +1355,14 @@ function guideBody() {
   return `<section class="slab">${seen.map(([, m]) => `<div class="mech"><span class="mech-icon">${m.icon}</span><div><b>${m.name}</b><p>${m.desc}</p></div></div>`).join('') || '<p class="center muted">Cada mecânica nova que você encontrar na Descida fica anotada aqui.</p>'}</section>`;
 }
 
-function profilePage(tab: ProfileTab = 'ach', group: AchTab = 'all') {
+/** Aba Perfil: só o seu perfil (explorador, números, amigos) e atalhos para a coleção. */
+function profilePage() {
   const x = levelInfo();
   const total = REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
-  const body = tab === 'ach' ? achievementsBody(group) : tab === 'relics' ? relicsBody() : tab === 'cards' ? cardsBody() : guideBody();
   const pending = achievementsPending();
+  const seen = Object.keys(MECHANICS).filter((k) => save.seenMechanics.includes(k)).length;
+  const tile = (t: ProfileTab, icon: string, name: string, info: string, badge = 0) =>
+    `<button class="pf-tile ${badge ? 'lit' : ''}" data-act="open" data-t="${t}"><span class="pf-tile-ic">${icon}</span><b>${name}</b><small>${info}</small>${badge ? `<span class="badge-dot">${badge}</span>` : ''}</button>`;
   const el = page(
     { tab: 'profile', key: 'profile', cls: 'pf' },
     `<section class="pf-hero">
@@ -1360,31 +1371,24 @@ function profilePage(tab: ProfileTab = 'ach', group: AchTab = 'all') {
          <button class="pf-name" data-act="rename">${esc(save.name || 'Explorador')} <span aria-label="Mudar nome">✎</span></button>
          <p>Nível ${x.lv} · ${x.rest}/${x.need} XP</p>
          <div class="bar"><i style="width:${(x.rest / x.need) * 100}%"></i></div>
-         ${onlineEnabled() ? '<button class="btn stone small pf-friends" data-act="friends">👥 Amigos</button>' : ''}
+         <small class="muted">${esc(skinById(save.skin).name)} · ${esc(pickById(save.pick).name)}</small>
        </div>
      </section>
      ${statsGrid({ ...myStats(), stars: total })}
-     <div class="seg sticky" role="tablist">
-       <button class="${tab === 'ach' ? 'on' : ''}" data-act="ptab" data-t="ach">Conquistas${pending ? ` <span class="badge-dot inline">${pending}</span>` : ''}</button>
-       <button class="${tab === 'relics' ? 'on' : ''}" data-act="ptab" data-t="relics">Relíquias</button>
-       <button class="${tab === 'cards' ? 'on' : ''}" data-act="ptab" data-t="cards">Cartas</button>
-       <button class="${tab === 'guide' ? 'on' : ''}" data-act="ptab" data-t="guide">Guia</button>
-     </div>
-     <div class="mx-col">${body}</div>`,
+     <div class="mx-col">
+       ${onlineEnabled() ? '<button class="big3d b-sky" data-act="friends"><span class="b3-ic">👥</span><span><b>Amigos</b><small>Ranking do Infinito e perfil dos amigos</small></span><i class="go">›</i></button>' : ''}
+       <h2 class="mx-sec">Coleção</h2>
+       <div class="pf-tiles">
+         ${tile('ach', '🏅', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).length}/${ACHIEVEMENTS.length}`, pending)}
+         ${tile('relics', '🏺', 'Relíquias', `${relicsFound()}/${RELICS.length}`)}
+         ${tile('cards', '🃏', 'Cartas', `${save.cardsFound.length}/${CARDS.length}`)}
+         ${tile('guide', '📖', 'Guia', `${seen} mecânica${seen === 1 ? '' : 's'}`)}
+       </div>
+     </div>`,
     {
-      ptab: (b) => profilePage(b.dataset.t as ProfileTab),
-      'ach-group': (b) => profilePage('ach', b.dataset.g as AchTab),
+      open: (b) => collectionPage(b.dataset.t as ProfileTab),
       rename: () => renameModal(),
       friends: () => friendsPage(() => profilePage()),
-      claim: (b) => {
-        const a = ACHIEVEMENTS.find((q) => q.id === b.dataset.id)!;
-        const from = centerOf(b);
-        const got = claimAchievement(a);
-        if (got) {
-          profilePage('ach', group);
-          void gemBurst(got, from);
-        }
-      },
     },
   );
   const [me] = puppets(el);
@@ -1395,8 +1399,44 @@ function profilePage(tab: ProfileTab = 'ach', group: AchTab = 'all') {
   });
 }
 
+const COLLECTION_TITLE: Record<ProfileTab, [string, string]> = {
+  ach: ['Conquistas', 'Resgate os prêmios das metas que você já cumpriu.'],
+  relics: ['Relíquias', 'Encontradas nas cavernas do Modo Infinito.'],
+  cards: ['Cartas de poder', 'Escolhidas a cada 3 cavernas do Modo Infinito.'],
+  guide: ['Guia', 'As mecânicas que você já encontrou.'],
+};
+
+/** Uma parte da coleção em tela própria (com voltar para o Perfil). */
+function collectionPage(tab: ProfileTab) {
+  const [title, sub] = COLLECTION_TITLE[tab];
+  const body = tab === 'ach' ? achievementsBody() : tab === 'relics' ? relicsBody() : tab === 'cards' ? cardsBody() : guideBody();
+  page(
+    { tab: 'profile', key: `col-${tab}`, back: () => profilePage(), title, sub },
+    `<div class="mx-col">${body}</div>`,
+    {
+      claim: (b) => {
+        const a = ACHIEVEMENTS.find((q) => q.id === b.dataset.id)!;
+        const from = centerOf(b);
+        const got = claimAchievement(a);
+        if (got) {
+          collectionPage('ach');
+          void gemBurst(got, from);
+        }
+      },
+      'claim-all': (b) => {
+        const from = centerOf(b);
+        const got = ACHIEVEMENTS.filter((a) => achievementClaimable(a)).reduce((n, a) => n + claimAchievement(a), 0);
+        if (got) {
+          collectionPage('ach');
+          void gemBurst(got, from);
+        }
+      },
+    },
+  );
+}
+
 export function codex() {
-  profilePage('cards');
+  collectionPage('cards');
 }
 
 function renameModal() {

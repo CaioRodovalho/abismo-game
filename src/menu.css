@@ -2015,3 +2015,254 @@ img.bolt {
   flex: none;
   padding: 0;
 }
+
+/* =====================================================================
+   Botões "de apertar" (mesmo estilo do Continuar): gradiente, contorno
+   escuro e uma borda embaixo que afunda ao tocar.
+   ===================================================================== */
+.dz-door,
+.dz-pill,
+.dz-friends,
+.big3d,
+.pf-tile {
+  --b-hi: #fff1b0;
+  --b-mid: #ffcf5a;
+  --b-lo: #f0a23a;
+  --b-ink: #4a2508;
+  --b-soft: #7a4512;
+  --b-edge: #6b3d10;
+  --b-lip: #3e2008;
+  color: var(--b-ink);
+  background: linear-gradient(180deg, var(--b-hi), var(--b-mid) 45%, var(--b-lo));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 0 2.5px var(--b-edge), 0 6px 0 2px var(--b-lip),
+    0 12px 22px rgba(0, 0, 0, 0.45);
+  backdrop-filter: none;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.dz-door:active,
+.dz-pill:active,
+.dz-friends:active,
+.big3d:active,
+.pf-tile:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 0 2.5px var(--b-edge), 0 2px 0 2px var(--b-lip),
+    0 6px 12px rgba(0, 0, 0, 0.4);
+}
+/* Cores de cada botão */
+.dz-door.d-camp {
+  --b-hi: #d4fbe7;
+  --b-mid: #6fdca8;
+  --b-lo: #2fa673;
+  --b-ink: #0c3a25;
+  --b-soft: #185c3d;
+  --b-edge: #12503a;
+  --b-lip: #0a2f20;
+}
+.dz-door.d-inf {
+  --b-hi: #ece3ff;
+  --b-mid: #b294ff;
+  --b-lo: #7650e0;
+  --b-ink: #22104f;
+  --b-soft: #3d2585;
+  --b-edge: #2e1870;
+  --b-lip: #1a0d42;
+}
+.dz-pill {
+  --b-hi: #d9e6ff;
+  --b-mid: #8fb0ee;
+  --b-lo: #5b7fc7;
+  --b-ink: #0f2148;
+  --b-soft: #22396b;
+  --b-edge: #1b2e5c;
+  --b-lip: #0f1b38;
+}
+.dz-pill.ready {
+  --b-hi: #fff1b0;
+  --b-mid: #ffcf5a;
+  --b-lo: #f0a23a;
+  --b-ink: #4a2508;
+  --b-soft: #7a4512;
+  --b-edge: #6b3d10;
+  --b-lip: #3e2008;
+}
+.dz-friends,
+.big3d.b-sky {
+  --b-hi: #dcf3ff;
+  --b-mid: #7fcfff;
+  --b-lo: #3a96da;
+  --b-ink: #0b2a47;
+  --b-soft: #1d4a72;
+  --b-edge: #164066;
+  --b-lip: #0b2238;
+}
+/* Textos dentro dos botões claros */
+.dz-door b,
+.dz-pill b,
+.dzf-text b {
+  color: var(--b-ink);
+}
+.dz-door small,
+.dz-pill small,
+.dzf-text small,
+.dz-friends .go,
+.big3d small,
+.big3d .go,
+.pf-tile small {
+  color: var(--b-soft);
+}
+.dz-pill.ready small {
+  color: var(--b-soft);
+}
+.dz-door-stat {
+  color: var(--b-ink);
+}
+.dz-door img:not(.bolt) {
+  box-shadow: 0 0 0 2px var(--b-edge);
+}
+.dz-doors {
+  gap: 14px;
+}
+.dz-today {
+  gap: 12px;
+  margin-top: 22px;
+}
+.dz-friends {
+  margin-top: 18px;
+}
+.dzf-faces img {
+  box-shadow: 0 0 0 2px var(--b-edge);
+}
+
+/* Botão largo genérico (Amigos no Perfil) */
+.big3d {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px 12px 12px;
+  border-radius: 18px;
+  text-align: left;
+}
+.big3d .b3-ic {
+  font-size: 28px;
+}
+.big3d > span:not(.b3-ic) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.big3d b {
+  font: 400 19px/1.1 var(--display);
+}
+.big3d small {
+  font-size: 12px;
+}
+.big3d .go {
+  font-style: normal;
+  font-size: 24px;
+}
+
+/* ---------- Perfil: atalhos da coleção ---------- */
+.pf .mx-col {
+  padding-top: 4px;
+}
+.pf-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding-bottom: 8px;
+}
+.pf-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 18px;
+  --b-hi: #4a5878;
+  --b-mid: #2f3b58;
+  --b-lo: #1d263d;
+  --b-ink: #fff4dc;
+  --b-soft: #a9b8cf;
+  --b-edge: #0d1424;
+  --b-lip: #070b16;
+}
+.pf-tile.lit {
+  --b-hi: #fff1b0;
+  --b-mid: #ffcf5a;
+  --b-lo: #f0a23a;
+  --b-ink: #4a2508;
+  --b-soft: #7a4512;
+  --b-edge: #6b3d10;
+  --b-lip: #3e2008;
+}
+.pf-tile-ic {
+  font-size: 30px;
+  line-height: 1.1;
+}
+.pf-tile b {
+  font: 400 17px/1.1 var(--display);
+}
+.pf-tile small {
+  font: 800 12px/1.2 var(--body);
+}
+.pf-tile .badge-dot {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+/* ---------- Conquistas em grupos ---------- */
+.ach-sec {
+  display: grid;
+  gap: 8px;
+}
+.ach-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ach-sec h2 {
+  margin: 4px 0 0;
+  font: 400 19px/1 var(--display);
+}
+.ach-sec h2 small {
+  margin-left: 4px;
+  font: 800 13px/1 var(--body);
+  color: var(--muted);
+}
+.ach.ready {
+  box-shadow: inset 0 0 0 1.5px var(--lamp), 0 0 14px rgba(255, 195, 90, 0.18);
+}
+.ach-count {
+  font: 400 18px/1 var(--display);
+  color: var(--muted);
+}
+.ach-done summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  list-style: none;
+  cursor: pointer;
+}
+.ach-done summary::-webkit-details-marker {
+  display: none;
+}
+.ach-done summary h2 {
+  margin: 0;
+}
+.ach-done .chev {
+  font-size: 22px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.ach-done[open] .chev {
+  transform: rotate(90deg);
+}
+.ach-done .ach {
+  opacity: 0.75;
+}
