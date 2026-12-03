@@ -127,6 +127,12 @@ export function ensureProfile(): Promise<Profile | null> {
 
 export const myProfile = () => me;
 
+/** Cliente com login feito, para os canais em tempo real (Modo Juntos). Null se offline. */
+export async function realtime(): Promise<SupabaseClient | null> {
+  const p = await ensureProfile();
+  return p ? client() : null;
+}
+
 /** Números do próprio jogador, no formato do perfil público. */
 export function myStats() {
   return {

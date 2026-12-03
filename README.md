@@ -16,6 +16,15 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.4: Modo Juntos (online, a dois)
+
+- **Dois papéis**: Brasa 🔥 (anda na lava, acende bombas, escorrega no gelo) e Geada ❄ (não escorrega no gelo, não quebra gelo rachado, morre na lava). Os dois usam placas, chaves, rochas e interruptores; **placa com alguém em pé abre a porta**.
+- **8 fases feitas à mão** (`src/levels/coop.ts`). Os testes garantem que cada uma tem solução e que **não dá para resolver com dois exploradores do mesmo papel**.
+- **Sala com código de 4 letras**, convite pelo WhatsApp (`?sala=ABCD` abre direto) e **chamar amigo da lista** (ele recebe o aviso se estiver com o jogo aberto).
+- **Online em tempo real** (Supabase Realtime, sem tabela nova): o celular do anfitrião decide a ordem dos movimentos; o convidado aplica na mesma ordem e pede o histórico se perder algo.
+- Testar no PC sem servidor: abra duas abas com `?coop=local` (o canal vira BroadcastChannel entre as abas).
+- No Supabase, Realtime precisa aceitar canais públicos (padrão). Se estiver em "somente canais privados", o Modo Juntos não conecta.
+
 ## Novidades da v7.3
 
 - **Tela inicial com duas portas**: Fases e Infinito logo abaixo do logo. A tela abre no topo; voltando de uma fase, abre na trilha.

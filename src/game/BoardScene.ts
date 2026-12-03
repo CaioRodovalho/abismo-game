@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, geyserPhase, isCrawler } from '../core/rules.ts';
-import { DX, DY, Floor, Obj, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
+import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
 import { sfx } from './audio.ts';
 import type { View } from './miner.ts';
@@ -73,6 +73,21 @@ export class BoardScene extends Phaser.Scene {
   private ready!: Promise<void>;
   private readyResolve!: () => void;
 
+  // ---------- Modo Juntos: o segundo explorador (em `state.p2`) ----------
+  private coop = false;
+  private mate!: Phaser.GameObjects.Image;
+  private mateShadow!: Phaser.GameObjects.Image;
+  /** Brilho no chão de cada explorador: laranja = Brasa, azul = Geada. */
+  private auras: Phaser.GameObjects.Image[] = [];
+  private m = { x: 0, y: 0, hop: 0, squash: 0, size: 1 };
+  private mView: View = 'front';
+  private mAct: Act = 'idle';
+  private mT0 = 0;
+  private mDur = 0;
+  private mSteps = 0;
+  private mFacing = 1;
+  private mateOutfit = '';
+
   constructor() {
     super('board');
     this.ready = new Promise((r) => (this.readyResolve = r));
@@ -90,6 +105,12 @@ export class BoardScene extends Phaser.Scene {
     buildShadow({ add: (key, canvas) => this.textures.addCanvas(key, canvas) });
     this.shadow = this.add.image(0, 0, 'shadow').setDepth(DEPTH.player - 1).setVisible(false);
     this.player = this.add.image(0, 0, 'miner:front:idle0').setDepth(DEPTH.player).setVisible(false);
+    this.setMateOutfit('polar', 'basic');
+    this.mateShadow = this.add.image(0, 0, 'shadow').setDepth(DEPTH.player - 1).setVisible(false);
+    this.mate = this.add.image(0, 0, 'mate:front:idle0').setDepth(DEPTH.player).setVisible(false);
+    this.auras = [0xff8a3a, 0x7fd0ff].map((tint) =>
+      this.add.image(0, 0, 'spark').setDepth(DEPTH.player - 2).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setVisible(false),
+    );
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0, 0).setDepth(DEPTH.fx - 1).setVisible(false);
     this.sparks = this.add.particles(0, 0, 'spark', {
       speed: { min: 60, max: 260 },
@@ -141,6 +162,11 @@ export class BoardScene extends Phaser.Scene {
     this.floorImgs.forEach((img, i) => this.place(img, i, 1.002));
     for (const o of this.objs.values()) this.place(o.img, o.cell, this.objScale(o.type));
     this.placePlayer(this.state.p);
+    if (this.coop) {
+      const q = this.pos(this.state.p2!);
+      this.m.x = q.x;
+      this.m.y = q.y;
+    }
     this.drawFrame();
     this.vignette.setPosition(0, 0);
     this.vignette.setDisplaySize(this.scale.width, this.scale.height);
@@ -179,6 +205,8 @@ export class BoardScene extends Phaser.Scene {
       if (state.obj[i] !== Obj.NONE) this.createObj(state, i, false);
     }
     this.resetPlayer();
+    this.coop = state.p2 !== undefined;
+    this.resetMate();
     this.vignette.setVisible(true);
     this.layout();
     // Entrada suave do tabuleiro.
@@ -204,6 +232,36 @@ export class BoardScene extends Phaser.Scene {
         this.puff(this.state.p, 5);
       },
     });
+    if (this.coop) {
+      this.m.hop = this.cs * 2.2;
+      this.mate.setAlpha(0);
+      this.tweens.add({ targets: this.mate, alpha: 1, duration: 120, delay: 320 });
+      this.tweens.add({
+        targets: this.m,
+        hop: 0,
+        duration: 420,
+        delay: 320,
+        ease: 'Quad.easeIn',
+        onComplete: () => {
+          this.m.squash = 0.22;
+          if (this.state.p2 !== undefined) this.puff(this.state.p2, 5);
+        },
+      });
+    }
+  }
+
+  private resetMate() {
+    this.tweens.killTweensOf(this.m);
+    this.tweens.killTweensOf(this.mate);
+    this.mView = 'front';
+    this.mFacing = 1;
+    this.m.hop = 0;
+    this.m.squash = 0;
+    this.m.size = 1;
+    this.mAct = 'idle';
+    this.mate.setVisible(this.coop).setTexture('mate:front:idle0').setAlpha(1).setAngle(0).clearTint().setFlipX(false);
+    this.mateShadow.setVisible(this.coop).setAlpha(1);
+    for (const a of this.auras) a.setVisible(this.coop);
   }
 
   private resetPlayer() {
@@ -242,6 +300,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** Escolhe o quadro do explorador e aplica pulo, achatamento e sombra (roda a cada frame). */
   update(time: number) {
+    if (this.coop && this.state) this.updateMate(time);
     if (!this.state || !this.player.visible) return;
     const t = time - this.actT0;
     const v = this.view;
@@ -291,6 +350,60 @@ export class BoardScene extends Phaser.Scene {
     this.shadow.setPosition(this.pl.x, this.pl.y + this.cs * 0.43);
     this.shadow.setDisplaySize(this.cs * 0.66 * (1 - lift * 0.5) * this.pl.size, this.cs * 0.2 * (1 - lift * 0.5) * this.pl.size);
     this.shadow.setAlpha(this.player.alpha * (1 - lift * 0.6));
+  }
+
+  /** Quadro, pulo e sombra do segundo explorador (versão enxuta da do principal). */
+  private updateMate(time: number) {
+    const t = time - this.mT0;
+    const v = this.mView;
+    let key: string;
+    switch (this.mAct) {
+      case 'walk': {
+        const prog = Math.min(1, t / Math.max(1, this.mDur));
+        const phase = ((this.mSteps % 2) * 0.5 + prog * 0.5) % 1;
+        key = `mate:${v}:walk${Math.floor(phase * 4) % 4}`;
+        this.m.hop = Math.sin(prog * Math.PI) * this.cs * 0.07;
+        if (prog >= 1) this.mAct = 'idle';
+        break;
+      }
+      case 'dig':
+        key = t < this.mDur * 0.4 ? `mate:${v}:dig0` : `mate:${v}:dig1`;
+        if (t > this.mDur + 110) this.mAct = 'idle';
+        break;
+      case 'push':
+        key = `mate:${v}:push`;
+        if (t > this.mDur + 80) this.mAct = 'idle';
+        break;
+      case 'hurt':
+        key = 'mate:hurt';
+        break;
+      case 'cheer':
+        key = 'mate:cheer';
+        break;
+      default:
+        key = `mate:${v}:idle${Math.floor((time + 310) / 620) % 2}`;
+        if (this.m.hop > 0 && !this.tweens.isTweening(this.m)) this.m.hop *= 0.7;
+    }
+    if (this.mate.texture.key !== key && this.textures.exists(key)) this.mate.setTexture(key);
+    if (Math.abs(this.m.squash) > 0.002) this.m.squash *= 0.84;
+    else this.m.squash = 0;
+    const s = this.plScale * this.m.size;
+    const sq = this.m.squash;
+    const h = this.mate.height * s;
+    this.mate.setScale(s * (1 + sq), s * (1 - sq));
+    this.mate.setPosition(this.m.x, this.m.y - this.m.hop + h * 0.42 * sq);
+    const lift = Math.min(1, this.m.hop / (this.cs * 1.5));
+    this.mateShadow.setPosition(this.m.x, this.m.y + this.cs * 0.43);
+    this.mateShadow.setDisplaySize(this.cs * 0.66 * (1 - lift * 0.5) * this.m.size, this.cs * 0.2 * (1 - lift * 0.5) * this.m.size);
+    this.mateShadow.setAlpha(this.mate.alpha * (1 - lift * 0.6));
+    // Brilho do papel no chão, pulsando devagar.
+    const pulse = 0.85 + Math.sin(time / 380) * 0.12;
+    const pts = [this.pl, this.m];
+    this.auras.forEach((a, k) => {
+      a.setPosition(pts[k].x, pts[k].y + this.cs * 0.3);
+      a.setDisplaySize(this.cs * 1.25 * pulse * pts[k].size, this.cs * 0.6 * pulse * pts[k].size);
+      a.setAlpha(0.55 * (k === 0 ? this.player.alpha : this.mate.alpha));
+    });
   }
 
   private variant(i: number) {
@@ -396,8 +509,8 @@ export class BoardScene extends Phaser.Scene {
     let prev = this.state;
     for (let k = 0; k < frames.length; k++) {
       const f = frames[k];
-      const moved = f.p !== prev.p;
-      const tele = events.some((e) => e.t === 'teleport' && e.b === f.p) && moved;
+      const moved = f.p !== prev.p || f.p2 !== prev.p2;
+      const tele = events.some((e) => e.t === 'teleport' && (e.b === f.p || e.b === f.p2)) && moved;
       const dur = k === 0 ? 105 : moved ? 55 : 70;
       await this.sync(prev, f, dur, tele);
       prev = f;
@@ -503,6 +616,34 @@ export class BoardScene extends Phaser.Scene {
           this.puff(prev.p, 1);
         }
         tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease: sliding ? 'Linear' : 'Sine.easeOut' }));
+      }
+    }
+
+    // Modo Juntos: o segundo explorador.
+    if (this.coop && next.p2 !== undefined && prev.p2 !== undefined && next.p2 !== prev.p2) {
+      const dx = (next.p2 % next.w) - (prev.p2 % prev.w);
+      const dy = Math.floor(next.p2 / next.w) - Math.floor(prev.p2 / prev.w);
+      if (dx !== 0) {
+        this.mFacing = Math.sign(dx);
+        this.mate.setFlipX(this.mFacing < 0);
+        this.mView = 'side';
+      } else if (dy < 0) this.mView = 'back';
+      else if (dy > 0) this.mView = 'front';
+      const q = this.pos(next.p2);
+      if (teleport && Math.abs(dx) + Math.abs(dy) > 1) {
+        this.m.x = q.x;
+        this.m.y = q.y;
+        this.sparks.explode(14, q.x, q.y);
+      } else {
+        const sliding = prev.floor[next.p2] === Floor.ICE && next.role2 !== ROLE.FROST;
+        if (!sliding) {
+          this.mSteps++;
+          this.mAct = this.turn.dig ? 'dig' : this.turn.push ? 'push' : 'walk';
+          this.mT0 = this.time.now;
+          this.mDur = dur;
+          this.puff(prev.p2, 1);
+        }
+        tasks.push(tween({ targets: this.m, x: q.x, y: q.y, ease: sliding ? 'Linear' : 'Sine.easeOut' }));
       }
     }
     return Promise.all(tasks).then(() => undefined);
@@ -675,7 +816,17 @@ export class BoardScene extends Phaser.Scene {
         this.cameras.main.shake(120, 0.004);
       }
     }
-    if (s.dead) {
+    const deathAt = events.find((e) => e.t === 'death');
+    if (s.dead && this.coop && deathAt && deathAt.t === 'death' && deathAt.a === s.p2) {
+      sfx('death');
+      haptic('error');
+      this.cameras.main.shake(220, 0.01);
+      this.mAct = 'hurt';
+      this.mate.setFlipX(false).setTint(0xff7070);
+      this.time.delayedCall(140, () => this.mate.clearTint());
+      this.tweens.add({ targets: this.m, hop: this.cs * 0.35, duration: 160, ease: 'Quad.easeOut', yoyo: true });
+      this.tweens.add({ targets: this.mate, angle: 84 * this.mFacing, alpha: 0.6, duration: 280, delay: 300, ease: 'Quad.easeIn' });
+    } else if (s.dead) {
       sfx('death');
       haptic('error');
       this.cameras.main.shake(220, 0.01);
@@ -705,6 +856,19 @@ export class BoardScene extends Phaser.Scene {
         ],
       });
       this.tweens.add({ targets: this.player, angle: 360, alpha: 0, duration: 320, delay: 640, ease: 'Quad.easeIn' });
+      if (this.coop) {
+        this.mAct = 'cheer';
+        this.mate.setFlipX(false);
+        this.tweens.chain({
+          targets: this.m,
+          tweens: [
+            { hop: this.cs * 0.4, duration: 170, ease: 'Quad.easeOut', yoyo: true },
+            { hop: this.cs * 0.3, duration: 150, ease: 'Quad.easeOut', yoyo: true },
+            { size: 0, duration: 320, ease: 'Back.easeIn' },
+          ],
+        });
+        this.tweens.add({ targets: this.mate, angle: -360, alpha: 0, duration: 320, delay: 640, ease: 'Quad.easeIn' });
+      }
     }
   }
 
@@ -734,8 +898,25 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Tranco na direção do gesto (golpe de picareta ou movimento bloqueado). */
-  bump(d: Dir, strong = false) {
+  bump(d: Dir, strong = false, who: 0 | 1 = 0) {
     if (d === 4 || !this.state) return;
+    if (who === 1 && this.coop && this.state.p2 !== undefined) {
+      const q = this.pos(this.state.p2);
+      this.tweens.killTweensOf(this.m);
+      this.m.x = q.x;
+      this.m.y = q.y;
+      if (d === 1 || d === 3) {
+        this.mFacing = DX[d];
+        this.mate.setFlipX(this.mFacing < 0);
+        this.mView = 'side';
+      } else this.mView = d === 0 ? 'back' : 'front';
+      this.mAct = strong ? 'dig' : 'push';
+      this.mT0 = this.time.now;
+      this.mDur = strong ? 150 : 80;
+      const k = strong ? 0.16 : 0.08;
+      this.tweens.add({ targets: this.m, x: q.x + DX[d] * this.cs * k, y: q.y + DY[d] * this.cs * k, duration: 60, yoyo: true, ease: 'Quad.easeOut' });
+      return;
+    }
     const p = this.pos(this.state.p);
     this.tweens.killTweensOf(this.pl);
     this.pl.x = p.x;
@@ -792,6 +973,25 @@ export class BoardScene extends Phaser.Scene {
       pick,
     );
     this.player?.setTexture(`miner:${this.view}:idle0`);
+  }
+
+  /** Modo Juntos: roupa do segundo explorador. */
+  setMateOutfit(skin: string, pick: string) {
+    const key = skin + '|' + pick;
+    if (key === this.mateOutfit) return;
+    this.mateOutfit = key;
+    buildMiner(
+      {
+        add: (k, canvas) => {
+          if (this.textures.exists(k)) this.textures.remove(k);
+          this.textures.addCanvas(k, canvas);
+        },
+      },
+      skin,
+      pick,
+      'mate',
+    );
+    this.mate?.setTexture(`mate:${this.mView}:idle0`);
   }
 
   /** Cor do modo (campanha, infinito, puzzle, desafio) no filete da moldura. */

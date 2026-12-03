@@ -290,11 +290,12 @@ export function buildTextures(sink: TextureSink) {
 }
 
 /** Gera todos os quadros do explorador com a skin e a picareta equipadas. */
-export function buildMiner(sink: TextureSink, skinId: string, pickId: string) {
+/** Texturas do explorador. `prefix` separa o segundo explorador do Modo Juntos (`mate:`). */
+export function buildMiner(sink: TextureSink, skinId: string, pickId: string, prefix = 'miner') {
   const skin = skinById(skinId).colors;
   const pick = pickById(pickId).colors;
   for (const f of minerFrames()) {
-    paint(sink, f.key, (c) => {
+    paint(sink, f.key.replace(/^miner/, prefix), (c) => {
       c.scale(T / 64, T / 64);
       drawMiner(c, skin, pick, f.pose);
     });

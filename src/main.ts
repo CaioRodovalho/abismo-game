@@ -13,7 +13,10 @@ import { initInstall, maybeOfferInstall } from './ui/install.ts';
 import { pushStats } from './online/online.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
-import { backFromMenus, boardPage, checkInbox, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, revealRegion, settings, shopPage } from './ui/screens.ts';
+import { backFromMenus, boardPage, checkInbox, codex, energyPage, home, joinFromLink, levels, mapPage, quitPrompt, refreshTop, revealRegion, roomPage, settings, shopPage, togetherPage } from './ui/screens.ts';
+import { listenInvites } from './online/link.ts';
+import { onlineEnabled } from './online/online.ts';
+import { showInvite } from './ui/together.ts';
 import './style.css';
 import './menu-parts.css';
 import './menu.css';
@@ -56,6 +59,8 @@ async function boot() {
   nav.energy = energyPage;
   nav.shop = shopPage;
   nav.refreshTop = refreshTop;
+  nav.together = togetherPage;
+  nav.room = roomPage;
   nav.back = () => {
     if (modalOpen()) {
       if (!$('#modal').classList.contains('blocking')) closeModal();
@@ -107,9 +112,13 @@ async function boot() {
     if (!inGame()) maybeOfferInstall();
   });
   void checkInbox();
+  // Modo Juntos: convites de amigos com o jogo aberto.
+  if (onlineEnabled()) void listenInvites(showInvite);
   $('#boot').remove();
   scene.setRendering(false);
   home();
+  // Abriu por um link de sala (?sala=ABCD): entra direto.
+  void joinFromLink();
 }
 
 boot();

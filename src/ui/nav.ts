@@ -17,6 +17,9 @@ export const nav = {
   playExpedition: () => {},
   playDaily: () => {},
   playSpecial: (_id: string) => {},
+  /** Modo Juntos: tela de entrada e sala. */
+  together: () => {},
+  room: () => {},
   /** Atualiza números da barra superior (diamantes, energia, XP). */
   refreshTop: () => {},
   /** Ação do botão voltar do Android. Retorna false para sair do app. */

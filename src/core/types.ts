@@ -76,7 +76,19 @@ export interface State {
   rootHits: number;
   /** Cartas: capacete absorve esmagamentos. */
   helmet: number;
+  /**
+   * Modo Juntos (co-op): posição do outro explorador. Ausente no jogo solo.
+   * O motor sempre move `p`; para mover o outro, troca-se `p`/`p2` (ver coop.ts).
+   */
+  p2?: number;
+  /** Papel de quem está em `p` (ROLE). Ausente no jogo solo. */
+  role?: number;
+  /** Papel de quem está em `p2`. */
+  role2?: number;
 }
+
+/** Papéis do Modo Juntos. */
+export const ROLE = { NONE: 0, FIRE: 1, FROST: 2 } as const;
 
 export type DeathReason = 'crush' | 'lava' | 'spikes' | 'geyser' | 'crawler' | 'blast';
 
@@ -101,7 +113,9 @@ export type GameEvent =
   | { t: 'erupt'; a: number }
   | { t: 'helmet'; a: number }
   | { t: 'win'; a: number }
-  | { t: 'death'; a: number; why: DeathReason };
+  | { t: 'death'; a: number; why: DeathReason }
+  /** Modo Juntos: um explorador chegou à saída e espera o outro. */
+  | { t: 'wait-exit'; a: number };
 
 export interface Level {
   id: string;

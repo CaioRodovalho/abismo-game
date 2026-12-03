@@ -27,6 +27,8 @@ export interface SaveData {
   infiniteBest: number;
   /** Desafios da semana concluídos (contagem começa na v7.3). */
   specialWins: number;
+  /** Modo Juntos: estrelas por fase. */
+  coop: { stars: Record<string, number> };
   seenMechanics: string[];
   cardsFound: CardId[];
   freeHints: number;
@@ -70,6 +72,7 @@ export const fresh = (): SaveData => ({
   expeditionBest: {},
   infiniteBest: 0,
   specialWins: 0,
+  coop: { stars: {} },
   seenMechanics: [],
   cardsFound: [],
   freeHints: 3,
@@ -100,7 +103,13 @@ export async function loadSave() {
   if (raw) {
     try {
       const data = JSON.parse(raw);
-      save = { ...fresh(), ...data, stats: { ...fresh().stats, ...data.stats }, settings: { ...fresh().settings, ...data.settings } };
+      save = {
+        ...fresh(),
+        ...data,
+        stats: { ...fresh().stats, ...data.stats },
+        settings: { ...fresh().settings, ...data.settings },
+        coop: { stars: { ...data.coop?.stars } },
+      };
       migrateInfinite();
       return;
     } catch {

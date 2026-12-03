@@ -59,9 +59,25 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   special: { label: 'Desafio', icon: '🏆', color: '#ff7a7a' },
 };
 
-const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp' };
+export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp' };
 
 let scene: BoardScene;
+
+/**
+ * Outra partida que assume o tabuleiro e o HUD (Modo Juntos). Enquanto `active()`,
+ * gestos, pausa e recomeçar vão para ela, não para a partida solo.
+ */
+export interface PlayOverride {
+  active(): boolean;
+  input(d: Dir, repeat: boolean): void;
+  pause(): void;
+  restart(): void;
+}
+let override: PlayOverride | null = null;
+export const setPlayOverride = (o: PlayOverride | null) => void (override = o);
+const overriding = () => !!override?.active();
+/** A cena do tabuleiro (para o Modo Juntos). */
+export const boardScene = () => scene;
 let session: Session | null = null;
 let mode: Mode = 'campaign';
 let region: RegionId = 'forest';
@@ -94,13 +110,20 @@ export function initPlay(board: BoardScene) {
   };
   bind($('#hud'), {
     pause: () => pause(),
-    undo: () => undo(),
-    restart: () => restartConfirm(),
-    dynamite: () => blast(),
+    undo: () => (overriding() ? undefined : undo()),
+    restart: () => (overriding() ? override!.restart() : restartConfirm()),
+    dynamite: () => (overriding() ? undefined : blast()),
   });
   window.addEventListener('keydown', (e) => {
-    if (!session || modalOpen() || $('#hud').hidden) return;
+    if ((!session && !overriding()) || modalOpen() || $('#hud').hidden) return;
     const map: Record<string, Dir> = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
+    if (overriding()) {
+      if (e.code in map) {
+        e.preventDefault();
+        override!.input(map[e.code], e.repeat);
+      } else if (e.code === 'Escape') override!.pause();
+      return;
+    }
     if (e.code in map) {
       e.preventDefault();
       // Tecla segurada não enfileira passos extras (evita andar demais).
@@ -443,6 +466,7 @@ function track(events: GameEvent[]) {
 }
 
 async function input(d: Dir, repeat = false) {
+  if (overriding()) return override!.input(d, repeat);
   if (!session || ended || modalOpen() || d === 4) return;
   if (scene.busy) {
     // Só gestos novos entram na fila; arrastar o dedo ou segurar a tecla não acumula passos.
@@ -1039,6 +1063,7 @@ function showRunCards() {
 // ---------- Pausa / saída ----------
 
 export function pause() {
+  if (overriding()) return override!.pause();
   if (!session || modalOpen()) return;
   const quitLabel = mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? mode === 'special' ? 'Abandonar desafio' : 'Encerrar descida' : 'Sair para as fases';
   openModal(
@@ -1090,7 +1115,7 @@ function leave(then: () => void) {
 }
 
 export function inGame() {
-  return !!session && !$('#hud').hidden;
+  return (!!session || overriding()) && !$('#hud').hidden;
 }
 
 export function autoPause() {

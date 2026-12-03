@@ -86,6 +86,26 @@ import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, s
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
 import { canInstall, installSheet, maybeOfferInstall } from './install.ts';
 import { nav } from './nav.ts';
+import { ROLE_ICON, ROLE_NAME, type Who } from '../core/coop.ts';
+import { COOP_LEVELS } from '../levels/coop.ts';
+import { localMode } from '../online/link.ts';
+import {
+  coopDone,
+  coopStarsTotal,
+  coopUnlocked,
+  createRoom,
+  currentRoom,
+  inRoom,
+  inviteFriend,
+  joinRoom,
+  leaveRoom,
+  myWho,
+  onRoomChange,
+  pickLevel,
+  playerOf,
+  startRoom,
+  swapRoles,
+} from './together.ts';
 
 const VERSION = '7.0';
 const UI = (n: string) => `assets/ui/${n}`;
@@ -771,6 +791,12 @@ function modesPage() {
          ${specials ? `<span class="badge-dot">${specials}</span>` : ''}
        </button>
 
+       <button class="chal c-coop" data-act="together">
+         <span class="chal-duo" aria-hidden="true"><i>🔥</i><i>❄</i></span>
+         <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Modo Juntos</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Brasa e Geada: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
+         <span class="chal-cta">${inRoom() ? 'Sala ›' : 'Jogar ›'}</span>
+       </button>
+
        <h2 class="mx-sec">Placar e amigos</h2>
        <button class="slab mode-card m-board" data-act="board">
          <img src="${UI('nav-trophy.png')}" alt="">
@@ -793,6 +819,7 @@ function modesPage() {
       },
       daily: () => (dailyStatus() === 'none' ? dailyPage() : boardPage()),
       specials: () => specialsPage(),
+      together: () => togetherPage(),
     },
   );
 }
@@ -1700,6 +1727,186 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
 // Ajustes
 // =====================================================================
 
+// ---------- Modo Juntos (co-op): entrada e sala ----------
+
+const roomLink = (code: string) => (SITE ? `${SITE}${SITE.includes('?') ? '&' : '?'}sala=${code}` : '');
+const roomText = (code: string) => {
+  const url = roomLink(code);
+  return `Bora jogar junto no Abismo? Eu sou um explorador, você é o outro: um não passa sem o outro. Entra na minha sala: ${code}${url ? `\n${url}` : ''}`;
+};
+const canPlayTogether = () => onlineEnabled() || localMode();
+
+/** Entrada do Modo Juntos: o que é, criar sala ou entrar com código. */
+export function togetherPage(): void {
+  if (inRoom()) return roomPage();
+  const done = coopDone();
+  page(
+    { tab: 'modes', key: 'together', back: modesPage, title: 'Modo Juntos', sub: 'Dois exploradores, um tabuleiro. Um não passa sem o outro.' },
+    `<div class="mx-col">
+       <div class="duo">
+         <div class="duo-card d-fire"><span class="duo-ic">🔥</span><b>Brasa</b><small>Anda na lava<br>Acende bombas<br>Escorrega no gelo</small></div>
+         <div class="duo-card d-frost"><span class="duo-ic">❄</span><b>Geada</b><small>Não escorrega no gelo<br>Gelo rachado aguenta<br>Lava é fatal</small></div>
+       </div>
+       <p class="muted center small" style="margin:0">Os dois usam placas, chaves, rochas e interruptores. Placas abrem portas com alguém em pé nelas.</p>
+       ${
+         canPlayTogether()
+           ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">＋</span><span><b>Criar sala</b><small>Você recebe um código para mandar ao amigo</small></span><i class="go">›</i></button>
+              <button class="big3d b-sky" data-act="join"><span class="b3-ic">⌨</span><span><b>Entrar com código</b><small>O amigo criou a sala? Digite o código dele</small></span><i class="go">›</i></button>`
+           : offlineNote()
+       }
+       <section class="slab center"><b>${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</b><p class="muted small" style="margin:4px 0 0">Quem cria a sala escolhe a fase, entre as que já liberou.</p></section>
+     </div>`,
+    {
+      create: async (b) => {
+        b.setAttribute('disabled', '');
+        const r = await createRoom();
+        if (!r) {
+          b.removeAttribute('disabled');
+          return toast('Sem conexão com o servidor agora.');
+        }
+        roomPage();
+      },
+      join: () => joinModal(),
+    },
+  );
+}
+
+function joinModal() {
+  const m = openModal(
+    `<h2>Entrar na sala</h2><p class="muted">Digite o código de 4 letras que o seu amigo mandou.</p>
+     <input class="name-input" id="room-code" maxlength="4" placeholder="Ex.: KQRT" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
+     <div class="row"><button class="btn stone" data-act="close">Cancelar</button><button class="btn gold" data-act="go">Entrar</button></div>`,
+    {
+      close: () => closeModal(),
+      go: async (b) => {
+        const code = m.querySelector<HTMLInputElement>('#room-code')?.value.trim().toUpperCase() ?? '';
+        if (code.length !== 4) return toast('O código tem 4 letras.');
+        b.setAttribute('disabled', '');
+        b.textContent = 'Procurando…';
+        const r = await joinRoom(code);
+        if (r === 'ok') {
+          closeModal();
+          return roomPage();
+        }
+        b.removeAttribute('disabled');
+        b.textContent = 'Entrar';
+        toast(r === 'notfound' ? 'Sala não encontrada. Confira o código.' : r === 'full' ? 'Essa sala já está cheia.' : 'Sem conexão com o servidor agora.');
+      },
+    },
+  );
+  setTimeout(() => m.querySelector<HTMLInputElement>('#room-code')?.focus(), 250);
+}
+
+/** Sala: código, quem é quem, fase escolhida e começar. */
+export function roomPage(): void {
+  const r = currentRoom();
+  if (!r) return togetherPage();
+  const me = myWho();
+  const slot = (w: Who) => {
+    const p = playerOf(w);
+    return `<div class="seat ${w === 0 ? 'd-fire' : 'd-frost'} ${w === me ? 'me' : ''} ${p ? '' : 'empty'}">
+      <span class="seat-role">${ROLE_ICON[w]} ${ROLE_NAME[w]}</span>
+      ${p ? `<img src="${faceOf(p.skin, p.pick)}" alt=""><b>${esc(p.name)}</b><small>${w === me ? 'você' : r.host ? 'convidado' : 'anfitrião'}</small>` : '<span class="seat-wait">?</span><b>Esperando…</b><small>mande o código</small>'}
+    </div>`;
+  };
+  const levelsHtml = COOP_LEVELS.map((l, i) => {
+    const open = r.host ? coopUnlocked(i) : true;
+    const st = save.coop.stars[l.id] ?? 0;
+    return `<button class="lvl-tile ${i === r.level ? 'on' : ''} ${open ? '' : 'locked'}" data-act="lvl" data-i="${i}" ${r.host ? '' : 'disabled'}>
+      <span class="lvl-n">${open ? i + 1 : '<i class="lock"></i>'}</span><b>${esc(l.name)}</b><small>${st ? stars(st) : open ? '–' : 'bloqueada'}</small>
+    </button>`;
+  }).join('');
+  const el = page(
+    { tab: 'modes', key: 'room', back: () => leaveRoomConfirm(), title: 'Sala do Modo Juntos', sub: r.host ? 'Você é o anfitrião: escolha os papéis e a fase.' : 'O anfitrião escolhe os papéis e a fase.' },
+    `<div class="mx-col">
+       <section class="slab room-code">
+         <div><small>Código da sala</small><b class="code">${r.code}</b></div>
+         <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="share">Convidar</button></div>
+       </section>
+       <div class="seats">${slot(0)}${r.host ? '<button class="swap" data-act="swap" aria-label="Trocar papéis">⇄</button>' : '<span class="swap ghost">⇄</span>'}${slot(1)}</div>
+       <h2 class="mx-sec">Fase</h2>
+       <div class="lvl-grid">${levelsHtml}</div>
+       ${
+         r.host
+           ? r.mate
+             ? '<button class="big3d b-teal start" data-act="start"><span class="b3-ic">▶</span><span><b>Começar</b><small>Os dois entram juntos</small></span></button>'
+             : '<p class="muted center">Esperando alguém entrar na sala…</p>'
+           : '<p class="muted center">Esperando o anfitrião começar…</p>'
+       }
+       ${onlineEnabled() && !localMode() && !r.mate ? '<h2 class="mx-sec">Chamar um amigo</h2><div data-call><p class="muted center">Carregando…</p></div>' : ''}
+     </div>`,
+    {
+      copy: () => void navigator.clipboard?.writeText(r.code).then(() => toast('Código copiado!'), () => toast(`Código: ${r.code}`)),
+      share: () => void shareText(roomText(r.code)),
+      swap: () => swapRoles(),
+      lvl: (b) => pickLevel(Number(b.dataset.i)),
+      start: () => startRoom(),
+      call: async (b) => {
+        b.setAttribute('disabled', '');
+        const ok = await inviteFriend(b.dataset.id!);
+        b.textContent = ok ? 'Chamado ✔' : 'Tentar de novo';
+        if (!ok) b.removeAttribute('disabled');
+        else toast(`${b.dataset.name} vê o convite se estiver com o jogo aberto.`, 2600);
+      },
+    },
+  );
+  const box = el.querySelector<HTMLElement>('[data-call]');
+  if (box) {
+    void friends(dayKey()).then((list) => {
+      if (!box.isConnected) return;
+      if (!list?.length) {
+        box.innerHTML = '<p class="muted center small">Sem amigos na lista ainda. Use "Convidar" para mandar o código pelo WhatsApp.</p>';
+        return;
+      }
+      box.innerHTML = `<ol class="board friends">${list
+        .map(
+          (f) => `<li><img src="${faceOf(f.skin, f.profile.pick)}" alt=""><span class="who"><b>${esc(f.name)}</b><small>Nível ${f.profile.level ?? '–'}</small></span>
+            <button class="btn gold small" data-act="call" data-id="${f.id}" data-name="${esc(f.name)}">Chamar</button></li>`,
+        )
+        .join('')}</ol>`;
+    });
+  }
+}
+
+function leaveRoomConfirm() {
+  const r = currentRoom();
+  if (!r) return togetherPage();
+  if (!r.mate) {
+    leaveRoom();
+    return togetherPage();
+  }
+  openModal(
+    `<h2>Sair da sala?</h2><p class="muted">${r.host ? 'A sala fecha para o seu parceiro também.' : 'Você pode entrar de novo com o mesmo código.'}</p>
+     <div class="row"><button class="btn stone" data-act="no">Ficar</button><button class="btn danger" data-act="yes">Sair</button></div>`,
+    {
+      no: () => closeModal(),
+      yes: () => {
+        closeModal();
+        leaveRoom();
+        togetherPage();
+      },
+    },
+  );
+}
+
+onRoomChange(() => {
+  if (current?.key === 'room' && !$('#screen').hidden) roomPage();
+});
+
+/** Abriu o jogo por um link de sala (`?sala=ABCD`): entra direto. */
+export async function joinFromLink(): Promise<boolean> {
+  const code = (new URLSearchParams(location.search).get('sala') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) return false;
+  if (!save.name) return false;
+  const r = await joinRoom(code);
+  if (r === 'ok') {
+    roomPage();
+    return true;
+  }
+  toast(r === 'notfound' ? 'A sala do convite não existe mais.' : r === 'full' ? 'A sala do convite já está cheia.' : 'Sem conexão para entrar na sala.', 2600);
+  return false;
+}
+
 // ---------- Amigos e perfil público ----------
 
 type Stats = { level?: number; diamonds?: number; stars?: number; infinite_best?: number; daily_wins?: number; weekly_wins?: number };
@@ -1738,29 +1945,34 @@ async function fillFriendsStrip(root: HTMLElement) {
 }
 
 /** Lista de amigos com ranking do Infinito, seu código e adicionar amigo. */
-export function friendsPage(back: () => void = () => home()) {
-  const el = page(
-    { tab: current?.tab ?? 'profile', key: 'friends', back, title: 'Amigos', sub: 'Ranking do Modo Infinito. Toque num amigo para ver o perfil.' },
-    `<div class="mx-col"><div data-friends><p class="muted center">Carregando…</p></div></div>`,
+/** Janela de adicionar amigo: seu código (copiar/convidar) e o campo para o código do amigo. */
+function addFriendModal(after: () => void) {
+  const code = myProfile()?.friend_code ?? '';
+  const m = openModal(
+    `<h2>Adicionar amigo</h2>
+     <p class="muted">Digite o código de 6 letras do seu amigo.</p>
+     <input class="name-input" id="friend-code" maxlength="6" placeholder="Ex.: K7MZQ2" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
+     <button class="btn green" data-act="add" style="width:100%;margin-top:10px">Adicionar</button>
+     <div class="af-mine">
+       <small>Ou mande o seu código para ele</small>
+       <b class="code">${code || '······'}</b>
+       <div class="row"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="invite">Convidar</button></div>
+     </div>
+     <button class="btn stone" data-act="close" style="width:100%;margin-top:12px">Fechar</button>`,
     {
-      friend: (b) => {
-        if (b.dataset.me) return profilePage();
-        friendProfilePage(b.dataset.id!, () => friendsPage(back));
-      },
+      close: () => closeModal(),
       copy: () => {
-        const code = myProfile()?.friend_code;
         if (code) void navigator.clipboard?.writeText(code).then(() => toast('Código copiado!'), () => toast(`Seu código: ${code}`));
       },
       invite: () => {
-        const code = myProfile()?.friend_code;
         if (code) void shareText(inviteText(code));
       },
       add: async (b) => {
-        const input = el.querySelector<HTMLInputElement>('#friend-code');
-        const code = input?.value.trim().toUpperCase() ?? '';
-        if (code.length !== 6) return toast('O código tem 6 letras e números.');
+        const input = m.querySelector<HTMLInputElement>('#friend-code');
+        const typed = input?.value.trim().toUpperCase() ?? '';
+        if (typed.length !== 6) return toast('O código tem 6 letras e números.');
         b.setAttribute('disabled', '');
-        const res = await addFriend(code);
+        const res = await addFriend(typed);
         if (res.error) {
           b.removeAttribute('disabled');
           haptic('error');
@@ -1768,8 +1980,26 @@ export function friendsPage(back: () => void = () => home()) {
         }
         sfx('key');
         toast(`${res.name} agora é seu amigo!`);
-        friendsPage(back);
+        closeModal();
+        after();
       },
+    },
+  );
+  setTimeout(() => m.querySelector<HTMLInputElement>('#friend-code')?.focus(), 250);
+}
+
+/** Amigos: só a lista (ranking do Infinito). Adicionar fica num botão que abre uma janela. */
+export function friendsPage(back: () => void = () => home()) {
+  const reopen = () => friendsPage(back);
+  const el = page(
+    { tab: current?.tab ?? 'profile', key: 'friends', back, title: 'Amigos', sub: 'Ranking do Modo Infinito. Toque num amigo para ver o perfil.' },
+    `<div class="mx-col"><div data-friends><p class="muted center">Carregando…</p></div></div>`,
+    {
+      friend: (b) => {
+        if (b.dataset.me) return profilePage();
+        friendProfilePage(b.dataset.id!, reopen);
+      },
+      addf: () => addFriendModal(reopen),
     },
   );
   const box = el.querySelector<HTMLElement>('[data-friends]')!;
@@ -1781,31 +2011,32 @@ export function friendsPage(back: () => void = () => home()) {
   void Promise.all([ensureProfile(), friends(dayKey())]).then(([me, list]) => {
     if (!box.isConnected) return;
     if (!me || !list) return void (box.innerHTML = offlineNote());
+    if (!list.length) {
+      box.innerHTML = `<section class="fr-empty">
+          <div class="fr-empty-ic">👥</div>
+          <b>Jogue com seus amigos</b>
+          <p class="muted">Adicione amigos para comparar recordes do Infinito e ver o perfil de cada um.</p>
+          <button class="big3d b-sky" data-act="addf"><span class="b3-ic">＋</span><span><b>Adicionar amigo</b><small>Pelo código ou convite no WhatsApp</small></span></button>
+        </section>`;
+      return;
+    }
     const mine: PublicProfile = { id: me.id, name: me.name, friend_code: me.friend_code, ...myStats() };
     const all = [{ p: mine, me: true }, ...list.map((f) => ({ p: f.profile, me: false }))].sort(
       (a, b) => (b.p.infinite_best ?? 0) - (a.p.infinite_best ?? 0) || (b.p.level ?? 0) - (a.p.level ?? 0),
     );
     box.innerHTML = `
-      <section class="slab code-card">
-        <div><small>Seu código de amigo</small><b class="code">${me.friend_code}</b></div>
-        <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="invite">Convidar</button></div>
-      </section>
-      <div class="add-friend"><input class="name-input" id="friend-code" maxlength="6" placeholder="Código do amigo" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><button class="btn green" data-act="add">Adicionar</button></div>
-      ${
-        list.length
-          ? `<ol class="board friends rank">${all
-              .map(
-                ({ p, me: isMe }, i) => `<li class="${isMe ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}">
-                  <button class="row-btn" data-act="friend" data-id="${p.id}" ${isMe ? 'data-me="1"' : ''}>
-                    <span class="pos">${i + 1}</span><img src="${faceOf(p.skin, p.pick)}" alt="">
-                    <span class="who"><b>${esc(p.name)}${isMe ? ' (você)' : ''}</b><small>${p.level ? `Nível ${p.level}` : 'Nível –'} · ⭐ ${num(p.stars)}</small></span>
-                    <span class="score"><b>${p.infinite_best ?? 0}</b><small>caverna</small></span>
-                  </button>
-                </li>`,
-              )
-              .join('')}</ol>`
-          : '<section class="slab center"><p class="muted" style="margin:0">Você ainda não tem amigos aqui. Mande seu código pelo WhatsApp ou adicione o código de um amigo.</p></section>'
-      }`;
+      <ol class="board friends rank">${all
+        .map(
+          ({ p, me: isMe }, i) => `<li class="${isMe ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}">
+            <button class="row-btn" data-act="friend" data-id="${p.id}" ${isMe ? 'data-me="1"' : ''}>
+              <span class="pos">${i + 1}</span><img src="${faceOf(p.skin, p.pick)}" alt="">
+              <span class="who"><b>${esc(p.name)}${isMe ? ' (você)' : ''}</b><small>${p.level ? `Nível ${p.level}` : 'Nível –'} · ⭐ ${num(p.stars)}</small></span>
+              <span class="score"><b>${p.infinite_best ?? 0}</b><small>caverna</small></span>
+            </button>
+          </li>`,
+        )
+        .join('')}</ol>
+      <button class="fr-add" data-act="addf">＋ Adicionar amigo</button>`;
   });
 }
 
