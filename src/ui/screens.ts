@@ -113,8 +113,9 @@ const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 // Moldura: barra superior e cinto de ferramentas (fixos), páginas que deslizam
 // =====================================================================
 
-type Tab = 'shop' | 'forge' | 'home' | 'modes' | 'profile';
-const TABS: Tab[] = ['shop', 'forge', 'home', 'modes', 'profile'];
+type Tab = 'shop' | 'forge' | 'home' | 'modes' | 'rewards' | 'profile';
+/** Abas da barra de baixo, na ordem. Loja e Perfil abrem pela barra de cima. */
+const TABS: Tab[] = ['forge', 'modes', 'home', 'rewards'];
 
 interface PageOpts {
   tab: Tab;
@@ -147,18 +148,17 @@ function frameHtml() {
     <main class="mx-stage"></main>
     <nav class="mx-dock" aria-label="Navegação">
       <span class="mx-lamp" aria-hidden="true"></span>
-      <button data-act="tab" data-tab="shop"><img src="${UI('nav-shop.png')}" alt=""><span>Loja</span></button>
-      <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Oficina</span></button>
+      <button data-act="tab" data-tab="forge"><img class="face" data-face alt=""><span>Skin</span></button>
+      <button data-act="tab" data-tab="modes"><img src="${UI('mode-puzzle.png')}" alt=""><span>Desafios</span></button>
       <button class="mx-dive" data-act="tab" data-tab="home"><span class="mx-dive-disc"><img src="${UI('nav-home.png')}" alt=""></span><span>Descer</span></button>
-      <button data-act="tab" data-tab="modes"><img src="${UI('nav-trophy.png')}" alt=""><span>Desafios</span></button>
-      <button data-act="tab" data-tab="profile"><img class="face" data-face alt=""><span>Perfil</span></button>
+      <button data-act="tab" data-tab="rewards"><img src="${UI('nav-trophy.png')}" alt=""><span>Recompensas</span></button>
     </nav>
   </div>`;
 }
 
 /** Abre a página raiz de uma aba. */
 function openTab(t: Tab) {
-  ({ shop: shopPage, forge: () => forgePage(), home: () => home(), modes: modesPage, profile: () => profilePage() })[t]();
+  ({ shop: shopPage, forge: () => forgePage(), home: () => home(), modes: modesPage, rewards: rewardsPage, profile: () => profilePage() })[t]();
 }
 const backToTab = () => openTab(current?.tab ?? 'home');
 
@@ -211,9 +211,8 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
   $('[data-lv]', frame).textContent = `Nível ${x.lv}`;
   $('.mx-ring', frame).style.setProperty('--xp', `${(x.rest / x.need) * 360}deg`);
   const badges: Partial<Record<Tab, number | string>> = {
-    home: checkinReady() ? '!' : 0,
-    modes: missionsPending() + (dailyStatus() === 'none' ? 1 : 0) + pendingChallenges.length,
-    profile: achievementsPending(),
+    modes: (dailyStatus() === 'none' ? 1 : 0) + specialsAvailable() + pendingChallenges.length,
+    rewards: (checkinReady() ? 1 : 0) + missionsPending() + achievementsPending() + eventPending(),
     forge: earnedReady(),
   };
   for (const b of $$('.mx-dock [data-tab]', frame)) {
@@ -223,7 +222,9 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
     const n = badges[t];
     if (n) b.insertAdjacentHTML('beforeend', `<span class="badge-dot">${n}</span>`);
   }
+  // Loja e Perfil não estão na barra de baixo: a luz some.
   frame.style.setProperty('--tab', String(TABS.indexOf(tab)));
+  frame.classList.toggle('no-tab', !TABS.includes(tab));
   refreshTop();
 }
 
@@ -565,7 +566,7 @@ export function home(focus?: RegionId, atTrail = false) {
       infinito: () => infinitePage(),
       unlock: (b) => unlockModal(b.dataset.r as RegionId),
       checkin: () => dailyRewardsPage(),
-      missions: () => modesPage(),
+      missions: () => rewardsPage(),
       go: () => withEnergy(() => nav.playCampaign(here.region, here.index), levelCost(here.region, here.index)),
     },
   );
@@ -743,12 +744,65 @@ function unlockModal(r: RegionId) {
 const totalLevels = REGION_ORDER.reduce((a, r) => a + CAMPAIGN[r].length, 0);
 const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
 
+/** Aba Desafios: Puzzle do dia e Desafios da semana em destaque, placar e amigos. */
 function modesPage() {
+  const daily = dailyStatus();
+  const specials = specialsAvailable();
+  const dailyLine = daily === 'none' ? 'Você tem 1 tentativa hoje' : daily === 'won' ? 'Vencido hoje ✔' : 'Volte amanhã para outro';
+  const dailyCta = daily === 'none' ? 'Jogar ›' : 'Placar ›';
+  page(
+    { tab: 'modes', key: 'modes', title: 'Desafios', sub: 'Um puzzle novo todo dia e desafios que mudam toda semana.' },
+    `<div class="mx-col">
+       ${pendingChallenges
+         .map(
+           (c) => `<button class="slab duel lit" data-act="duel" data-id="${c.id}"><span class="duel-ic">⚔️</span><span><b>${esc(c.from.name)} te desafiou!</b><small>No Puzzle do dia de hoje. Consegue fazer menos gestos?</small></span><i class="go">›</i></button>`,
+         )
+         .join('')}
+       <button class="chal c-daily" data-act="daily">
+         <img src="${UI('mode-puzzle.png')}" alt="">
+         <span class="chal-text"><small class="chal-tag">Todo dia</small><b>Puzzle do dia</b><small>${dailyLine}</small><em>Mesma caverna para todos · prêmio ${GEM}25</em></span>
+         <span class="chal-cta">${dailyCta}</span>
+         ${daily === 'none' ? '<span class="badge-dot">!</span>' : ''}
+       </button>
+       <button class="chal c-week" data-act="specials">
+         <img src="${UI('event-guardian.png')}" alt="">
+         <span class="chal-text"><small class="chal-tag">Toda semana</small><b>Desafios da semana</b><small>${specials ? `${specials} disponíve${specials > 1 ? 'is' : 'l'} hoje` : 'Todos jogados hoje'}</small><em>3 câmaras com regras especiais</em></span>
+         <span class="chal-cta">${specials ? 'Jogar ›' : 'Ver ›'}</span>
+         ${specials ? `<span class="badge-dot">${specials}</span>` : ''}
+       </button>
+
+       <h2 class="mx-sec">Placar e amigos</h2>
+       <button class="slab mode-card m-board" data-act="board">
+         <img src="${UI('nav-trophy.png')}" alt="">
+         <span><b>Placar do Puzzle do dia</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span>
+       </button>
+       <button class="slab mode-card m-board" data-act="friends">
+         <img src="${UI('exp-ruins.webp')}" alt="">
+         <span><b>Amigos e recordes</b><small>Veja o perfil, o nível e o recorde no Infinito de cada amigo.</small></span>
+       </button>
+     </div>`,
+    {
+      board: () => boardPage(),
+      friends: () => friendsPage(() => modesPage()),
+      duel: (b) => {
+        const id = Number(b.dataset.id);
+        pendingChallenges = pendingChallenges.filter((c) => c.id !== id);
+        void markSeen([id]);
+        if (dailyStatus() === 'none') dailyPage();
+        else boardPage('friends');
+      },
+      daily: () => (dailyStatus() === 'none' ? dailyPage() : boardPage()),
+      specials: () => specialsPage(),
+    },
+  );
+}
+
+/** Aba Recompensas: prêmio do dia, missões e conquistas. */
+function rewardsPage() {
   const ready = checkinReady();
   const done = checkinDone();
   const idx = checkinIndex();
-  const daily = dailyStatus();
-  const specials = specialsAvailable();
+  const achReady = achievementsPending();
   const missions = MISSIONS.map((m) => {
     const p = Math.min(m.goal, missionProgress(m.id));
     const claimed = save.missions.claimed.includes(m.id);
@@ -761,13 +815,8 @@ function modesPage() {
   }).join('');
   const pips = CHECKIN.map((_, i) => `<i class="${i < done ? 'got' : i === idx && ready ? 'now' : ''} ${i === 6 ? 'big' : ''}"></i>`).join('');
   page(
-    { tab: 'modes', key: 'modes', title: 'Desafios', sub: 'Prêmios de todo dia, puzzles e placar.' },
+    { tab: 'rewards', key: 'rewards', title: 'Recompensas', sub: 'Prêmio de todo dia, missões e conquistas.' },
     `<div class="mx-col">
-       ${pendingChallenges
-         .map(
-           (c) => `<button class="slab duel lit" data-act="duel" data-id="${c.id}"><span class="duel-ic">⚔️</span><span><b>${esc(c.from.name)} te desafiou!</b><small>No Puzzle do dia de hoje. Consegue fazer menos gestos?</small></span><i class="go">›</i></button>`,
-         )
-         .join('')}
        <button class="slab daily ${ready ? 'lit' : ''}" data-act="checkin">
          <img class="daily-chest" src="${UI('chest.png')}" alt="">
          <span class="daily-text"><b>${ready ? `Pegue o prêmio do dia ${idx + 1}` : 'Recompensa diária'}</b>
@@ -781,46 +830,20 @@ function modesPage() {
          <ul class="ms-list">${missions}</ul>
        </section>
 
-       <h2 class="mx-sec">Puzzles</h2>
-       <div class="mode-pair">
-         <button class="slab mode-card tall m-daily" data-act="daily">
-           <img src="${UI('mode-puzzle.png')}" alt="">
-           <b>Puzzle do dia</b><small>${daily === 'none' ? '1 tentativa hoje' : daily === 'won' ? 'Vencido hoje ✔' : 'Volte amanhã'}</small>
-           ${daily === 'none' ? '<span class="badge-dot">!</span>' : ''}
-         </button>
-         <button class="slab mode-card tall m-week" data-act="specials">
-           <img src="${UI('event-guardian.png')}" alt="">
-           <b>Desafios da semana</b><small>${specials ? `${specials} disponíve${specials > 1 ? 'is' : 'l'}` : 'Todos jogados hoje'}</small>
-           ${specials ? `<span class="badge-dot">${specials}</span>` : ''}
-         </button>
-       </div>
-       <button class="slab mode-card m-board" data-act="board">
-         <img src="${UI('nav-trophy.png')}" alt="">
-         <span><b>Placar do Puzzle do dia</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span>
-       </button>
-       <button class="slab mode-card m-board" data-act="friends">
-         <img src="${UI('exp-ruins.webp')}" alt="">
-         <span><b>Amigos e recordes</b><small>Veja o perfil, o nível e o recorde no Infinito de cada amigo.</small></span>
+       <button class="slab mode-card ${achReady ? 'lit' : ''}" data-act="ach">
+         <img src="${UI('ins-1.png')}" alt="" style="object-fit:contain">
+         <span><b>Conquistas</b><small>${achReady ? `${achReady} prêmio${achReady > 1 ? 's' : ''} para resgatar` : 'Metas de longo prazo com diamantes de prêmio.'}</small></span>
+         ${achReady ? `<span class="badge-dot">${achReady}</span>` : ''}
        </button>
      </div>`,
     {
       checkin: () => dailyRewardsPage(),
-      board: () => boardPage(),
-      friends: () => friendsPage(() => modesPage()),
-      duel: (b) => {
-        const id = Number(b.dataset.id);
-        pendingChallenges = pendingChallenges.filter((c) => c.id !== id);
-        void markSeen([id]);
-        if (dailyStatus() === 'none') dailyPage();
-        else boardPage('friends');
-      },
-      daily: () => dailyPage(),
-      specials: () => specialsPage(),
+      ach: () => collectionPage('ach', rewardsPage),
       claim: (el) => {
         const from = centerOf(el);
         const got = claimMission(el.dataset.id as (typeof MISSIONS)[number]['id']);
         if (got) {
-          modesPage();
+          rewardsPage();
           void gemBurst(got, from);
         }
       },
@@ -850,9 +873,9 @@ function dailyRewardsPage() {
   }).join('');
   page(
     {
-      tab: current?.tab === 'home' ? 'home' : 'modes',
+      tab: current?.tab === 'home' ? 'home' : 'rewards',
       key: 'daily-rewards',
-      back: current?.tab === 'home' ? () => home() : modesPage,
+      back: current?.tab === 'home' ? () => home() : rewardsPage,
       title: 'Recompensa diária',
       sub: 'Entre todo dia para ganhar diamantes e Cristais do Abismo.',
     },
@@ -1167,7 +1190,7 @@ function forgePage(tab: 'skins' | 'picks' = 'skins', selected?: string, anim: Pu
   const pickId = isSkin ? save.pick : sel.id;
   const rc = RARITY[sel.rarity].color;
   const el = page(
-    { tab: 'forge', key: 'forge', title: 'Oficina', sub: 'Roupas e picaretas aparecem no explorador dentro das cavernas.' },
+    { tab: 'forge', key: 'forge', title: 'Skin', sub: 'Roupas e picaretas aparecem no explorador dentro das cavernas.' },
     `<div class="mx-col">
        <section class="forge-stage" style="--rc:${rc}">
          <button class="stage" data-act="poke" aria-label="Fazer o explorador cavar">
@@ -1407,11 +1430,11 @@ const COLLECTION_TITLE: Record<ProfileTab, [string, string]> = {
 };
 
 /** Uma parte da coleção em tela própria (com voltar para o Perfil). */
-function collectionPage(tab: ProfileTab) {
+function collectionPage(tab: ProfileTab, back: () => void = () => profilePage()) {
   const [title, sub] = COLLECTION_TITLE[tab];
   const body = tab === 'ach' ? achievementsBody() : tab === 'relics' ? relicsBody() : tab === 'cards' ? cardsBody() : guideBody();
   page(
-    { tab: 'profile', key: `col-${tab}`, back: () => profilePage(), title, sub },
+    { tab: current?.tab === 'rewards' ? 'rewards' : 'profile', key: `col-${tab}`, back, title, sub },
     `<div class="mx-col">${body}</div>`,
     {
       claim: (b) => {
@@ -1419,7 +1442,7 @@ function collectionPage(tab: ProfileTab) {
         const from = centerOf(b);
         const got = claimAchievement(a);
         if (got) {
-          collectionPage('ach');
+          collectionPage('ach', back);
           void gemBurst(got, from);
         }
       },
@@ -1427,7 +1450,7 @@ function collectionPage(tab: ProfileTab) {
         const from = centerOf(b);
         const got = ACHIEVEMENTS.filter((a) => achievementClaimable(a)).reduce((n, a) => n + claimAchievement(a), 0);
         if (got) {
-          collectionPage('ach');
+          collectionPage('ach', back);
           void gemBurst(got, from);
         }
       },
@@ -1531,6 +1554,7 @@ export async function checkInbox() {
   if (frame && current) {
     refreshChrome(frame, current.tab);
     if (current.key === 'modes') modesPage();
+    else if (current.key === 'rewards') rewardsPage();
   }
 }
 
@@ -1716,7 +1740,7 @@ async function fillFriendsStrip(root: HTMLElement) {
 /** Lista de amigos com ranking do Infinito, seu código e adicionar amigo. */
 export function friendsPage(back: () => void = () => home()) {
   const el = page(
-    { tab: 'profile', key: 'friends', back, title: 'Amigos', sub: 'Ranking do Modo Infinito. Toque num amigo para ver o perfil.' },
+    { tab: current?.tab ?? 'profile', key: 'friends', back, title: 'Amigos', sub: 'Ranking do Modo Infinito. Toque num amigo para ver o perfil.' },
     `<div class="mx-col"><div data-friends><p class="muted center">Carregando…</p></div></div>`,
     {
       friend: (b) => {
@@ -1788,7 +1812,7 @@ export function friendsPage(back: () => void = () => home()) {
 /** Perfil de um amigo: personagem com a roupa e picareta dele e os números. */
 export function friendProfilePage(id: string, back: () => void) {
   const el = page(
-    { tab: 'profile', key: `friend-${id}`, back, cls: 'pf' },
+    { tab: current?.tab ?? 'profile', key: `friend-${id}`, back, cls: 'pf' },
     `<div data-fp><p class="muted center" style="margin-top:40px">Carregando…</p></div>`,
     {},
   );
@@ -1861,9 +1885,10 @@ export function settings(back: () => void, inGame = false) {
        <section class="slab">
          <h2 class="slab-h">Onde fica cada coisa</h2>
          <ul class="howto">
-           <li><b>Descer</b>: a campanha. Desça pelas camadas do Abismo, fase por fase.</li>
-           <li><b>Modos</b>: recompensa diária, missões, Modo Infinito, Puzzle do dia e Desafios da semana.</li>
-           <li><b>Oficina</b>: roupas e picaretas. <b>Perfil</b>: conquistas, relíquias e cartas.</li>
+           <li><b>Descer</b>: as Fases (uma mecânica nova por vez) e o Modo Infinito.</li>
+           <li><b>Desafios</b>: Puzzle do dia, Desafios da semana, placar e amigos.</li>
+           <li><b>Recompensas</b>: prêmio do dia, missões e conquistas.</li>
+           <li><b>Skin</b>: roupas e picaretas. Toque no seu personagem (no alto) para ver o Perfil; nos diamantes, a Loja.</li>
          </ul>
        </section>
        ${!inGame && canInstall() ? '<button class="btn gold" data-act="install">📲 Instalar na tela inicial</button>' : ''}
