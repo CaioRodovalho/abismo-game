@@ -31,7 +31,8 @@ export class Session {
 
   move(d: Dir): { next: State; rec: Recorder } | null {
     const rec: Recorder = { events: [], frames: [] };
-    const next = step(this.state, d, rec);
+    // No jogo, o passo move só o explorador; o mundo anda no relógio (tick).
+    const next = step(this.state, d, rec, this.timed);
     if (!next) return null;
     this.history.push(this.state);
     this.state = next;

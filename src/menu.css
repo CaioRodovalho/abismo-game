@@ -2653,3 +2653,113 @@ img.bolt {
 .chip.role.me {
   background: rgba(255, 213, 106, 0.18);
 }
+
+/* ---------- Puzzle do dia: cofre trancado ---------- */
+.vault {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+.vault-ring {
+  --p: 0;
+  display: grid;
+  place-items: center;
+  width: 232px;
+  height: 232px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring, #b394ff) calc(var(--p) * 1%), rgba(255, 255, 255, 0.07) 0);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--ring, #b394ff) 30%, transparent);
+}
+.vault.won {
+  --ring: #6fdca8;
+}
+.vault.lost {
+  --ring: #b394ff;
+}
+.vault-core {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #2c3a5e, #0e1528 75%);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.08), inset 0 -10px 24px rgba(0, 0, 0, 0.45);
+}
+.vault-lock {
+  font-size: 46px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.4));
+  animation: vault-lock 3.2s ease-in-out infinite;
+}
+@keyframes vault-lock {
+  0%,
+  86%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: rotate(-9deg);
+  }
+  95% {
+    transform: rotate(7deg);
+  }
+}
+.vault-core small {
+  margin-top: 6px;
+  font: 800 11px/1 var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.vault-core b {
+  font: 400 36px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.vault-tomorrow {
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ac) 18%, rgba(8, 14, 28, 0.9));
+  box-shadow: inset 0 0 0 1.5px var(--ac);
+  font-size: 13px;
+}
+.today-res {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.today-pv {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  border-radius: 12px;
+  object-fit: cover;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.today-res small {
+  color: var(--muted);
+}
+.today-res b {
+  display: block;
+  margin: 2px 0;
+  font: 400 20px/1.1 var(--display);
+}
+.today-res.won b {
+  color: #6fdca8;
+}
+.today-res.lost b {
+  color: #ff9a8a;
+}
+.today-res p {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-lock {
+    animation: none;
+  }
+}

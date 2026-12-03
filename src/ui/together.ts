@@ -1,5 +1,5 @@
 import { coopStep, decodeCoop, deadWho, encodeMove, parseCoop, ROLE_ICON, ROLE_NAME, type Who } from '../core/coop.ts';
-import { settle, type Recorder } from '../core/rules.ts';
+import { isTimed, settle, type Recorder } from '../core/rules.ts';
 import type { DeathReason, Dir, State } from '../core/types.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
 import { addXp } from '../game/meta.ts';
@@ -25,6 +25,9 @@ import { BOARD_BG, boardScene, relayout, setPlayOverride } from './play.ts';
 const COLOR = '#5fe0c2';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const GRACE_MS = 4000;
+/** Ritmo do relógio do mundo (igual ao do jogo solo). */
+const TICK_MS = 1150;
+let clock = 0;
 
 export interface Room {
   code: string;
@@ -42,7 +45,7 @@ interface Game {
   level: number;
   start: State;
   state: State;
-  /** Todos os movimentos aplicados, em ordem (maiúscula = Brasa, minúscula = Geada). */
+  /** Tudo que foi aplicado, em ordem (maiúscula = Brasa, minúscula = Geada, W = tique do relógio). */
   log: string;
   ended: boolean;
   anim: Promise<void>;
@@ -352,10 +355,24 @@ function startGame(level: number) {
   hud();
   relayout();
   scene.loadBoard(start, L.region);
+  // Fases com bombas, gêiseres ou rastejadores: o relógio é do anfitrião e vai no histórico.
+  clearInterval(clock);
+  if (room.host && isTimed(start)) clock = window.setInterval(hostTick, TICK_MS);
   changed();
 }
 
+/** Anfitrião: um tique do relógio do mundo, repassado como um movimento numerado. */
+function hostTick() {
+  if (!game || !room?.host || game.ended) return;
+  if (game.pending > 2) return;
+  commit(0, 4);
+}
+
+/** Movimentos de verdade (os tiques do relógio não contam). */
+const movesOf = (log: string) => log.replace(/W/g, '').length;
+
 function endGame() {
+  clearInterval(clock);
   if (!game) return;
   game = null;
   $('#hud').hidden = true;
@@ -373,9 +390,10 @@ function hud() {
   $('#hud-name').textContent = L.name;
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
-  $('#hud-moves b').textContent = String(game.log.length);
+  const mv = movesOf(game.log);
+  $('#hud-moves b').textContent = String(mv);
   $('#hud-par').textContent = L.par ? `/${L.par}` : '';
-  $('#hud-moves').classList.toggle('over', !!L.par && game.log.length > L.par);
+  $('#hud-moves').classList.toggle('over', !!L.par && mv > L.par);
   const me = myWho();
   const chip = (w: Who) => {
     const p = playerOf(w);
@@ -416,7 +434,7 @@ function onMove(seq: number, c: string) {
   if (seq <= game.log.length) return;
   if (seq > game.log.length + 1) return requestSync();
   const [{ who, d }] = decodeCoop(c);
-  if (who === myWho()) game.waiting = Math.max(0, game.waiting - 1);
+  if (who === myWho() && d !== 4) game.waiting = Math.max(0, game.waiting - 1);
   if (!apply(who, d)) requestSync();
 }
 
@@ -432,7 +450,7 @@ function resync(level: number, log: string) {
   if (!game) return;
   let s: State | null = game.start;
   for (const { who, d } of decodeCoop(log)) {
-    const n: State | null = coopStep(s!, who, d);
+    const n: State | null = coopStep(s!, who, d, undefined, true);
     if (!n) break;
     s = n;
   }
@@ -452,7 +470,7 @@ function resync(level: number, log: string) {
 function apply(who: Who, d: Dir): boolean {
   if (!game) return false;
   const rec: Recorder = { events: [], frames: [] };
-  const next = coopStep(game.state, who, d, rec);
+  const next = coopStep(game.state, who, d, rec, true);
   if (!next) return false;
   const g = game;
   g.state = next;
@@ -522,7 +540,7 @@ function death(s: State, rec: Recorder | null) {
 function win() {
   if (!game || !room) return;
   const L = COOP_LEVELS[game.level];
-  const moves = game.log.length;
+  const moves = movesOf(game.log);
   const par = L.par ?? moves;
   const got = moves <= par ? 3 : moves <= Math.ceil(par * 1.35) ? 2 : 1;
   const prev = save.coop.stars[L.id] ?? 0;

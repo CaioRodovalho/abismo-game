@@ -502,10 +502,14 @@ export interface SkinColors {
   trim: string;
   scarf: string;
   hair: [string, string];
+  /** Peças próprias do traje (capa, coroa, ombreiras...): id do traje. */
+  kit?: string;
 }
 
 export interface PickColors {
   metal: string;
   handle: string;
+  /** Formato próprio da cabeça da picareta: id da picareta. */
+  kit?: string;
 }
 

@@ -333,7 +333,7 @@ export function minerPreview(skinId: string, pickId: string, size = 256, pose: P
   if (pose === 'face') {
     // Só a cabeça, para avatares redondos.
     c.scale(size / 34, size / 34);
-    c.translate(-15, -2.5);
+    c.translate(-15, -6.5);
   } else {
     // Margem para a ponta da picareta não encostar na borda.
     c.scale(size / 72, size / 72);

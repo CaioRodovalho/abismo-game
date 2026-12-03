@@ -421,13 +421,27 @@ function tickBombs(s: State, rec?: Recorder): boolean {
 /**
  * Executa um turno. Retorna null se o movimento não é possível (parede, porta fechada...).
  * Movimentos que terminam em morte retornam o estado com `dead` preenchido.
+ *
+ * `realtime` (o jogo de verdade): o passo do explorador move só ele (e a gravidade das rochas);
+ * rastejadores, bombas e gêiseres andam apenas no relógio (passo WAIT). Assim andar rápido
+ * não acelera o mundo. Sem `realtime` (solver e gerador), cada passo também é um turno do mundo:
+ * é o mesmo que jogar um passo por tique do relógio, então toda solução encontrada continua valendo.
  */
-export function step(src: State, d: Dir, rec?: Recorder): State | null {
+export function step(src: State, d: Dir, rec?: Recorder, realtime = false): State | null {
   if (src.dead || src.won) return null;
   const s = clone(src);
   const doorBefore = rec ? doorsOpen(s) : false;
   if (!playerAction(s, d, rec)) return null;
   if (s.dead || s.won) return s;
+
+  if (realtime && d !== WAIT) {
+    gravity(s, rec);
+    if (rec && !s.dead) {
+      const doorAfter = doorsOpen(s);
+      if (doorAfter !== doorBefore) rec.events.push({ t: 'door', open: doorAfter });
+    }
+    return s;
+  }
 
   gravity(s, rec);
   if (s.dead) return s;

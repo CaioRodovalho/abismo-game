@@ -142,10 +142,14 @@ export function drawPick(ctx: CanvasRenderingContext2D, pick: PickColors, x: num
   for (const by of [1.6, -1.4]) {
     c.beginPath();
     c.roundRect(-2.1, by, 4.2, 1.6, 0.6);
-    c.fillStyle = '#4a2f22';
+    c.fillStyle = pick.kit === 'magma' ? '#ff8a3c' : pick.kit === 'guardian' ? '#ffd76a' : pick.kit === 'master' ? '#7fffd8' : '#4a2f22';
     c.fill();
   }
-  // Cabeça curva.
+  // Cabeça: própria do modelo, ou a meia-lua comum.
+  if (pickHead(pick)) {
+    c.restore();
+    return;
+  }
   const head = () => {
     c.moveTo(-11.5, -12.2);
     c.quadraticCurveTo(-1, -22.8, 11.8, -13.6);
@@ -207,6 +211,8 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
 
   c.save();
   c.translate(32, 59);
+  // Um pouco menor que o quadro: sobra espaço para coroas, chifres e auréolas no alto.
+  c.scale(0.9, 0.9);
   if (pose.shadow) dot(0, 0.5, 13, 3.2, 'rgba(0,0,0,.32)');
 
   // Corpo sobe e desce na passada; respiração ergue ombros e cabeça.
@@ -216,6 +222,9 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
   const hem = -10.2 + bob;
   const hx = side ? 1.6 + lean * 1.2 : 0;
   const hy = -38 + bob - breath * 0.45 + lean * 0.8;
+  const kit: KitCtx | null = v.kit && v.kit !== 'classic' ? { kit: v.kit, view, sh, hem, hx, hy, ph, stride, lean, v } : null;
+  if (kit) kitBehind(kit);
+  c = ctx;
 
   // ----- Atrás do corpo -----
   if (side) {
@@ -373,6 +382,7 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
     // Fivela do cinto.
     cel(() => c.roundRect(side ? 3 : -2.6, belt - 0.6, 5.2, 4.4, 1.2), v.trim, { lw: 1.1, dx: -0.6, dy: -0.8 });
   }
+  if (kit) kitChest(kit);
   c.restore();
 
   // ----- Cachecol -----
@@ -388,6 +398,8 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
       c.closePath();
     }, tone(v.scarf, -0.06), { lw: 1.3 });
   }
+
+  if (kit) kitCollar(kit);
 
   // Braço livre na frente/costas.
   if (!side) {
@@ -521,6 +533,9 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
     glow(lx + (side ? 3 : 0), ly, side ? 11 : 9.5, 'rgba(255,232,160,.42)');
   }
 
+  if (kit) kitHelmet(kit);
+  c = ctx;
+
   // ----- Braço da picareta (por cima de tudo) -----
   if (!back) {
     const arm = mood === 'cheer' ? { a: 2.85, p: 0.15 } : mood === 'hurt' ? { a: 1.2, p: 1.6 } : pickArm(view, swing);
@@ -534,6 +549,8 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
     c = ctx;
     cel(() => c.arc(hxA, hyA, 3.3, 0, Math.PI * 2), glove, { lw: 1.3, dx: -0.8, dy: -0.9 });
   }
+  if (kit) kitFront(kit);
+  c = ctx;
   c.restore();
 
   /** De costas, a picareta fica na mão direita, na lateral. */
@@ -766,4 +783,562 @@ export class MinerPuppet {
     if (hop) ctx.translate(0, -hop);
     drawMiner(ctx, this.skin, this.pick, pose);
   }
+}
+
+// =====================================================================
+// Peças de cada traje e de cada picareta (o que torna cada uma única)
+// =====================================================================
+
+interface KitCtx {
+  kit: string;
+  view: View;
+  sh: number;
+  hem: number;
+  hx: number;
+  hy: number;
+  ph: number;
+  stride: number;
+  lean: number;
+  v: SkinColors;
+}
+
+/** Estrela de 4 pontas (brilhos). */
+function sparkle(x: number, y: number, r: number, color: string) {
+  glow(x, y, r * 2.4, 'rgba(255,255,255,.35)');
+  c.beginPath();
+  c.moveTo(x, y - r);
+  c.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
+  c.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
+  c.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
+  c.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
+  c.fillStyle = color;
+  c.fill();
+}
+
+/** Cristal facetado (losango alongado com face clara). */
+function shard(x: number, y: number, w: number, h: number, color: string, tilt = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(tilt);
+  cel(
+    () => {
+      c.moveTo(0, -h);
+      c.lineTo(w, -h * 0.25);
+      c.lineTo(w * 0.6, h * 0.35);
+      c.lineTo(-w * 0.6, h * 0.35);
+      c.lineTo(-w, -h * 0.25);
+      c.closePath();
+    },
+    color,
+    { shade: -0.35, dx: -w * 0.35, dy: 0, lw: 1.1 },
+  );
+  c.beginPath();
+  c.moveTo(0, -h);
+  c.lineTo(-w * 0.25, h * 0.3);
+  c.strokeStyle = 'rgba(255,255,255,.7)';
+  c.lineWidth = 0.7;
+  c.stroke();
+  c.restore();
+}
+
+/** Capa: atrás do corpo (frente e perfil) ou sobre as costas (vista de costas). */
+function cape(k: KitCtx, col: string, trim: string, stars = false, leaves = false) {
+  const { view, sh, hem, ph, stride } = k;
+  const fl = Math.sin(ph * 2) * 1.2 * stride;
+  const shape =
+    view === 'side'
+      ? () => {
+          c.moveTo(-2, sh - 1);
+          c.quadraticCurveTo(-10 + fl, sh + 6, -15 + fl * 1.5, hem + 7);
+          c.quadraticCurveTo(-9 + fl, hem + 4.5, -3, hem + 6);
+          c.lineTo(2, sh + 2);
+          c.closePath();
+        }
+      : () => {
+          c.moveTo(-9.5, sh - 0.5);
+          c.quadraticCurveTo(-15.5, sh + 10, -15.5 + fl, hem + 7);
+          c.quadraticCurveTo(-10, hem + 4.5, -5, hem + 7.2);
+          c.quadraticCurveTo(0, hem + 5, 5, hem + 7.2);
+          c.quadraticCurveTo(10, hem + 4.5, 15.5 - fl, hem + 7);
+          c.quadraticCurveTo(15.5, sh + 10, 9.5, sh - 0.5);
+          c.closePath();
+        };
+  cel(shape, col, { shade: -0.3, dx: 1.4, dy: -1, lw: 1.4 });
+  c.save();
+  c.beginPath();
+  shape();
+  c.clip();
+  if (stars) {
+    for (const [x, y, r] of [
+      [-10, sh + 8, 0.9],
+      [8, sh + 12, 0.7],
+      [-4, hem + 2, 0.8],
+      [11, hem, 1],
+      [-12, hem - 2, 0.6],
+      [3, sh + 6, 0.6],
+    ] as const)
+      sparkle(x, y, r * 1.6, '#fff6c8');
+  }
+  // Barra da capa.
+  c.strokeStyle = trim;
+  c.lineWidth = 1.6;
+  c.beginPath();
+  shape();
+  c.stroke();
+  c.restore();
+  if (leaves) {
+    for (const [x, y, a] of view === 'side'
+      ? ([
+          [-13, hem + 5, 0.5],
+          [-7, hem + 4.6, -0.3],
+        ] as const)
+      : ([
+          [-13, hem + 5, 0.6],
+          [-5, hem + 6, -0.2],
+          [5, hem + 6, 0.2],
+          [13, hem + 5, -0.6],
+        ] as const))
+      leaf(x, y, 3.2, a, '#7cc24e');
+  }
+}
+
+function leaf(x: number, y: number, s: number, a: number, col: string) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(a);
+  cel(
+    () => {
+      c.moveTo(0, -s);
+      c.quadraticCurveTo(s * 0.9, 0, 0, s);
+      c.quadraticCurveTo(-s * 0.9, 0, 0, -s);
+    },
+    col,
+    { shade: -0.3, dx: 0.6, dy: 0, lw: 0.9 },
+  );
+  c.beginPath();
+  c.moveTo(0, -s * 0.8);
+  c.lineTo(0, s * 0.8);
+  c.strokeStyle = tone(col, -0.4);
+  c.lineWidth = 0.5;
+  c.stroke();
+  c.restore();
+}
+
+/** Antes de tudo: brilhos de fundo e capas (frente/perfil). */
+function kitBehind(k: KitCtx) {
+  const { kit, view, hx, hy, sh } = k;
+  if (kit === 'magma') glow(0, sh + 4, 26, 'rgba(255,120,40,.28)');
+  if (kit === 'legend') glow(hx, hy - 6, 30, 'rgba(120,200,255,.22)');
+  if (kit === 'crystal') glow(hx, hy - 10, 24, 'rgba(190,140,255,.28)');
+  if (kit === 'frost') glow(hx, hy - 6, 24, 'rgba(170,230,255,.3)');
+  if (view === 'back') return;
+  if (kit === 'crystal') cape(k, '#4a2590', '#ffd76a');
+  if (kit === 'legend') cape(k, '#16102e', '#ffd76a', true);
+  if (kit === 'ranger') cape(k, '#3e6a2c', '#a9d46a', false, true);
+}
+
+/** Sobre o tronco: emblemas, placas e veios. */
+function kitChest(k: KitCtx) {
+  const { kit, view, sh, hem } = k;
+  const side = view === 'side';
+  if (view === 'back') {
+    if (kit === 'crystal') cape(k, '#4a2590', '#ffd76a');
+    if (kit === 'legend') cape(k, '#16102e', '#ffd76a', true);
+    if (kit === 'ranger') cape(k, '#3e6a2c', '#a9d46a', false, true);
+    return;
+  }
+  const cx = side ? 4 : -6;
+  if (kit === 'ranger') {
+    // Distintivo de estrela no peito.
+    c.save();
+    c.translate(cx, sh + 6.5);
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 1.2 : 2.6;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    c.fillStyle = '#ffd76a';
+    c.fill();
+    outline(0.8);
+    c.restore();
+  }
+  if (kit === 'frost') {
+    // Placa de gelo facetada no peito.
+    const px = side ? 3 : 0;
+    cel(
+      () => {
+        c.moveTo(px - 6, sh + 3);
+        c.lineTo(px + 6, sh + 3);
+        c.lineTo(px + 4.5, sh + 11);
+        c.lineTo(px, sh + 14);
+        c.lineTo(px - 4.5, sh + 11);
+        c.closePath();
+      },
+      '#bfeeff',
+      { shade: -0.28, dx: -1.2, dy: -1, lw: 1.1, hi: [px - 2, sh + 5.5, 1.6, 0.9] },
+    );
+    c.strokeStyle = 'rgba(80,150,200,.6)';
+    c.lineWidth = 0.6;
+    c.beginPath();
+    c.moveTo(px, sh + 3);
+    c.lineTo(px, sh + 14);
+    c.moveTo(px - 6, sh + 3);
+    c.lineTo(px, sh + 8);
+    c.lineTo(px + 6, sh + 3);
+    c.stroke();
+  }
+  if (kit === 'magma') {
+    // Veios de lava viva atravessando a armadura.
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    for (const [w, col] of [
+      [2.2, 'rgba(255,120,30,.45)'],
+      [0.9, '#ffd36a'],
+    ] as const) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(side ? -5 : -9, sh + 4);
+      c.lineTo(side ? -1 : -5, sh + 7.5);
+      c.lineTo(side ? -3 : -7.5, sh + 11);
+      c.lineTo(side ? 1 : -3, hem - 2);
+      if (!side) {
+        c.moveTo(9, sh + 5);
+        c.lineTo(5.5, sh + 9);
+        c.lineTo(8, hem - 3);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+  if (kit === 'crystal') {
+    // Broche arcano com gema.
+    const bx = side ? 3.5 : 0;
+    c.beginPath();
+    c.arc(bx, sh + 7, 3.4, 0, Math.PI * 2);
+    c.strokeStyle = '#ffd76a';
+    c.lineWidth = 1.2;
+    c.stroke();
+    shard(bx, sh + 7.4, 1.8, 2.6, '#7fe6ff');
+  }
+  if (kit === 'legend') {
+    // Fecho dourado do manto com uma estrela.
+    const bx = side ? 3.5 : 0;
+    cel(() => c.arc(bx, sh + 3.2, 2.8, 0, Math.PI * 2), '#ffd76a', { lw: 1, dx: -0.6, dy: -0.7 });
+    sparkle(bx, sh + 3.2, 1.6, '#fff');
+  }
+}
+
+/** Gola de pele do polar (por cima do cachecol). */
+function kitCollar(k: KitCtx) {
+  if (k.kit !== 'polar') return;
+  const { view, sh } = k;
+  const n = view === 'side' ? 6 : 8;
+  const w = view === 'side' ? 15 : 20;
+  const x0 = view === 'side' ? -6.5 : -w / 2;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + (i / (n - 1)) * w;
+    const y = sh - 0.6 + Math.sin(i * 1.7) * 0.6;
+    cel(() => c.arc(x, y, 2.6, 0, Math.PI * 2), '#fbfdff', { shade: -0.16, lw: 1, dx: -0.6, dy: -0.8 });
+  }
+}
+
+/** Sobre o capacete: coroas, chifres, óculos, auréola... */
+function kitHelmet(k: KitCtx) {
+  const { kit, view, hx, hy } = k;
+  const side = view === 'side';
+  const back = view === 'back';
+  if (kit === 'polar') {
+    // Borda de pele na aba e óculos de neve.
+    for (let i = 0; i < 7; i++) {
+      const x = hx - (side ? 12 : 14) + i * (side ? 4.4 : 4.7);
+      cel(() => c.arc(x, hy - 5.6, 2.2, 0, Math.PI * 2), '#fbfdff', { shade: -0.15, lw: 0.9, dx: -0.5, dy: -0.6 });
+    }
+    if (!back) {
+      for (const gx of side ? [hx + 4] : [hx - 7.2, hx + 7.2]) {
+        cel(() => c.arc(gx, hy - 10.4, 3, 0, Math.PI * 2), '#3a4a60', { lw: 1, dx: -0.5, dy: -0.6 });
+        c.beginPath();
+        c.arc(gx, hy - 10.4, 2, 0, Math.PI * 2);
+        const g = c.createLinearGradient(gx - 2, hy - 12, gx + 2, hy - 8.5);
+        g.addColorStop(0, '#bfeaff');
+        g.addColorStop(1, '#4f93cf');
+        c.fillStyle = g;
+        c.fill();
+        dot(gx - 0.7, hy - 11.2, 0.7, 0.5, '#fff');
+      }
+    }
+  }
+  if (kit === 'ranger') {
+    // Ramo de folhas e pena presos na lateral do capacete.
+    const sx = side ? hx - 11 : hx + 11.5;
+    leaf(sx, hy - 13, 3.4, side ? -0.9 : 0.7, '#7cc24e');
+    leaf(sx + (side ? -2.5 : 2.5), hy - 10.5, 2.8, side ? -1.6 : 1.4, '#5ea53a');
+    limb(sx, hy - 9, sx + (side ? -3 : 3), hy - 19, 0.7, '#e6c07a', 0.8);
+  }
+  if (kit === 'frost') {
+    // Coroa de espinhos de gelo.
+    const xs = side ? [-8, -3, 2, 7] : [-10, -5, 0, 5, 10];
+    xs.forEach((dxs, i) => {
+      const tall = side ? (i === 1 || i === 2 ? 7 : 5) : i === 2 ? 8.5 : i % 2 ? 6.4 : 4.8;
+      const bx = hx + dxs;
+      const by = hy - 14.6 + Math.abs(dxs) * 0.32;
+      cel(
+        () => {
+          c.moveTo(bx - 1.9, by + 1);
+          c.lineTo(bx, by - tall);
+          c.lineTo(bx + 1.9, by + 1);
+          c.closePath();
+        },
+        '#d8f6ff',
+        { shade: -0.3, dx: -0.8, dy: 0, lw: 0.9 },
+      );
+    });
+  }
+  if (kit === 'crystal') {
+    // Coroa de três cristais.
+    const set: [number, number, number, string][] = side
+      ? [
+          [-5, -16.4, -0.35, '#b98cf0'],
+          [1, -19, 0, '#7fe6ff'],
+          [6.5, -16, 0.35, '#b98cf0'],
+        ]
+      : [
+          [-7, -16.2, -0.3, '#b98cf0'],
+          [0, -19.4, 0, '#7fe6ff'],
+          [7, -16.2, 0.3, '#b98cf0'],
+        ];
+    for (const [dx, dy, t, col] of set) shard(hx + dx, hy + dy, 2.4, dy < -18 ? 5.6 : 4.2, col, t);
+  }
+  if (kit === 'magma') {
+    // Chifres curvos com pontas em brasa e veio de lava no capacete.
+    for (const k2 of side ? [1] : [-1, 1]) {
+      const bx = side ? hx - 2 : hx + k2 * 11;
+      const by = hy - 12;
+      cel(
+        () => {
+          c.moveTo(bx - 2.4 * k2, by + 1.5);
+          c.quadraticCurveTo(bx + 6 * k2, by - 1, bx + 7.5 * k2, by - 10);
+          c.quadraticCurveTo(bx + 3 * k2, by - 4, bx + 1.6 * k2, by - 1.2);
+          c.closePath();
+        },
+        '#2b1d1d',
+        { shade: -0.3, dx: 0, dy: -0.8, lw: 1.1 },
+      );
+      glow(bx + 7.5 * k2, by - 9.5, 3.4, 'rgba(255,150,50,.85)');
+      dot(bx + 7.2 * k2, by - 9, 0.9, 0.9, '#ffd36a');
+    }
+    c.strokeStyle = '#ffb347';
+    c.lineWidth = 0.9;
+    c.beginPath();
+    c.moveTo(hx - 5, hy - 16);
+    c.lineTo(hx - 2, hy - 12.5);
+    c.lineTo(hx - 4, hy - 9.5);
+    c.stroke();
+  }
+  if (kit === 'legend') {
+    // Auréola dourada flutuando e gema-estrela no capacete.
+    glow(hx, hy - 23, 12, 'rgba(255,215,106,.5)');
+    c.beginPath();
+    c.ellipse(hx + (side ? 1 : 0), hy - 22.5, side ? 7.5 : 10, 2.6, side ? -0.15 : 0, 0, Math.PI * 2);
+    c.strokeStyle = '#8a5a10';
+    c.lineWidth = 3.4;
+    c.stroke();
+    c.strokeStyle = '#ffd76a';
+    c.lineWidth = 2;
+    c.stroke();
+    c.strokeStyle = '#fff6c8';
+    c.lineWidth = 0.6;
+    c.stroke();
+    if (!back) sparkle(side ? hx + 4 : hx - 7, hy - 13, 1.8, '#9ff0ff');
+  }
+}
+
+/** Por último: ombreiras e partículas no ar. */
+function kitFront(k: KitCtx) {
+  const { kit, view, sh, hx, hy } = k;
+  const side = view === 'side';
+  const shoulders = side ? [0.6 + k.lean] : [-10.6, 10.6];
+  const pauldron = (fill: string, rim: string, spikes = 0) => {
+    for (const x of shoulders) {
+      const s = side ? 1 : Math.sign(x);
+      cel(() => c.ellipse(x, sh + 1.6, 5.4, 3.8, side ? 0 : s * 0.35, Math.PI, Math.PI * 2.02), fill, { shade: -0.3, dx: 0, dy: -1, lw: 1.2 });
+      c.strokeStyle = rim;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.ellipse(x, sh + 1.6, 5.4, 3.8, side ? 0 : s * 0.35, Math.PI * 1.02, Math.PI * 1.98);
+      c.stroke();
+      for (let i = 0; i < spikes; i++) {
+        const sx = x + (i - (spikes - 1) / 2) * 3.2;
+        cel(
+          () => {
+            c.moveTo(sx - 1.3, sh - 0.8);
+            c.lineTo(sx + s * 0.6, sh - 5.6);
+            c.lineTo(sx + 1.3, sh - 0.8);
+            c.closePath();
+          },
+          '#d8f6ff',
+          { shade: -0.3, dx: -0.6, dy: 0, lw: 0.8 },
+        );
+      }
+    }
+  };
+  if (kit === 'frost') pauldron('#a8def4', '#effcff', 2);
+  if (kit === 'magma') pauldron('#2b1d1d', '#ff9b3d');
+  if (kit === 'legend') pauldron('#ffd76a', '#fff6c8');
+  if (kit === 'magma') {
+    for (const [x, y, r] of [
+      [-15, sh - 6, 1.1],
+      [14, sh - 12, 0.9],
+      [-12, hy - 18, 0.8],
+    ] as const) {
+      glow(x, y, r * 4, 'rgba(255,140,40,.7)');
+      dot(x, y, r, r, '#ffd36a');
+    }
+  }
+  if (kit === 'crystal') {
+    shard(hx - 17, hy - 2, 1.8, 3, '#7fe6ff', -0.3);
+    shard(hx + 17, hy + 4, 1.6, 2.6, '#c9a6ff', 0.3);
+  }
+  if (kit === 'frost') {
+    sparkle(hx - 17, hy - 8, 1.6, '#e8fbff');
+    sparkle(hx + 16, hy + 2, 1.3, '#e8fbff');
+  }
+  if (kit === 'legend') {
+    sparkle(hx - 18, hy - 12, 2, '#fff6c8');
+    sparkle(hx + 18, hy - 4, 1.6, '#9ff0ff');
+    sparkle(-15, sh + 14, 1.3, '#fff6c8');
+  }
+}
+
+/** Cabeça da picareta própria de cada modelo (no lugar da meia-lua comum). Devolve true se desenhou. */
+function pickHead(pick: PickColors): boolean {
+  const kit = pick.kit;
+  if (kit === 'crystal') {
+    // Lâminas de cristal facetado dos dois lados.
+    for (const k of [-1, 1]) {
+      cel(
+        () => {
+          c.moveTo(k * 2, -19);
+          c.lineTo(k * 12.5, -14.5);
+          c.lineTo(k * 9, -11.6);
+          c.lineTo(k * 2, -14);
+          c.closePath();
+        },
+        k < 0 ? '#9ff0ff' : '#c9a6ff',
+        { shade: -0.35, dx: 0, dy: -1, lw: 1.2 },
+      );
+      c.beginPath();
+      c.moveTo(k * 2.5, -17.4);
+      c.lineTo(k * 10.5, -14.2);
+      c.strokeStyle = 'rgba(255,255,255,.8)';
+      c.lineWidth = 0.7;
+      c.stroke();
+    }
+    cel(() => c.roundRect(-2.9, -19.4, 5.8, 5.6, 1.6), '#6a5a9a', { shade: -0.35, lw: 1.2 });
+    sparkle(-10, -17.5, 2.2, '#fff');
+    return true;
+  }
+  if (kit === 'magma') {
+    // Obsidiana com fio de lava incandescente.
+    const head = () => {
+      c.moveTo(-12, -12.6);
+      c.quadraticCurveTo(-1, -24, 12.2, -14);
+      c.quadraticCurveTo(13, -12.4, 11.6, -11.8);
+      c.quadraticCurveTo(0, -17.2, -10.8, -10.4);
+      c.quadraticCurveTo(-12.6, -10.8, -12, -12.6);
+    };
+    glow(0, -15, 14, 'rgba(255,120,30,.45)');
+    cel(head, '#2b1d1d', { shade: -0.3, dx: 0, dy: -1.3, lw: 1.3 });
+    c.strokeStyle = '#ff8a3c';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(-10.6, -11);
+    c.quadraticCurveTo(0, -17.4, 11.4, -12.2);
+    c.stroke();
+    c.strokeStyle = '#ffe08a';
+    c.lineWidth = 0.6;
+    c.stroke();
+    cel(() => c.roundRect(-2.9, -19.6, 5.8, 5.8, 1.6), '#3a2a2a', { shade: -0.35, lw: 1.2 });
+    dot(0, -16.7, 1.4, 1.4, '#ff9b3d');
+    glow(0, -16.7, 3.6, 'rgba(255,170,60,.9)');
+    return true;
+  }
+  if (kit === 'master') {
+    // Picareta de um lado, lâmina de machado do outro, com runas.
+    cel(
+      () => {
+        c.moveTo(-2, -17.6);
+        c.quadraticCurveTo(-8, -20, -12.4, -13.4);
+        c.lineTo(-10.6, -12.4);
+        c.quadraticCurveTo(-7, -15.6, -2, -14.6);
+        c.closePath();
+      },
+      pick.metal,
+      { shade: -0.36, dx: 0, dy: -1, lw: 1.2 },
+    );
+    cel(
+      () => {
+        c.moveTo(2, -19);
+        c.quadraticCurveTo(8, -24, 12.6, -21.6);
+        c.quadraticCurveTo(14.4, -15.4, 12.6, -9.2);
+        c.quadraticCurveTo(8, -7.2, 2, -12.6);
+        c.closePath();
+      },
+      pick.metal,
+      { shade: -0.36, dx: 1, dy: -1, lw: 1.3, hi: [7, -17, 2.4, 1.2] },
+    );
+    c.strokeStyle = '#3a8a7a';
+    c.lineWidth = 0.7;
+    c.beginPath();
+    c.moveTo(6, -19);
+    c.lineTo(8, -15.6);
+    c.lineTo(6.2, -12.6);
+    c.moveTo(9.6, -18.4);
+    c.lineTo(10.6, -14);
+    c.stroke();
+    cel(() => c.roundRect(-2.9, -19.6, 5.8, 6, 1.6), '#4a3a5a', { shade: -0.35, lw: 1.2 });
+    dot(0, -16.6, 1.25, 1.25, '#7fffd8');
+    return true;
+  }
+  if (kit === 'guardian') {
+    // Ouro trabalhado, joia vermelha e asinhas no encaixe.
+    glow(0, -16, 15, 'rgba(255,215,106,.45)');
+    for (const k of [-1, 1]) {
+      cel(
+        () => {
+          c.moveTo(k * 2.6, -19.8);
+          c.quadraticCurveTo(k * 8, -22.4, k * 10.6, -19.4);
+          c.quadraticCurveTo(k * 8.6, -19.8, k * 7.8, -17.6);
+          c.quadraticCurveTo(k * 6, -18.8, k * 2.6, -17);
+          c.closePath();
+        },
+        '#fff4c8',
+        { shade: -0.25, dx: 0, dy: -0.6, lw: 0.9 },
+      );
+    }
+    const head = () => {
+      c.moveTo(-12, -12);
+      c.quadraticCurveTo(-1, -23.4, 12.4, -13.4);
+      c.quadraticCurveTo(14.6, -11, 12.6, -9.8);
+      c.quadraticCurveTo(12, -11.6, 11, -11.8);
+      c.quadraticCurveTo(0, -17, -10.6, -10.2);
+      c.quadraticCurveTo(-11.6, -9.4, -13, -10.6);
+      c.closePath();
+    };
+    cel(head, '#ffd76a', { shade: -0.32, dx: 0, dy: -1.3, lw: 1.3 });
+    c.strokeStyle = '#fff6c8';
+    c.lineWidth = 0.8;
+    c.beginPath();
+    c.moveTo(-8.2, -13.6);
+    c.quadraticCurveTo(-0.6, -20, 7.6, -15.6);
+    c.stroke();
+    cel(() => c.arc(0, -16.4, 3.4, 0, Math.PI * 2), '#c9a24a', { shade: -0.3, lw: 1.1 });
+    cel(() => c.arc(0, -16.4, 2.1, 0, Math.PI * 2), '#ff3b5c', { shade: -0.35, lw: 0.8, dx: -0.6, dy: -0.6 });
+    dot(-0.7, -17.1, 0.6, 0.5, '#fff');
+    return true;
+  }
+  return false;
 }

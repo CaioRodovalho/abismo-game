@@ -280,6 +280,7 @@ function start(level: Level) {
   relayout();
   scene.loadBoard(session.state, region);
   if (mode !== 'daily' && mode !== 'special') introduce(level, session.state);
+  stopClock();
   armTick();
 }
 
@@ -292,12 +293,23 @@ function tickInterval() {
   return TICK_MS * 1.4 ** (run?.slow ?? 0);
 }
 
-/** Reinicia a contagem até o próximo passo do mundo (cada ação do jogador zera a contagem). */
-function armTick() {
-  clearTimeout(tickTimer);
+/**
+ * Agenda o próximo passo do mundo. O relógio tem ritmo fixo: os passos do jogador
+ * não reiniciam nem aceleram a contagem (`retry` = tentar de novo logo, ex.: animação em curso).
+ */
+function armTick(retry = false) {
   const ms = tickInterval();
-  if (!ms || ended || !session) return;
-  tickTimer = window.setTimeout(autoTick, ms);
+  if (!ms || ended || !session) {
+    clearTimeout(tickTimer);
+    tickTimer = 0;
+    return;
+  }
+  if (tickTimer && !retry) return;
+  clearTimeout(tickTimer);
+  tickTimer = window.setTimeout(() => {
+    tickTimer = 0;
+    void autoTick();
+  }, retry ? 120 : ms);
   const ring = document.querySelector<HTMLElement>('#hud-chips .chip.time i');
   if (ring) {
     ring.style.animation = 'none';
@@ -311,7 +323,8 @@ const halted = () => modalOpen() || !$('#screen').hidden || document.hidden || $
 
 async function autoTick() {
   if (!session || ended) return;
-  if (halted() || scene.busy) return armTick();
+  if (halted()) return armTick();
+  if (scene.busy) return armTick(true);
   const r = session.tick();
   if (!r) return armTick();
   track(r.rec.events);
@@ -473,7 +486,6 @@ async function input(d: Dir, repeat = false) {
     if (!repeat) queued = d;
     return;
   }
-  clearTimeout(tickTimer);
   if (mode === 'daily') gestures++;
   const r = session.move(d);
   if (!r) {
@@ -551,7 +563,7 @@ function restart() {
 async function blast() {
   if (!session || !run || run.dynamite <= 0 || scene.busy || ended) return;
   run.dynamite--;
-  clearTimeout(tickTimer);
+  stopClock();
   const r = session.blast();
   track(r.rec.events);
   hud();
@@ -848,7 +860,7 @@ function expeditionWin() {
 function death(why: DeathReason) {
   if (!session) return;
   ended = true;
-  clearTimeout(tickTimer);
+  stopClock();
   if (mode === 'daily') return dailyFail(DEATH_TEXT[why]);
   if (mode === 'special') return specialDeath(why);
   if (run && run.phoenix > 0) {
@@ -1096,9 +1108,10 @@ export function pause() {
   );
 }
 
-/** Fim do tempo correndo ao sair de uma partida. */
+/** Para o relógio do mundo (fim de partida, morte, dinamite...). */
 function stopClock() {
   clearTimeout(tickTimer);
+  tickTimer = 0;
 }
 
 function leave(then: () => void) {

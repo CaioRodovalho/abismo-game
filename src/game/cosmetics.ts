@@ -57,6 +57,7 @@ export const SKINS: SkinDef[] = [
     art: 'assets/ui/skin-polar.webp',
     desc: 'Casaco de pele e óculos de neve. Feito para os Picos Congelados.',
     colors: {
+      kit: 'polar',
       top: '#eef4ff',
       bottom: '#9fb3cc',
       rim: '#cfe8ff',
@@ -80,6 +81,7 @@ export const SKINS: SkinDef[] = [
     art: 'assets/ui/skin-crystal.webp',
     desc: 'Manto arcano e coroa de cristais que brilham nas profundezas.',
     colors: {
+      kit: 'crystal',
       top: '#b98cf0',
       bottom: '#5b3aa0',
       rim: '#7fe6ff',
@@ -103,6 +105,7 @@ export const SKINS: SkinDef[] = [
     art: 'assets/ui/skin-magma.webp',
     desc: 'Armadura forjada na Forja Vulcânica, com veios de lava viva.',
     colors: {
+      kit: 'magma',
       top: '#4a3030',
       bottom: '#1e1414',
       rim: '#ff9b3d',
@@ -128,6 +131,7 @@ export const SKINS: SkinDef[] = [
     earn: 'skin:ranger',
     desc: 'Uniforme de quem conhece cada raiz do Bosque Perdido.',
     colors: {
+      kit: 'ranger',
       top: '#5d8a40',
       bottom: '#2f4f24',
       rim: '#b4e07e',
@@ -152,6 +156,7 @@ export const SKINS: SkinDef[] = [
     earn: 'skin:frost',
     desc: 'Armadura de gelo eterno dada a quem atravessou os Picos Congelados.',
     colors: {
+      kit: 'frost',
       top: '#a8def4',
       bottom: '#3e7fae',
       rim: '#effcff',
@@ -176,6 +181,7 @@ export const SKINS: SkinDef[] = [
     earn: 'skin:legend',
     desc: 'Só quem desceu 25 cavernas sem parar veste o manto da noite.',
     colors: {
+      kit: 'legend',
       top: '#2a2346',
       bottom: '#120e22',
       rim: '#ffd76a',
@@ -195,10 +201,10 @@ export const SKINS: SkinDef[] = [
 
 export const PICKS: PickDef[] = [
   { id: 'basic', name: 'Básica', rarity: 'common', price: 0, art: 'assets/ui/pick-basic.webp', colors: { metal: '#cfdee3', handle: '#a56e46' } },
-  { id: 'crystal', name: 'Cristalina', rarity: 'rare', price: 250, art: 'assets/ui/pick-crystal.webp', colors: { metal: '#7fe6ff', handle: '#6a4a2e' } },
-  { id: 'magma', name: 'Vulcânica', rarity: 'epic', price: 500, art: 'assets/ui/pick-magma.webp', colors: { metal: '#ff8a3c', handle: '#3a2222' } },
-  { id: 'guardian', name: 'Guardião', rarity: 'legendary', price: 1000, art: 'assets/ui/pick-guardian.webp', colors: { metal: '#ffd76a', handle: '#7a5a2e' } },
-  { id: 'master', name: 'Do Mestre', rarity: 'epic', price: 0, art: '', earn: 'pick:master', colors: { metal: '#b8fff0', handle: '#3a2a4a' } },
+  { id: 'crystal', name: 'Cristalina', rarity: 'rare', price: 250, art: 'assets/ui/pick-crystal.webp', colors: { metal: '#7fe6ff', handle: '#6a4a2e', kit: 'crystal' } },
+  { id: 'magma', name: 'Vulcânica', rarity: 'epic', price: 500, art: 'assets/ui/pick-magma.webp', colors: { metal: '#ff8a3c', handle: '#2a1a1a', kit: 'magma' } },
+  { id: 'guardian', name: 'Guardião', rarity: 'legendary', price: 1000, art: 'assets/ui/pick-guardian.webp', colors: { metal: '#ffd76a', handle: '#5a2a5a', kit: 'guardian' } },
+  { id: 'master', name: 'Do Mestre', rarity: 'epic', price: 0, art: '', earn: 'pick:master', colors: { metal: '#b8fff0', handle: '#3a2a4a', kit: 'master' } },
 ];
 
 export const skinById = (id: string) => SKINS.find((s) => s.id === id) ?? SKINS[0];

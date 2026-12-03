@@ -66,12 +66,15 @@ function swap(s: State): State {
 /** Posição de cada jogador. */
 export const posOf = (s: State, who: Who) => (who === 0 ? s.p : s.p2!);
 
-/** Um passo do jogador `who`. Null se o movimento não é possível. */
-export function coopStep(src: State, who: Who, d: Dir, rec?: Recorder): State | null {
-  if (who === 0) return step(src, d, rec);
+/**
+ * Um passo do jogador `who`. Null se o movimento não é possível.
+ * `realtime`: o passo move só o explorador; o mundo anda no relógio (who 0, d = WAIT).
+ */
+export function coopStep(src: State, who: Who, d: Dir, rec?: Recorder, realtime = false): State | null {
+  if (who === 0) return step(src, d, rec, realtime);
   const from = rec ? rec.frames.length : 0;
   const swapped = swap({ ...src });
-  const r = step(swapped, d, rec);
+  const r = step(swapped, d, rec, realtime);
   if (!r) return null;
   // Os quadros gravados para a animação também voltam à ordem normal.
   if (rec) for (let k = from; k < rec.frames.length; k++) swap(rec.frames[k]);
@@ -85,11 +88,12 @@ export function deadWho(s: State, at: number): Who {
 
 // ---------- Solucionador (busca em largura nos dois jogadores) ----------
 
-const MOVE_CHARS: Record<Who, string> = { 0: 'URDL', 1: 'urdl' };
+/** `W` = um tique do relógio do mundo (não é movimento de ninguém). */
+const MOVE_CHARS: Record<Who, string> = { 0: 'URDLW', 1: 'urdlW' };
 export const encodeMove = (who: Who, d: Dir) => MOVE_CHARS[who][d];
 export function decodeCoop(path: string): { who: Who; d: Dir }[] {
   return [...path].map((c) => {
-    const up = 'URDL'.indexOf(c);
+    const up = 'URDLW'.indexOf(c);
     if (up >= 0) return { who: 0 as Who, d: up as Dir };
     return { who: 1 as Who, d: 'urdl'.indexOf(c) as Dir };
   });
@@ -130,10 +134,10 @@ export function solveCoop(start: State, limit = 400_000): CoopSolve {
 }
 
 /** Reproduz uma solução. Devolve o estado final (ou null se algum passo falhar). */
-export function replayCoop(start: State, path: string): State | null {
+export function replayCoop(start: State, path: string, realtime = false): State | null {
   let s: State | null = start;
   for (const { who, d } of decodeCoop(path)) {
-    s = coopStep(s!, who, d);
+    s = coopStep(s!, who, d, undefined, realtime);
     if (!s) return null;
     if (s.dead) return s;
   }

@@ -135,7 +135,7 @@ const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 
 type Tab = 'shop' | 'forge' | 'home' | 'modes' | 'rewards' | 'profile';
 /** Abas da barra de baixo, na ordem. Loja e Perfil abrem pela barra de cima. */
-const TABS: Tab[] = ['forge', 'modes', 'home', 'rewards'];
+const TABS: Tab[] = ['home', 'modes', 'rewards', 'forge'];
 
 interface PageOpts {
   tab: Tab;
@@ -168,10 +168,10 @@ function frameHtml() {
     <main class="mx-stage"></main>
     <nav class="mx-dock" aria-label="Navegação">
       <span class="mx-lamp" aria-hidden="true"></span>
-      <button data-act="tab" data-tab="forge"><img class="face" data-face alt=""><span>Skin</span></button>
+      <button data-act="tab" data-tab="home"><img src="${UI('nav-home.png')}" alt=""><span>Início</span></button>
       <button data-act="tab" data-tab="modes"><img src="${UI('mode-puzzle.png')}" alt=""><span>Desafios</span></button>
-      <button class="mx-dive" data-act="tab" data-tab="home"><span class="mx-dive-disc"><img src="${UI('nav-home.png')}" alt=""></span><span>Descer</span></button>
       <button data-act="tab" data-tab="rewards"><img src="${UI('nav-trophy.png')}" alt=""><span>Recompensas</span></button>
+      <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Skin</span></button>
     </nav>
   </div>`;
 }
@@ -769,7 +769,7 @@ function modesPage() {
   const daily = dailyStatus();
   const specials = specialsAvailable();
   const dailyLine = daily === 'none' ? 'Você tem 1 tentativa hoje' : daily === 'won' ? 'Vencido hoje ✔' : 'Volte amanhã para outro';
-  const dailyCta = daily === 'none' ? 'Jogar ›' : 'Placar ›';
+  const dailyCta = daily === 'none' ? 'Jogar ›' : '🔒 Ver ›';
   page(
     { tab: 'modes', key: 'modes', title: 'Desafios', sub: 'Um puzzle novo todo dia e desafios que mudam toda semana.' },
     `<div class="mx-col">
@@ -817,7 +817,7 @@ function modesPage() {
         if (dailyStatus() === 'none') dailyPage();
         else boardPage('friends');
       },
-      daily: () => (dailyStatus() === 'none' ? dailyPage() : boardPage()),
+      daily: () => dailyPage(),
       specials: () => specialsPage(),
       together: () => togetherPage(),
     },
@@ -998,8 +998,73 @@ function infinitePage() {
 
 // ---------- Puzzle diário ----------
 
+const DAY_MS = 86_400_000;
+const hms = (ms: number) => {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(Math.floor(t / 3600))}:${p(Math.floor((t / 60) % 60))}:${p(t % 60)}`;
+};
+
+/** Puzzle do dia já jogado: cofre trancado com contagem até o próximo. */
+function dailyLockedPage() {
+  const status = dailyStatus();
+  const won = status === 'won';
+  const level = dailyLevel(dayKey());
+  const log = save.dailyLog?.day === dayKey() ? save.dailyLog : null;
+  const tomorrow = dailyLevel(dayKey(new Date(Date.now() + DAY_MS)));
+  const preview = boardPreview(level.rows, level.region, 14);
+  const el = page(
+    { tab: 'modes', key: 'daily', back: modesPage, title: 'Puzzle do dia', sub: 'Uma caverna nova, igual para todos, a cada dia.' },
+    `<div class="mx-col">
+       <section class="vault ${won ? 'won' : 'lost'}">
+         <div class="vault-ring" data-ring style="--p:${(1 - msToMidnight() / DAY_MS) * 100}">
+           <div class="vault-core">
+             <span class="vault-lock">🔒</span>
+             <small>Próximo puzzle em</small>
+             <b data-clock>${hms(msToMidnight())}</b>
+           </div>
+         </div>
+         <div class="vault-tomorrow" style="--ac:${REGIONS[tomorrow.region].accent}">Amanhã: <b>${REGIONS[tomorrow.region].name}</b></div>
+       </section>
+       <section class="slab today-res ${won ? 'won' : 'lost'}">
+         <img class="today-pv" src="${preview}" alt="Caverna de hoje">
+         <div>
+           <small>Hoje · ${REGIONS[level.region].name}</small>
+           <b>${won ? '✔ Você venceu!' : '✖ Não foi dessa vez'}</b>
+           <p>${log ? (won ? `${log.gestures} gestos · ${fmtClock(log.timeMs)}` : `${log.gestures} gestos usados`) : won ? 'Resultado registrado' : 'A tentativa de hoje acabou'}</p>
+           <p class="muted small" data-rank></p>
+         </div>
+       </section>
+       <button class="big3d b-sky" data-act="board"><span class="b3-ic">🏆</span><span><b>Placar de hoje</b><small>${won ? 'Veja sua posição e desafie amigos' : 'Veja quem conseguiu e com quantos gestos'}</small></span><i class="go">›</i></button>
+       <p class="muted center small" style="margin:4px 0 0">1 tentativa por dia · entrada 💎${DAILY_ENTRY} · prêmio 💎${DAILY_REWARD}</p>
+     </div>`,
+    { board: () => boardPage() },
+  );
+  // Posição no placar geral (só vitórias entram).
+  const rankEl = el.querySelector<HTMLElement>('[data-rank]');
+  if (won && rankEl && onlineEnabled()) {
+    void leaderboard(dayKey(), 1).then((r) => {
+      if (rankEl.isConnected && r?.rank) rankEl.textContent = `${r.rank}º lugar no placar de hoje`;
+    });
+  }
+  // Relógio e anel andando a cada segundo, enquanto a tela estiver aberta.
+  const clock = el.querySelector<HTMLElement>('[data-clock]');
+  const ring = el.querySelector<HTMLElement>('[data-ring]');
+  const t = window.setInterval(() => {
+    if (!el.isConnected) return clearInterval(t);
+    const ms = msToMidnight();
+    if (clock) clock.textContent = hms(ms);
+    ring?.style.setProperty('--p', String((1 - ms / DAY_MS) * 100));
+    if (ms < 1000) {
+      clearInterval(t);
+      setTimeout(() => dailyPage(), 1500);
+    }
+  }, 1000);
+}
+
 function dailyPage() {
   const status = dailyStatus();
+  if (status === 'won' || status === 'lost') return dailyLockedPage();
   const level = dailyLevel(dayKey());
   const limit = dailyLimit(level.par ?? 30);
   const preview = boardPreview(level.rows, level.region, 22);
@@ -1021,11 +1086,7 @@ function dailyPage() {
            <li>Sem desfazer e sem cartas.</li>
          </ul>
        </section>
-       ${
-         status === 'none'
-           ? `<button class="btn gold big" data-act="start">Começar · ${GEM} ${DAILY_ENTRY}</button>`
-           : `<button class="btn gold big" data-act="board">🏆 Placar e desafiar amigos</button><section class="slab center"><b class="verdict ${status === 'won' ? 'won' : 'lost'}">${status === 'won' ? '✔ Puzzle vencido hoje!' : '✖ Tentativa de hoje usada'}</b><p class="muted" style="margin:6px 0 0">Novo puzzle em <span data-midnight>${fmtTime(msToMidnight())}</span></p></section>`
-       }
+       ${status === 'none' ? `<button class="btn gold big" data-act="start">Começar · ${GEM} ${DAILY_ENTRY}</button>` : '<button class="btn gold big" data-act="board">🏆 Placar</button>'}
      </div>`,
     {
       board: () => boardPage(),
@@ -1202,11 +1263,18 @@ function earnBlock(key: string) {
 }
 
 /** Itens de conquista prontos para pegar (selo na Oficina). */
-const earnedReady = () =>
-  SKINS.filter((x) => x.earn && !save.skins.includes(x.id) && goalReached(x.earn)).length +
-  PICKS.filter((x) => x.earn && !save.picks.includes(x.id) && goalReached(x.earn)).length;
+const readySkins = () => SKINS.filter((x) => x.earn && !save.skins.includes(x.id) && goalReached(x.earn));
+const readyPicks = () => PICKS.filter((x) => x.earn && !save.picks.includes(x.id) && goalReached(x.earn));
+const earnedReady = () => readySkins().length + readyPicks().length;
 
-function forgePage(tab: 'skins' | 'picks' = 'skins', selected?: string, anim: PuppetMode = 'idle', cheer = false) {
+function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode = 'idle', cheer = false) {
+  // Abrindo pela aba: vai direto ao prêmio de conquista pronto (o selo da aba aponta para ele).
+  if (!tab) {
+    const rs = readySkins();
+    const rp = readyPicks();
+    tab = !rs.length && rp.length ? 'picks' : 'skins';
+    selected ??= (tab === 'picks' ? rp[0] : rs[0])?.id;
+  }
   const isSkin = tab === 'skins';
   const items = isSkin ? SKINS : PICKS;
   const owned = isSkin ? save.skins : save.picks;
@@ -1240,7 +1308,7 @@ function forgePage(tab: 'skins' | 'picks' = 'skins', selected?: string, anim: Pu
            }
          </div>
        </section>
-       <div class="seg" role="tablist"><button class="${isSkin ? 'on' : ''}" data-act="ftab" data-t="skins">Roupas</button><button class="${isSkin ? '' : 'on'}" data-act="ftab" data-t="picks">Picaretas</button></div>
+       <div class="seg" role="tablist"><button class="${isSkin ? 'on' : ''}" data-act="ftab" data-t="skins">Roupas${readySkins().length ? ` <span class="badge-dot inline">${readySkins().length}</span>` : ''}</button><button class="${isSkin ? '' : 'on'}" data-act="ftab" data-t="picks">Picaretas${readyPicks().length ? ` <span class="badge-dot inline">${readyPicks().length}</span>` : ''}</button></div>
        <div class="item-grid">${items
          .map(
            (it) => `<button class="item ${it.id === sel.id ? 'sel' : ''} ${owned.includes(it.id) ? '' : 'not-owned'}" data-act="sel" data-id="${it.id}" style="--rc:${RARITY[it.rarity].color}">
