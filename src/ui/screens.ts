@@ -60,7 +60,24 @@ import {
 } from '../game/events.ts';
 import { MinerPuppet, type PuppetMode } from '../game/miner.ts';
 import { initNotifications, notifyChallenge, scheduleReminders } from '../game/notify.ts';
-import { addFriend, challenge, ensureProfile, friends, inbox, leaderboard, markSeen, myProfile, onlineEnabled, submitDaily, type Challenge, type Friend } from '../online/online.ts';
+import {
+  addFriend,
+  challenge,
+  ensureProfile,
+  friends,
+  inbox,
+  leaderboard,
+  markSeen,
+  myProfile,
+  myStats,
+  onlineEnabled,
+  publicProfile,
+  pushStats,
+  submitDaily,
+  type Challenge,
+  type Friend,
+  type PublicProfile,
+} from '../online/online.ts';
 import { exitApp, haptic, isNative, setHaptics } from '../game/platform.ts';
 import { dailyLevel } from '../game/pool.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
@@ -155,7 +172,12 @@ const shellActions: Actions = {
   },
   tab: (el) => {
     const t = el.dataset.tab as Tab;
-    if (t === 'home' && current?.key === 'home') return scrollToCurrent(true);
+    // Já na tela inicial: o botão Descer alterna entre o topo e a trilha.
+    if (t === 'home' && current?.key === 'home') {
+      const sc = document.querySelector<HTMLElement>('.dz:not(.leaving) .mx-scroll');
+      if (sc && sc.scrollTop > 40) return sc.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      return scrollToCurrent(true);
+    }
     openTab(t);
   },
   back: () => currentBack?.(),
@@ -431,7 +453,11 @@ const SURFACE_SVG = `<svg class="dz-land" viewBox="0 0 400 150" preserveAspectRa
   <circle cx="214" cy="96" r="3.2" fill="#ffd36a"/><circle cx="214" cy="96" r="12" fill="#ffd36a" opacity=".18"/>
 </svg>`;
 
-export function home(focus?: RegionId) {
+/**
+ * Tela inicial. Abre no topo (portas Fases e Infinito à vista).
+ * `atTrail` = voltar de uma fase: abre já na trilha, onde o explorador está.
+ */
+export function home(focus?: RegionId, atTrail = false) {
   refreshUnlocks();
   if (!save.name) return askName(() => home());
   const here = nextLevel();
@@ -526,6 +552,7 @@ export function home(focus?: RegionId) {
            <span><b>Missões</b><small>${pending ? `${pending} prêmio${pending > 1 ? 's' : ''} para pegar` : `${save.missions.claimed.length}/${MISSIONS.length} feitas hoje`}</small></span>
          </button>
        </div>
+       ${onlineEnabled() ? '<button class="dz-friends" data-act="friends"><span class="dzf-faces" data-faces></span><span class="dzf-text"><b>Amigos</b><small data-friends-line>Compare recordes com seus amigos</small></span><i class="go">›</i></button>' : ''}
        ${SURFACE_SVG}
      </section>
      <div class="dz-depth" aria-hidden="true"><b data-depth>0</b> m</div>
@@ -534,6 +561,7 @@ export function home(focus?: RegionId) {
     {
       lv: (b) => levelSheet(b.dataset.r as RegionId, Number(b.dataset.i)),
       fases: () => scrollToCurrent(true),
+      friends: () => friendsPage(() => home()),
       infinito: () => infinitePage(),
       unlock: (b) => unlockModal(b.dataset.r as RegionId),
       checkin: () => dailyRewardsPage(),
@@ -552,9 +580,11 @@ export function home(focus?: RegionId) {
     haptic('light');
   });
   maybeOfferInstall();
-  // Ao abrir, a tela já começa com o explorador (ou a camada pedida) à vista.
+  void fillFriendsStrip(el);
+  // Ao abrir pelo menu, começa no topo. Voltando de uma fase, começa na trilha.
   if (focus && focus !== here.region) scrollToRegion(el, focus);
-  else if (!el.dataset.same || focus) scrollToCurrent(false, el);
+  else if (atTrail && (!el.dataset.same || focus)) scrollToCurrent(false, el);
+  else if (!el.dataset.same) el.querySelector<HTMLElement>('.mx-scroll')?.scrollTo({ top: 0 });
   wireDepth(el);
 }
 
@@ -667,7 +697,7 @@ export function mapPage(focus?: RegionId) {
 }
 
 export function levels(region: RegionId = 'forest') {
-  home(region === nextLevel().region ? undefined : region);
+  home(region === nextLevel().region ? undefined : region, true);
 }
 
 function unlockModal(r: RegionId) {
@@ -766,12 +796,17 @@ function modesPage() {
        </div>
        <button class="slab mode-card m-board" data-act="board">
          <img src="${UI('nav-trophy.png')}" alt="">
-         <span><b>Placar e amigos</b><small>Quem resolveu o Puzzle do dia com menos gestos? Desafie seus amigos.</small></span>
+         <span><b>Placar do Puzzle do dia</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span>
+       </button>
+       <button class="slab mode-card m-board" data-act="friends">
+         <img src="${UI('exp-ruins.webp')}" alt="">
+         <span><b>Amigos e recordes</b><small>Veja o perfil, o nível e o recorde no Infinito de cada amigo.</small></span>
        </button>
      </div>`,
     {
       checkin: () => dailyRewardsPage(),
       board: () => boardPage(),
+      friends: () => friendsPage(() => modesPage()),
       duel: (b) => {
         const id = Number(b.dataset.id);
         pendingChallenges = pendingChallenges.filter((c) => c.id !== id);
@@ -1325,14 +1360,10 @@ function profilePage(tab: ProfileTab = 'ach', group: AchTab = 'all') {
          <button class="pf-name" data-act="rename">${esc(save.name || 'Explorador')} <span aria-label="Mudar nome">✎</span></button>
          <p>Nível ${x.lv} · ${x.rest}/${x.need} XP</p>
          <div class="bar"><i style="width:${(x.rest / x.need) * 100}%"></i></div>
+         ${onlineEnabled() ? '<button class="btn stone small pf-friends" data-act="friends">👥 Amigos</button>' : ''}
        </div>
      </section>
-     <div class="pf-stats">
-       <div><b>${total}</b><small>estrelas</small></div>
-       <div><b>${save.stats.caves}</b><small>cavernas</small></div>
-       <div><b>${save.stats.gems}</b><small>diamantes achados</small></div>
-       <div><b>${save.dailyWins}</b><small>puzzles do dia</small></div>
-     </div>
+     ${statsGrid({ ...myStats(), stars: total })}
      <div class="seg sticky" role="tablist">
        <button class="${tab === 'ach' ? 'on' : ''}" data-act="ptab" data-t="ach">Conquistas${pending ? ` <span class="badge-dot inline">${pending}</span>` : ''}</button>
        <button class="${tab === 'relics' ? 'on' : ''}" data-act="ptab" data-t="relics">Relíquias</button>
@@ -1344,6 +1375,7 @@ function profilePage(tab: ProfileTab = 'ach', group: AchTab = 'all') {
       ptab: (b) => profilePage(b.dataset.t as ProfileTab),
       'ach-group': (b) => profilePage('ach', b.dataset.g as AchTab),
       rename: () => renameModal(),
+      friends: () => friendsPage(() => profilePage()),
       claim: (b) => {
         const a = ACHIEVEMENTS.find((q) => q.id === b.dataset.id)!;
         const from = centerOf(b);
@@ -1463,7 +1495,7 @@ export async function checkInbox() {
 }
 
 const fmtClock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms / 1000) % 60)).padStart(2, '0')}`;
-const faceOf = (skin: string) => minerPreview(skinById(skin).id, 'basic', 72, 'face');
+const faceOf = (skin: string, pick = 'basic') => minerPreview(skinById(skin).id, pickById(pick).id, 72, 'face');
 
 /** Texto pronto para mandar no WhatsApp. */
 function inviteText(code: string) {
@@ -1513,6 +1545,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
      </div>`,
     {
       btab: (b) => boardPage(b.dataset.t as 'all' | 'friends'),
+      friend: (b) => friendProfilePage(b.dataset.id!, () => boardPage('friends')),
       play: () => dailyPage(),
       copy: () => {
         const code = myProfile()?.friend_code;
@@ -1589,7 +1622,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
                 .map((f) => {
                   const t = f.today;
                   const res = t ? (t.won ? `<span class="score"><b>${t.gestures}</b><small>${fmtClock(t.time_ms)}</small></span>` : '<span class="score lost">✖</span>') : '';
-                  return `<li><img src="${faceOf(f.skin)}" alt=""><span class="who"><b>${esc(f.name)}</b><small>${t ? (t.won ? 'Venceu hoje' : 'Não conseguiu hoje') : 'Ainda não jogou hoje'}</small></span>${res}
+                  return `<li><button class="who-btn" data-act="friend" data-id="${f.id}" aria-label="Perfil de ${esc(f.name)}"><img src="${faceOf(f.skin, f.profile.pick)}" alt=""></button><span class="who"><b>${esc(f.name)}</b><small>${t ? (t.won ? 'Venceu hoje' : 'Não conseguiu hoje') : 'Ainda não jogou hoje'}</small></span>${res}
                     <button class="btn ${f.challenged ? 'stone' : 'gold'} small" data-act="dare" data-id="${f.id}" data-name="${esc(f.name)}" ${f.challenged ? 'disabled' : ''}>${f.challenged ? 'Desafiado ✔' : '⚔️ Desafiar'}</button></li>`;
                 })
                 .join('')}</ol>`
@@ -1602,6 +1635,155 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
 // =====================================================================
 // Ajustes
 // =====================================================================
+
+// ---------- Amigos e perfil público ----------
+
+type Stats = { level?: number; diamonds?: number; stars?: number; infinite_best?: number; daily_wins?: number; weekly_wins?: number };
+const num = (n: number | undefined) => (n === undefined || n === null ? '–' : n.toLocaleString('pt-BR'));
+
+/** Os 6 números do perfil (o seu e o dos amigos usam o mesmo quadro). */
+function statsGrid(p: Stats) {
+  return `<div class="pf-stats six">
+    <div class="hl"><b>${p.infinite_best ? `${num(p.infinite_best)}` : '–'}</b><small>recorde no Infinito (caverna)</small></div>
+    <div><b>${num(p.level)}</b><small>nível</small></div>
+    <div><b>${num(p.diamonds)}</b><small>💎 diamantes</small></div>
+    <div><b>${num(p.stars)}</b><small>⭐ estrelas nas fases</small></div>
+    <div><b>${num(p.daily_wins)}</b><small>puzzles do dia resolvidos</small></div>
+    <div><b>${num(p.weekly_wins)}</b><small>desafios da semana concluídos</small></div>
+  </div>`;
+}
+
+/** Faixa de amigos na tela inicial: rostos e quem tem o maior recorde. */
+async function fillFriendsStrip(root: HTMLElement) {
+  const line = root.querySelector<HTMLElement>('[data-friends-line]');
+  const faces = root.querySelector<HTMLElement>('[data-faces]');
+  if (!line || !faces) return;
+  const list = await friends(dayKey());
+  if (!line.isConnected || !list) return;
+  if (!list.length) {
+    line.textContent = 'Adicione amigos e compare recordes';
+    return;
+  }
+  const top = [...list].sort((a, b) => (b.profile.infinite_best ?? 0) - (a.profile.infinite_best ?? 0))[0];
+  faces.innerHTML = list
+    .slice(0, 3)
+    .map((f) => `<img src="${faceOf(f.skin, f.profile.pick)}" alt="">`)
+    .join('');
+  const best = top.profile.infinite_best ?? 0;
+  line.textContent = `${list.length} amigo${list.length > 1 ? 's' : ''}${best ? ` · Melhor no Infinito: ${top.name} (${best})` : ''}`;
+}
+
+/** Lista de amigos com ranking do Infinito, seu código e adicionar amigo. */
+export function friendsPage(back: () => void = () => home()) {
+  const el = page(
+    { tab: 'profile', key: 'friends', back, title: 'Amigos', sub: 'Ranking do Modo Infinito. Toque num amigo para ver o perfil.' },
+    `<div class="mx-col"><div data-friends><p class="muted center">Carregando…</p></div></div>`,
+    {
+      friend: (b) => {
+        if (b.dataset.me) return profilePage();
+        friendProfilePage(b.dataset.id!, () => friendsPage(back));
+      },
+      copy: () => {
+        const code = myProfile()?.friend_code;
+        if (code) void navigator.clipboard?.writeText(code).then(() => toast('Código copiado!'), () => toast(`Seu código: ${code}`));
+      },
+      invite: () => {
+        const code = myProfile()?.friend_code;
+        if (code) void shareText(inviteText(code));
+      },
+      add: async (b) => {
+        const input = el.querySelector<HTMLInputElement>('#friend-code');
+        const code = input?.value.trim().toUpperCase() ?? '';
+        if (code.length !== 6) return toast('O código tem 6 letras e números.');
+        b.setAttribute('disabled', '');
+        const res = await addFriend(code);
+        if (res.error) {
+          b.removeAttribute('disabled');
+          haptic('error');
+          return toast(res.error);
+        }
+        sfx('key');
+        toast(`${res.name} agora é seu amigo!`);
+        friendsPage(back);
+      },
+    },
+  );
+  const box = el.querySelector<HTMLElement>('[data-friends]')!;
+  if (!onlineEnabled()) {
+    box.innerHTML = offlineNote();
+    return;
+  }
+  void pushStats(true);
+  void Promise.all([ensureProfile(), friends(dayKey())]).then(([me, list]) => {
+    if (!box.isConnected) return;
+    if (!me || !list) return void (box.innerHTML = offlineNote());
+    const mine: PublicProfile = { id: me.id, name: me.name, friend_code: me.friend_code, ...myStats() };
+    const all = [{ p: mine, me: true }, ...list.map((f) => ({ p: f.profile, me: false }))].sort(
+      (a, b) => (b.p.infinite_best ?? 0) - (a.p.infinite_best ?? 0) || (b.p.level ?? 0) - (a.p.level ?? 0),
+    );
+    box.innerHTML = `
+      <section class="slab code-card">
+        <div><small>Seu código de amigo</small><b class="code">${me.friend_code}</b></div>
+        <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="invite">Convidar</button></div>
+      </section>
+      <div class="add-friend"><input class="name-input" id="friend-code" maxlength="6" placeholder="Código do amigo" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><button class="btn green" data-act="add">Adicionar</button></div>
+      ${
+        list.length
+          ? `<ol class="board friends rank">${all
+              .map(
+                ({ p, me: isMe }, i) => `<li class="${isMe ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}">
+                  <button class="row-btn" data-act="friend" data-id="${p.id}" ${isMe ? 'data-me="1"' : ''}>
+                    <span class="pos">${i + 1}</span><img src="${faceOf(p.skin, p.pick)}" alt="">
+                    <span class="who"><b>${esc(p.name)}${isMe ? ' (você)' : ''}</b><small>${p.level ? `Nível ${p.level}` : 'Nível –'} · ⭐ ${num(p.stars)}</small></span>
+                    <span class="score"><b>${p.infinite_best ?? 0}</b><small>caverna</small></span>
+                  </button>
+                </li>`,
+              )
+              .join('')}</ol>`
+          : '<section class="slab center"><p class="muted" style="margin:0">Você ainda não tem amigos aqui. Mande seu código pelo WhatsApp ou adicione o código de um amigo.</p></section>'
+      }`;
+  });
+}
+
+/** Perfil de um amigo: personagem com a roupa e picareta dele e os números. */
+export function friendProfilePage(id: string, back: () => void) {
+  const el = page(
+    { tab: 'profile', key: `friend-${id}`, back, cls: 'pf' },
+    `<div data-fp><p class="muted center" style="margin-top:40px">Carregando…</p></div>`,
+    {},
+  );
+  const box = el.querySelector<HTMLElement>('[data-fp]')!;
+  void publicProfile(id).then((p) => {
+    if (!box.isConnected) return;
+    if (!p) return void (box.innerHTML = `<div class="mx-col">${offlineNote()}</div>`);
+    const skin = skinById(p.skin);
+    const pick = pickById(p.pick ?? 'basic');
+    const old = p.level === undefined || p.level === null;
+    const mineBest = save.infiniteBest;
+    const theirs = p.infinite_best ?? 0;
+    const vs =
+      theirs > mineBest
+        ? `Faltam <b>${theirs - mineBest + 1}</b> caverna${theirs - mineBest + 1 > 1 ? 's' : ''} no seu recorde para você passar ${esc(p.name)} no Infinito.`
+        : theirs < mineBest
+          ? `Você está <b>${mineBest - theirs}</b> caverna${mineBest - theirs > 1 ? 's' : ''} à frente de ${esc(p.name)} no Infinito.`
+          : `Vocês estão empatados no Infinito.`;
+    box.innerHTML = `
+      <section class="pf-hero">
+        <canvas data-puppet data-size="132" data-frame="-2,-2,68" data-skin="${skin.id}" data-pick="${pick.id}"></canvas>
+        <div class="pf-id">
+          <h2 class="pf-name">${esc(p.name)}</h2>
+          <p>${old ? 'Nível –' : `Nível ${p.level}`}</p>
+          <small class="muted">${esc(skin.name)} · ${esc(pick.name)}</small>
+        </div>
+      </section>
+      ${statsGrid(p)}
+      <div class="mx-col">
+        ${old ? '<section class="slab center"><p class="muted small" style="margin:0">Os números deste amigo aparecem quando ele abrir o jogo atualizado.</p></section>' : `<section class="slab vs-card"><p>${vs}</p></section>`}
+      </div>`;
+    const [puppet] = puppets(box);
+    box.querySelector('.pf-hero canvas')?.addEventListener('click', () => puppet?.cheer());
+  });
+}
 
 export function settings(back: () => void, inGame = false) {
   const st = save.settings;

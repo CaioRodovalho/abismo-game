@@ -16,6 +16,13 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.3
+
+- **Tela inicial com duas portas**: Fases e Infinito logo abaixo do logo. A tela abre no topo; voltando de uma fase, abre na trilha.
+- **Infinito misturado**: cada caverna cai numa camada diferente (todas, liberadas ou não). Recorde único.
+- **Painel de profundidade no Infinito**: caverna, metros, camada atual e quanto falta para o recorde. O aviso "tempo correndo" saiu da tela.
+- **Amigos e perfil público**: ranking do Infinito entre amigos e perfil de cada um (roupa, picareta, nível, diamantes, recorde, puzzles do dia e desafios da semana). **Requer rodar o `supabase/schema.sql` de novo** (ele só adiciona colunas, não apaga nada).
+
 ## Novidades da v7.2
 
 - **Economia rebalanceada**: diamantes ficaram mais raros e as coisas, mais caras (detalhes em "Economia" abaixo).

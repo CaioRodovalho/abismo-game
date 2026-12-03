@@ -31,7 +31,7 @@ import { Session } from '../game/session.ts';
 import { animateRewards, costPop, gemBurst } from './fx.ts';
 import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
-import { submitDaily } from '../online/online.ts';
+import { pushStats, submitDaily } from '../online/online.ts';
 
 const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
 const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
@@ -65,6 +65,8 @@ let scene: BoardScene;
 let session: Session | null = null;
 let mode: Mode = 'campaign';
 let region: RegionId = 'forest';
+/** Recorde do Infinito quando a descida começou (para mostrar o quanto falta). */
+let runStartBest = 0;
 let levelIndex = 0;
 let run: RunState | null = null;
 let revives = 0;
@@ -115,11 +117,13 @@ export function boardRect() {
   const top = hud.hidden ? 0 : $('.hud-top', hud).getBoundingClientRect().bottom;
   const chips = $('#hud-chips');
   const chipsBottom = chips.childElementCount ? chips.getBoundingClientRect().bottom : top;
+  const depth = $('#hud-depth');
+  const depthBottom = depth.hidden ? top : depth.getBoundingClientRect().bottom;
   const tip = $('#tip-banner');
   const tipBottom = tip.hidden ? top : tip.getBoundingClientRect().bottom;
   const bottom = hud.hidden ? window.innerHeight : $('.hud-bottom', hud).getBoundingClientRect().top;
   const pad = 12;
-  const a = BoardScene.cssToCanvas(pad, Math.max(top, tipBottom, chipsBottom) + pad);
+  const a = BoardScene.cssToCanvas(pad, Math.max(top, depthBottom, tipBottom, chipsBottom) + pad);
   const b = BoardScene.cssToCanvas(window.innerWidth - pad, bottom - pad);
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
 }
@@ -151,6 +155,7 @@ export function playExpedition() {
   if (!spendEnergy()) return leave(() => nav.energy(() => playExpedition()));
   mode = 'expedition';
   revives = 0;
+  runStartBest = save.infiniteBest;
   const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
   region = roomRegion(seed, 1);
   run = newRun('mix', seed);
@@ -338,8 +343,7 @@ function hud() {
   $('#hud-moves').classList.toggle('over', daily ? gestureLimit - gestures <= 3 : sp && moveLimit ? moveLimit - session.moves <= 3 : !!lvl.par && session.moves > lvl.par);
   const chips: string[] = [];
   if (mode === 'campaign' || mode === 'expedition') chips.push(`<span class="chip energy ${save.energy <= 1 ? 'warn' : ''}"><img src="assets/ui/ico-bolt.png" alt="">${save.energy}/${MAX_ENERGY}</span>`);
-  if (tickInterval()) chips.push('<span class="chip time" title="O tempo corre sozinho nesta caverna"><i></i>Tempo correndo</span>');
-  else if (session.timed && run?.freeze) chips.push('<span class="chip">👁 Tempo congelado</span>');
+  if (session.timed && run?.freeze) chips.push('<span class="chip">👁 Tempo congelado</span>');
   if (s.keys > 0) chips.push(`<span class="chip">🔑 ${s.keys}</span>`);
   if (run) {
     chips.unshift(`<span class="chip lives">${'❤'.repeat(Math.max(0, run.lives))}<i>${'❤'.repeat(Math.max(0, run.maxLives - run.lives))}</i></span>`);
@@ -347,6 +351,7 @@ function hud() {
     if (s.helmet > 0) chips.push(`<span class="chip">⛑ ${s.helmet}</span>`);
     if (run.cards.length) chips.push(`<button class="chip" data-act-cards>🂠 ${run.cards.length} cartas</button>`);
   }
+  depthHud();
   const bar = $('#hud-chips');
   bar.innerHTML = chips.join('');
   bar.querySelector('[data-act-cards]')?.addEventListener('click', showRunCards);
@@ -360,6 +365,38 @@ function hud() {
   const dyn = $('[data-act=dynamite]');
   dyn.hidden = !run || run.dynamite <= 0;
   $('em', dyn).textContent = run ? String(run.dynamite) : '';
+}
+
+/** Metros por caverna no Infinito (o mesmo passo da trilha das fases). */
+const INF_METERS = 12;
+
+/**
+ * Painel do Infinito: em que caverna e profundidade você está, em que camada,
+ * e quanto falta para o seu recorde (o do começo da descida).
+ */
+function depthHud() {
+  const box = $('#hud-depth');
+  box.hidden = !run;
+  if (!run) return;
+  const room = run.room;
+  const best = runStartBest;
+  // Recorde = maior caverna concluída. Bater = concluir a caverna best + 1.
+  const left = best + 2 - room;
+  const pct = best ? Math.min(100, ((room - 1) / (best + 1)) * 100) : 100;
+  const state = !best ? 'first' : left <= 0 ? 'beaten' : left === 1 ? 'close' : 'chase';
+  const line =
+    state === 'first'
+      ? 'Primeira descida: cada caverna é recorde'
+      : state === 'beaten'
+        ? `🏆 Novo recorde! ${room - 1 - best} além do anterior (${best})`
+        : state === 'close'
+          ? `🔥 Conclua esta caverna e bata seu recorde (${best})`
+          : `Recorde: caverna ${best} · faltam ${left} caverna${left > 1 ? 's' : ''}`;
+  box.dataset.state = state;
+  box.innerHTML = `<div class="hd-row"><span class="hd-room"><small>Caverna</small><b>${room}</b></span>
+      <span class="hd-meta"><b>${room * INF_METERS} m</b><small>${esc(REGIONS[region].name)}</small></span></div>
+    <div class="hd-bar"><i style="width:${pct}%"></i>${best ? '<em aria-hidden="true"></em>' : ''}</div>
+    <p class="hd-line">${line}</p>`;
 }
 
 /** Cargas de desfazer disponíveis agora (Infinity = sem limite). */
@@ -686,6 +723,7 @@ function specialWin() {
     return;
   }
   setSpecialStatus(sp.id, 'won');
+  save.specialWins++;
   save.diamonds += sp.reward;
   const up = addXp(120);
   persist();
@@ -750,6 +788,7 @@ function expeditionWin() {
   r.diamonds += gain;
   save.diamonds += gain;
   if (r.room > save.infiniteBest) save.infiniteBest = r.room;
+  const brokeRecord = runStartBest > 0 && r.room === runStartBest + 1;
   const up = addXp(10 + r.room);
   const relic = rollRelic(region, new Rng(hashSeed(r.seed, 'relic', r.room)));
   persist();
@@ -760,7 +799,8 @@ function expeditionWin() {
     else void descend();
   };
   setTimeout(() => {
-    if (up) toast(`⬆ Subiu de nível! +${up * 10} 💎`);
+    if (brokeRecord) toast(`🏆 Novo recorde no Infinito: caverna ${r.room}!`, 2600);
+    if (up) setTimeout(() => toast(`⬆ Subiu de nível! +${up * 10} 💎`), brokeRecord ? 2700 : 0);
     void gemBurst(gain, { x: innerWidth / 2, y: innerHeight * 0.4 });
     if (relic) {
       const res = addRelic(relic);
@@ -915,10 +955,10 @@ function offerRevive() {
 function gameOver() {
   if (!run) return;
   const r = run;
-  const best = save.infiniteBest;
+  const best = runStartBest;
   openModal(
     `<small class="eyebrow">Fim da descida</small><h2>Caverna ${r.room}</h2>
-     <p>Você chegou à caverna <b>${r.room}</b> do Abismo.${r.room - 1 >= best && r.room > 1 ? ' <b style="color:#ffd56a">Novo recorde!</b>' : ''}</p>
+     <p>Você chegou à caverna <b>${r.room}</b> do Abismo.${r.room - 1 > best ? ' <b style="color:#ffd56a">Novo recorde!</b>' : best ? ` Seu recorde: caverna ${best}.` : ''}</p>
      <span class="reward">${GEM} +${r.diamonds} coletados</span>
      <div class="row"><button class="btn stone" data-act="home">Início</button><button class="btn gold" data-act="again">Jogar de novo</button></div>`,
     {
@@ -1044,6 +1084,8 @@ function leave(then: () => void) {
   $('#hud').hidden = true;
   scene.setRendering(false);
   setMusicScene('menu');
+  // Ao sair da partida, atualiza o perfil público (nível, recorde, diamantes...).
+  void pushStats();
   then();
 }
 

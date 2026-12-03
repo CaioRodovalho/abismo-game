@@ -25,6 +25,8 @@ export interface SaveData {
   expeditionBest: Partial<Record<RegionId, number>>;
   /** Recorde do Modo Infinito (camadas misturadas). */
   infiniteBest: number;
+  /** Desafios da semana concluídos (contagem começa na v7.3). */
+  specialWins: number;
   seenMechanics: string[];
   cardsFound: CardId[];
   freeHints: number;
@@ -67,6 +69,7 @@ export const fresh = (): SaveData => ({
   unlocked: ['forest'],
   expeditionBest: {},
   infiniteBest: 0,
+  specialWins: 0,
   seenMechanics: [],
   cardsFound: [],
   freeHints: 3,

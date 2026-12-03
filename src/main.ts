@@ -10,6 +10,7 @@ import { initPlatform, setHaptics } from './game/platform.ts';
 import { loadSave, save } from './game/save.ts';
 import { $, closeModal, modalOpen } from './ui/dom.ts';
 import { initInstall, maybeOfferInstall } from './ui/install.ts';
+import { pushStats } from './online/online.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
 import { backFromMenus, boardPage, checkInbox, codex, energyPage, home, levels, mapPage, quitPrompt, refreshTop, revealRegion, settings, shopPage } from './ui/screens.ts';
@@ -85,6 +86,8 @@ async function boot() {
     suspendAudio(document.hidden);
     // Ao voltar para o jogo, procura desafios novos de amigos.
     if (!document.hidden) void checkInbox();
+    // Ao sair do app, publica os números para os amigos.
+    else void pushStats(true);
   });
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
   document.addEventListener('keydown', unlockAudio);

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { levelInfo } from '../game/meta.ts';
 import { save } from '../game/save.ts';
 
 /**
@@ -23,6 +24,22 @@ export interface Profile {
   skin: string;
 }
 
+/** O que os amigos veem de um jogador. Campos de números podem faltar se o banco ainda não foi atualizado. */
+export interface PublicProfile {
+  id: string;
+  name: string;
+  friend_code: string;
+  skin: string;
+  pick?: string;
+  level?: number;
+  diamonds?: number;
+  stars?: number;
+  infinite_best?: number;
+  daily_wins?: number;
+  weekly_wins?: number;
+  updated_at?: string;
+}
+
 export interface BoardRow {
   user_id: string;
   name: string;
@@ -42,6 +59,8 @@ export interface Friend {
   today: { won: boolean; gestures: number; time_ms: number } | null;
   /** Você já desafiou este amigo hoje. */
   challenged: boolean;
+  /** Perfil público (nível, recorde etc.). */
+  profile: PublicProfile;
 }
 
 export interface Challenge {
@@ -81,13 +100,18 @@ export function ensureProfile(): Promise<Profile | null> {
           await c.from('profiles').update({ name, skin: save.skin }).eq('id', uid);
           me = { ...me, name, skin: save.skin };
         }
+        void pushStats(true);
         return me;
       }
       // Código de amigo único: tenta de novo se colidir.
       for (let k = 0; k < 5; k++) {
         const row = { id: uid, name, friend_code: newCode(), skin: save.skin };
         const { error } = await c.from('profiles').insert(row);
-        if (!error) return (me = row);
+        if (!error) {
+          me = row;
+          void pushStats(true);
+          return me;
+        }
         if (!String(error.message).includes('friend_code')) throw error;
       }
       return null;
@@ -102,6 +126,60 @@ export function ensureProfile(): Promise<Profile | null> {
 }
 
 export const myProfile = () => me;
+
+/** Números do próprio jogador, no formato do perfil público. */
+export function myStats() {
+  return {
+    skin: save.skin,
+    pick: save.pick,
+    level: levelInfo().lv,
+    diamonds: Math.max(0, Math.floor(save.diamonds)),
+    stars: Object.values(save.stars).reduce((a, n) => a + (n || 0), 0),
+    infinite_best: save.infiniteBest,
+    daily_wins: save.dailyWins,
+    weekly_wins: save.specialWins,
+  };
+}
+
+let lastPushed = '';
+let statsMissing = false;
+let pushTimer = 0;
+/**
+ * Publica nível, diamantes, recordes etc. no perfil, para os amigos verem.
+ * Só envia se algo mudou. Se o banco ainda não tem as colunas novas (schema.sql
+ * não foi rodado de novo), desiste em silêncio e o resto do online continua funcionando.
+ */
+export function pushStats(now = false): Promise<void> {
+  if (!onlineEnabled() || statsMissing) return Promise.resolve();
+  clearTimeout(pushTimer);
+  const run = async () => {
+    const c = client();
+    if (!c || !me) return;
+    const stats = myStats();
+    const key = JSON.stringify(stats);
+    if (key === lastPushed) return;
+    const { error } = await c.from('profiles').update({ ...stats, updated_at: new Date().toISOString() }).eq('id', me.id);
+    if (error) {
+      if (/column|schema cache/i.test(error.message)) statsMissing = true;
+      return;
+    }
+    lastPushed = key;
+  };
+  if (now) return run();
+  return new Promise((done) => {
+    pushTimer = window.setTimeout(() => void run().then(done), 1500);
+  });
+}
+
+/** Perfil público de um jogador (amigo). */
+export async function publicProfile(id: string): Promise<PublicProfile | null> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return null;
+  const { data, error } = await c.from('profiles').select('*').eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  return data as PublicProfile;
+}
 
 /** Envia o resultado do Puzzle do dia (uma vez por dia). */
 export async function submitDaily(day: string, won: boolean, gestures: number, timeMs: number): Promise<boolean> {
@@ -150,9 +228,9 @@ export async function friends(day: string): Promise<Friend[] | null> {
   const p = await ensureProfile();
   const c = client();
   if (!p || !c) return null;
-  const { data: links, error } = await c.from('friends').select('friend_id, profiles!friends_friend_id_fkey(id,name,friend_code,skin)').eq('user_id', p.id);
+  const { data: links, error } = await c.from('friends').select('friend_id, profiles!friends_friend_id_fkey(*)').eq('user_id', p.id);
   if (error) return null;
-  const list = (links as unknown as { friend_id: string; profiles: { id: string; name: string; friend_code: string; skin: string } }[]).map((l) => l.profiles).filter(Boolean);
+  const list = (links as unknown as { friend_id: string; profiles: PublicProfile }[]).map((l) => l.profiles).filter(Boolean);
   if (!list.length) return [];
   const ids = list.map((f) => f.id);
   const [{ data: res }, { data: sent }] = await Promise.all([
@@ -161,7 +239,7 @@ export async function friends(day: string): Promise<Friend[] | null> {
   ]);
   const results = new Map((res ?? []).map((r) => [r.user_id as string, r as Friend['today']]));
   const challenged = new Set((sent ?? []).map((s) => s.to_id as string));
-  return list.map((f) => ({ id: f.id, name: f.name, code: f.friend_code, skin: f.skin, today: results.get(f.id) ?? null, challenged: challenged.has(f.id) }));
+  return list.map((f) => ({ id: f.id, name: f.name, code: f.friend_code, skin: f.skin, today: results.get(f.id) ?? null, challenged: challenged.has(f.id), profile: f }));
 }
 
 /** Adiciona amigo pelo código. Devolve o nome ou a mensagem de erro. */

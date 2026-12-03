@@ -15,6 +15,17 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- Perfil público (o que os amigos veem): picareta, nível e números do jogador.
+-- O próprio jogo atualiza estes campos; rodar de novo não apaga nada.
+alter table public.profiles add column if not exists pick text not null default 'basic';
+alter table public.profiles add column if not exists level int not null default 1 check (level between 1 and 9999);
+alter table public.profiles add column if not exists diamonds int not null default 0 check (diamonds between 0 and 99999999);
+alter table public.profiles add column if not exists stars int not null default 0 check (stars between 0 and 9999);
+alter table public.profiles add column if not exists infinite_best int not null default 0 check (infinite_best between 0 and 99999);
+alter table public.profiles add column if not exists daily_wins int not null default 0 check (daily_wins between 0 and 99999);
+alter table public.profiles add column if not exists weekly_wins int not null default 0 check (weekly_wins between 0 and 99999);
+alter table public.profiles add column if not exists updated_at timestamptz not null default now();
+
 -- ---------- Resultado de cada jogador no Puzzle do dia ----------
 create table if not exists public.daily_results (
   day date not null,
