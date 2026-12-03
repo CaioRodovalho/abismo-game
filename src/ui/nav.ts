@@ -14,7 +14,7 @@ export const nav = {
   energy: (_next?: () => void) => {},
   shop: () => {},
   playCampaign: (_region: RegionId, _index: number) => {},
-  playExpedition: (_region: RegionId) => {},
+  playExpedition: () => {},
   playDaily: () => {},
   playSpecial: (_id: string) => {},
   /** Atualiza números da barra superior (diamantes, energia, XP). */

@@ -133,7 +133,7 @@ function frameHtml() {
       <button data-act="tab" data-tab="shop"><img src="${UI('nav-shop.png')}" alt=""><span>Loja</span></button>
       <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Oficina</span></button>
       <button class="mx-dive" data-act="tab" data-tab="home"><span class="mx-dive-disc"><img src="${UI('nav-home.png')}" alt=""></span><span>Descer</span></button>
-      <button data-act="tab" data-tab="modes"><img src="${UI('nav-trophy.png')}" alt=""><span>Modos</span></button>
+      <button data-act="tab" data-tab="modes"><img src="${UI('nav-trophy.png')}" alt=""><span>Desafios</span></button>
       <button data-act="tab" data-tab="profile"><img class="face" data-face alt=""><span>Perfil</span></button>
     </nav>
   </div>`;
@@ -502,6 +502,20 @@ export function home(focus?: RegionId) {
     `<section class="dz-surface">
        <div class="dz-sky"><i></i><i></i><i></i><i></i><i></i><i></i></div>
        <h1 class="dz-logo">Abismo<small>Guardiões das Profundezas</small></h1>
+       <div class="dz-doors">
+         <button class="dz-door d-camp" data-act="fases">
+           <img src="${UI(`medal-${here.region}.webp`)}" alt="">
+           <b>Fases</b><small>Uma mecânica nova por vez</small>
+           <span class="dz-door-stat">★ ${totalStars()}/${totalLevels * 3}</span>
+           <span class="dz-door-stat">${REGIONS[here.region].name} · fase ${here.index + 1}</span>
+         </button>
+         <button class="dz-door d-inf" data-act="infinito">
+           <img src="${UI('exp-ruins.webp')}" alt="">
+           <b>Infinito</b><small>Tudo misturado, sem fim</small>
+           <span class="dz-door-stat">${save.infiniteBest ? `Recorde: caverna ${save.infiniteBest}` : 'Sem recorde ainda'}</span>
+           <span class="dz-door-stat">${BOLT}1 por descida</span>
+         </button>
+       </div>
        <div class="dz-today">
          <button class="dz-pill ${ready ? 'ready' : ''}" data-act="checkin">
            <img src="${UI('chest.png')}" alt="">
@@ -519,6 +533,8 @@ export function home(focus?: RegionId) {
      <footer class="dz-floor"><p>O fundo do Abismo guarda mais segredos. Novas camadas chegam em breve.</p></footer>`,
     {
       lv: (b) => levelSheet(b.dataset.r as RegionId, Number(b.dataset.i)),
+      fases: () => scrollToCurrent(true),
+      infinito: () => infinitePage(),
       unlock: (b) => unlockModal(b.dataset.r as RegionId),
       checkin: () => dailyRewardsPage(),
       missions: () => modesPage(),
@@ -694,7 +710,8 @@ function unlockModal(r: RegionId) {
 // Modos: recompensa diária, missões e desafios
 // =====================================================================
 
-const bestInfinite = () => Math.max(0, ...REGION_ORDER.map((r) => save.expeditionBest[r] ?? 0));
+const totalLevels = REGION_ORDER.reduce((a, r) => a + CAMPAIGN[r].length, 0);
+const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
 
 function modesPage() {
   const ready = checkinReady();
@@ -714,7 +731,7 @@ function modesPage() {
   }).join('');
   const pips = CHECKIN.map((_, i) => `<i class="${i < done ? 'got' : i === idx && ready ? 'now' : ''} ${i === 6 ? 'big' : ''}"></i>`).join('');
   page(
-    { tab: 'modes', key: 'modes', title: 'Modos', sub: 'Prêmios de todo dia e desafios fora da campanha.' },
+    { tab: 'modes', key: 'modes', title: 'Desafios', sub: 'Prêmios de todo dia, puzzles e placar.' },
     `<div class="mx-col">
        ${pendingChallenges
          .map(
@@ -734,11 +751,7 @@ function modesPage() {
          <ul class="ms-list">${missions}</ul>
        </section>
 
-       <h2 class="mx-sec">Desafios</h2>
-       <button class="slab mode-card m-inf" data-act="infinite">
-         <img src="${UI('exp-ruins.webp')}" alt="">
-         <span><b>Modo Infinito</b><small>${bestInfinite() ? `Seu recorde: caverna ${bestInfinite()}` : 'Cavernas sem fim, com vidas e cartas de poder.'}</small></span>
-       </button>
+       <h2 class="mx-sec">Puzzles</h2>
        <div class="mode-pair">
          <button class="slab mode-card tall m-daily" data-act="daily">
            <img src="${UI('mode-puzzle.png')}" alt="">
@@ -766,7 +779,6 @@ function modesPage() {
         if (dailyStatus() === 'none') dailyPage();
         else boardPage('friends');
       },
-      infinite: () => infinitePage(),
       daily: () => dailyPage(),
       specials: () => specialsPage(),
       claim: (el) => {
@@ -878,39 +890,24 @@ function dailyRewardsPage() {
 
 // ---------- Modo Infinito ----------
 
-const EXP_ART: Record<RegionId, string> = {
-  forest: 'exp-ruins.webp',
-  ice: 'exp-ice.webp',
-  fire: 'region-fire.webp',
-  crystal: 'exp-crystal.webp',
-};
-
 function infinitePage() {
   page(
-    { tab: 'modes', key: 'infinite', back: modesPage, title: 'Modo Infinito', sub: 'Cavernas geradas sem fim. Até onde você consegue descer?' },
+    { tab: 'home', key: 'infinite', back: () => home(), title: 'Modo Infinito', sub: 'Todas as camadas e mecânicas misturadas. Até onde você consegue descer?' },
     `<div class="mx-col">
+       <div class="slab inf-best">
+         <img src="${UI('exp-ruins.webp')}" alt="">
+         <span><small>Seu recorde</small><b>${save.infiniteBest ? `Caverna ${save.infiniteBest}` : 'Nenhum ainda'}</b></span>
+       </div>
        <ul class="facts">
+         <li><span>🌀</span><p>Cada caverna cai numa <b>camada diferente</b>: Bosque, Picos, Forja ou Cristal.</p></li>
          <li><span>⚡</span><p>Cada descida gasta <b>1 de energia</b> ao começar.</p></li>
          <li><span>❤</span><p><b>3 vidas</b> por descida. Recomeçar uma caverna custa 1 vida.</p></li>
          <li><span>🃏</span><p>Escolha uma <b>carta de poder</b> a cada 3 cavernas.</p></li>
          <li><span>💎</span><p>Diamantes e <b>relíquias</b> em toda caverna.</p></li>
        </ul>
-       ${REGION_ORDER.map((r) => {
-         const ok = save.unlocked.includes(r);
-         return `<button class="slab exp ${ok ? '' : 'sealed'}" data-act="go" data-r="${r}" style="--ac:${REGIONS[r].accent}">
-           <img src="${UI(EXP_ART[r])}" alt="">
-           <span><b>${REGIONS[r].name}</b><small>${ok ? `Recorde: caverna ${save.expeditionBest[r] ?? 0}` : 'Libere esta camada na Descida'}</small></span>
-           ${ok ? '<i class="go">▶</i>' : '<i class="lock"></i>'}
-         </button>`;
-       }).join('')}
+       <button class="btn gold big inf-go" data-act="go">⛏ Descer · ${BOLT}1</button>
      </div>`,
-    {
-      go: (el) => {
-        const r = el.dataset.r as RegionId;
-        if (!save.unlocked.includes(r)) return unlockModal(r);
-        withEnergy(() => nav.playExpedition(r));
-      },
-    },
+    { go: () => withEnergy(() => nav.playExpedition()) },
   );
 }
 

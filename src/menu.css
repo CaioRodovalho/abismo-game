@@ -529,6 +529,98 @@ i.lock::before {
   margin-top: 18px;
   padding: 0 12px;
 }
+/* Duas portas: Fases e Infinito */
+.dz-surface {
+  height: calc(520px + var(--sat));
+}
+img.bolt {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  object-fit: contain;
+}
+.dz-doors {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 0 14px;
+}
+.dz-door {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 8px 10px;
+  border-radius: 18px;
+  text-align: center;
+  background: rgba(8, 14, 28, 0.78);
+  box-shadow: inset 0 0 0 1.5px var(--door), 0 0 22px color-mix(in srgb, var(--door) 25%, transparent);
+  backdrop-filter: blur(6px);
+  transition: transform 0.12s;
+}
+.dz-door:active {
+  transform: scale(0.97);
+}
+.dz-door.d-camp {
+  --door: #6fd3a8;
+}
+.dz-door.d-inf {
+  --door: #b394ff;
+}
+.dz-door img:not(.bolt) {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.dz-door b {
+  margin-top: 4px;
+  font: 400 21px/1 var(--display);
+  color: var(--door);
+}
+.dz-door small {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.dz-door-stat {
+  max-width: 100%;
+  overflow: hidden;
+  font: 800 12px/1.35 var(--body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dz-door-stat:first-of-type {
+  margin-top: 6px;
+}
+.inf-best {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.inf-best img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.inf-best span {
+  display: grid;
+}
+.inf-best small {
+  color: var(--muted);
+}
+.inf-best b {
+  font: 400 24px/1.1 var(--display);
+  color: var(--gold);
+}
+.inf-go {
+  width: 100%;
+  margin-top: 4px;
+}
 .dz-pill {
   display: flex;
   align-items: center;

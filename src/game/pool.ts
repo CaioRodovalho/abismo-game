@@ -6,6 +6,7 @@ import forest from '../levels/baked/pool-forest.json';
 import ice from '../levels/baked/pool-ice.json';
 import { mirrorLevel } from '../levels/mirror.ts';
 import { caveName } from '../levels/progression.ts';
+import { REGION_ORDER } from './regions.ts';
 
 /**
  * Banco de cavernas pré-geradas da Expedição (6 faixas de dificuldade).
@@ -21,6 +22,21 @@ const POOLS: Record<RegionId, PoolEntry[][]> = {
 };
 
 const ROOMS_PER_TIER = 4;
+
+/**
+ * Modo Infinito: cada caverna sorteia uma camada (todas, liberadas ou não).
+ * Determinístico pela semente, e nunca repete a camada da caverna anterior.
+ */
+export function roomRegion(seed: number, room: number): RegionId {
+  let prev: RegionId | null = null;
+  let r: RegionId = REGION_ORDER[0];
+  for (let i = 1; i <= room; i++) {
+    const options = REGION_ORDER.filter((x) => x !== prev);
+    r = new Rng(hashSeed(seed, 'mix', i)).pick(options);
+    prev = r;
+  }
+  return r;
+}
 
 export function poolRoom(region: RegionId, room: number, seed: number): Level | null {
   const tiers = POOLS[region];

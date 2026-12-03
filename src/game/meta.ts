@@ -257,18 +257,16 @@ const DEPTHS: [number, number][] = [
 ];
 
 export const ACHIEVEMENTS: Achievement[] = [
-  ...REGION_ORDER.flatMap((r) =>
-    DEPTHS.map(([depth, reward]) => ({
-      id: `depth-${r}-${depth}`,
-      group: 'expedicao' as const,
-      title: `Infinito ${REGION_NAMES[r]}: caverna ${depth}`,
-      desc: `Alcance a caverna ${depth} no Modo Infinito.`,
-      goal: depth,
-      reward,
-      badge: 'assets/ui/ins-4.png',
-      progress: () => save.expeditionBest[r] ?? 0,
-    })),
-  ),
+  ...DEPTHS.map(([depth, reward]) => ({
+    id: `depth-${depth}`,
+    group: 'expedicao' as const,
+    title: `Infinito: caverna ${depth}`,
+    desc: `Alcance a caverna ${depth} no Modo Infinito.`,
+    goal: depth,
+    reward,
+    badge: 'assets/ui/ins-4.png',
+    progress: () => save.infiniteBest,
+  })),
   ...[
     [15, 5],
     [45, 15],
@@ -352,7 +350,7 @@ const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
 export const COSMETIC_GOALS: Record<string, CosmeticGoal> = {
   'skin:ranger': { text: 'Ganhe 3 estrelas em todas as fases do Bosque Perdido', goal: CAMPAIGN.forest.length * 3, progress: () => starsIn('forest') },
   'skin:frost': { text: 'Conclua todas as fases dos Picos Congelados', goal: CAMPAIGN.ice.length, progress: () => CAMPAIGN.ice.filter((l) => save.stars[l.id]).length },
-  'skin:legend': { text: 'Alcance a caverna 25 no Modo Infinito', goal: 25, progress: () => Math.max(0, ...REGION_ORDER.map((r) => save.expeditionBest[r] ?? 0)) },
+  'skin:legend': { text: 'Alcance a caverna 25 no Modo Infinito', goal: 25, progress: () => save.infiniteBest },
   'pick:master': { text: 'Junte 150 estrelas na campanha', goal: 150, progress: totalStars },
 };
 

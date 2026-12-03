@@ -21,7 +21,10 @@ export interface SaveData {
   stars: Record<string, number>;
   moves: Record<string, number>;
   unlocked: RegionId[];
+  /** Legado (até v7.2): recorde do Infinito por camada. */
   expeditionBest: Partial<Record<RegionId, number>>;
+  /** Recorde do Modo Infinito (camadas misturadas). */
+  infiniteBest: number;
   seenMechanics: string[];
   cardsFound: CardId[];
   freeHints: number;
@@ -63,6 +66,7 @@ export const fresh = (): SaveData => ({
   moves: {},
   unlocked: ['forest'],
   expeditionBest: {},
+  infiniteBest: 0,
   seenMechanics: [],
   cardsFound: [],
   freeHints: 3,
@@ -94,6 +98,7 @@ export async function loadSave() {
     try {
       const data = JSON.parse(raw);
       save = { ...fresh(), ...data, stats: { ...fresh().stats, ...data.stats }, settings: { ...fresh().settings, ...data.settings } };
+      migrateInfinite();
       return;
     } catch {
       /* save corrompido: começa do zero */
@@ -117,6 +122,19 @@ export async function loadSave() {
     }
   }
   persist();
+}
+
+/**
+ * O Infinito era separado por camada; agora é um só.
+ * O recorde vira o maior de todos e as conquistas de profundidade já pegas continuam pegas.
+ */
+function migrateInfinite() {
+  const old = Object.values(save.expeditionBest).filter((n): n is number => Number.isFinite(n));
+  save.infiniteBest = Math.max(save.infiniteBest || 0, 0, ...old);
+  for (const id of save.achievements) {
+    const m = /^depth-[a-z]+-(\d+)$/.exec(id);
+    if (m && !save.achievements.includes(`depth-${m[1]}`)) save.achievements.push(`depth-${m[1]}`);
+  }
 }
 
 let timer = 0;

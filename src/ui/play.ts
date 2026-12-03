@@ -23,7 +23,7 @@ import {
   trackMission,
 } from '../game/meta.ts';
 import { setSpecialStatus, specialById, specialChambers, specialLimit, specialStatus, type SpecialDef } from '../game/events.ts';
-import { dailyLevel, poolRoom } from '../game/pool.ts';
+import { dailyLevel, poolRoom, roomRegion } from '../game/pool.ts';
 import { REGIONS } from '../game/regions.ts';
 import { haptic } from '../game/platform.ts';
 import { persist, save } from '../game/save.ts';
@@ -146,12 +146,14 @@ export function playCampaign(r: RegionId, index: number) {
   if (cost) costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
 }
 
-export function playExpedition(r: RegionId) {
-  if (!spendEnergy()) return leave(() => nav.energy(() => playExpedition(r)));
+/** Modo Infinito: todas as camadas misturadas, uma diferente a cada caverna. */
+export function playExpedition() {
+  if (!spendEnergy()) return leave(() => nav.energy(() => playExpedition()));
   mode = 'expedition';
-  region = r;
   revives = 0;
-  run = newRun(r, (Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+  region = roomRegion(seed, 1);
+  run = newRun('mix', seed);
   descend();
 }
 
@@ -197,16 +199,19 @@ function startChamber() {
 async function descend() {
   if (!run) return;
   const room = run.room;
+  region = roomRegion(run.seed, room);
   hideScreen();
   openModal(
-    `<div class="loading"><div class="pick-spin">⛏</div><h2>Caverna ${room}</h2><p>Descendo ao ${esc(REGIONS[region].name)}...</p></div>`,
+    `<div class="loading"><div class="pick-spin">⛏</div><h2>Caverna ${room}</h2><p>Descendo para ${esc(REGIONS[region].name)}...</p></div>`,
     {},
     { cls: 'blocking' },
   );
   const seed = run.seed;
-  const level = poolRoom(region, room, seed) ?? (await generateRoom(region, room, seed));
+  const here = region;
+  const level = poolRoom(here, room, seed) ?? (await generateRoom(here, room, seed));
   // Se a próxima caverna não vier do banco, gera em segundo plano enquanto o jogador pensa.
-  if (!poolRoom(region, room + 1, seed)) void generateRoom(region, room + 1, seed);
+  const after = roomRegion(seed, room + 1);
+  if (!poolRoom(after, room + 1, seed)) void generateRoom(after, room + 1, seed);
   if (!run || run.room !== room) return;
   await new Promise((r) => setTimeout(r, 450));
   closeModal();
@@ -744,8 +749,7 @@ function expeditionWin() {
   const gain = (1 + r.pouch + Math.floor(r.room / 4)) * r.multiplier;
   r.diamonds += gain;
   save.diamonds += gain;
-  const best = save.expeditionBest[region] ?? 0;
-  if (r.room > best) save.expeditionBest[region] = r.room;
+  if (r.room > save.infiniteBest) save.infiniteBest = r.room;
   const up = addXp(10 + r.room);
   const relic = rollRelic(region, new Rng(hashSeed(r.seed, 'relic', r.room)));
   persist();
@@ -911,15 +915,15 @@ function offerRevive() {
 function gameOver() {
   if (!run) return;
   const r = run;
-  const best = save.expeditionBest[region] ?? 0;
+  const best = save.infiniteBest;
   openModal(
     `<small class="eyebrow">Fim da descida</small><h2>Caverna ${r.room}</h2>
-     <p>Você chegou à caverna <b>${r.room}</b> do ${esc(REGIONS[region].name)}.${r.room - 1 >= best && r.room > 1 ? ' <b style="color:#ffd56a">Novo recorde!</b>' : ''}</p>
+     <p>Você chegou à caverna <b>${r.room}</b> do Abismo.${r.room - 1 >= best && r.room > 1 ? ' <b style="color:#ffd56a">Novo recorde!</b>' : ''}</p>
      <span class="reward">${GEM} +${r.diamonds} coletados</span>
      <div class="row"><button class="btn stone" data-act="home">Início</button><button class="btn gold" data-act="again">Jogar de novo</button></div>`,
     {
       home: () => leave(() => nav.home()),
-      again: () => guard(() => playExpedition(region)),
+      again: () => guard(() => playExpedition()),
     },
   );
   run = null;
