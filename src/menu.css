@@ -869,7 +869,6 @@ img.bolt {
   display: grid;
   place-items: center;
   transform: translate(-50%, -50%);
-  opacity: calc(1 - var(--dark, 0));
 }
 .dz-disc {
   display: grid;

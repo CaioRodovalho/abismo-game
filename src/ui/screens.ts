@@ -540,9 +540,7 @@ export function home(focus?: RegionId, atTrail = false) {
         const ok = open && levelOpen(r, i);
         const st = save.stars[l.id] ?? 0;
         const isHere = open && r === here.region && i === here.index;
-        // Quanto mais fundo além da lanterna, mais escuro.
-        const dark = g > gHere ? Math.min(0.78, (g - gHere) * 0.13) : 0;
-        return `<button class="dz-node ${st ? 'done' : ''} ${isHere ? 'here' : ''} ${ok ? '' : 'locked'}" style="left:${nodeX(g)}%;top:${i * ROW + ROW / 2}px;--dark:${dark}"
+        return `<button class="dz-node ${st ? 'done' : ''} ${isHere ? 'here' : ''} ${ok ? '' : 'locked'}" style="left:${nodeX(g)}%;top:${i * ROW + ROW / 2}px"
             data-act="lv" data-r="${r}" data-i="${i}" data-depth="${g * METERS}" aria-label="Fase ${i + 1}: ${esc(l.name)}">
           <span class="dz-disc">${ok ? i + 1 : '<i class="lock"></i>'}</span>
           ${st ? `<span class="dz-stars">${stars(st)}</span>` : ''}
