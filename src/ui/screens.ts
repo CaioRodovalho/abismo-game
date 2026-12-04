@@ -72,6 +72,7 @@ import {
   requestFriend,
   type RankMetric,
   testPush,
+  PUSH_FN,
   challenge,
   ensureProfile,
   friends,
@@ -2478,13 +2479,13 @@ async function pushTest(btn: HTMLButtonElement) {
   } else {
     const r = await testPush();
     if (!r.ok) {
-      title = r.why === 'missing' ? 'Função send-push não encontrada' : 'O servidor não respondeu';
+      title = r.why === 'missing' ? 'Função de notificações não encontrada' : 'O servidor não respondeu';
       body =
         r.why === 'missing'
-          ? 'No Supabase, a função precisa existir com o nome exato <b>send-push</b> (Edge Functions → Deploy).'
+          ? `No Supabase, a função precisa existir com o nome exato <b>${PUSH_FN}</b> (Edge Functions).`
           : /Failed to send/i.test(r.detail ?? '')
-            ? 'O navegador não conseguiu chamar a função send-push. Abra Supabase → Edge Functions → send-push → <b>Logs</b>: se aparecer erro ao iniciar (boot), o código publicado não está rodando.'
-            : `A função send-push deu erro. Veja em Supabase → Edge Functions → send-push → <b>Logs</b>. <small class="muted">(${esc(r.detail ?? '')})</small>`;
+            ? `O navegador não conseguiu chamar a função ${PUSH_FN}. Abra Supabase → Edge Functions → ${PUSH_FN} → <b>Logs</b>: se aparecer erro ao iniciar (boot), o código publicado não está rodando.`
+            : `A função ${PUSH_FN} deu erro. Veja em Supabase → Edge Functions → ${PUSH_FN} → <b>Logs</b>. <small class="muted">(${esc(r.detail ?? '')})</small>`;
     } else if (!r.sent) {
       title = 'Aparelho inscrito, mas o envio falhou';
       body = `Há ${r.subs} aparelho(s) inscrito(s). O envio costuma falhar quando as <b>chaves VAPID</b> nos Secrets do Supabase estão erradas ou faltando.${r.why ? ` <small class="muted">(${esc(r.why)})</small>` : ''}`;

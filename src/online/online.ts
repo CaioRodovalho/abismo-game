@@ -296,12 +296,17 @@ export async function savePushSub(row: PushRow): Promise<boolean> {
 }
 
 /** Pede ao servidor uma notificação de teste para os aparelhos desta conta. */
+/** Nome da função de notificações no Supabase. O painel criou com o nome automático
+ *  "hyper-action"; se um dia publicar pela linha de comando como "send-push", troque aqui
+ *  (ou defina VITE_PUSH_FUNCTION). */
+export const PUSH_FN = (import.meta.env.VITE_PUSH_FUNCTION as string | undefined) || 'hyper-action';
+
 export async function testPush(): Promise<
   { ok: true; subs: number; sent: number; why?: string } | { ok: false; why: 'offline' | 'missing' | 'error'; detail?: string }
 > {
   const c = client();
   if (!c || !(await ensureProfile())) return { ok: false, why: 'offline' };
-  const { data, error } = await c.functions.invoke('send-push', { body: { test: true } });
+  const { data, error } = await c.functions.invoke(PUSH_FN, { body: { test: true } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const status = ctx?.status;

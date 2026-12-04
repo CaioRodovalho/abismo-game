@@ -15,13 +15,13 @@ create extension if not exists pg_net;
 -- Se já existir um agendamento com esse nome, troca pelo novo.
 select cron.unschedule('abismo-push') where exists (select 1 from cron.job where jobname = 'abismo-push');
 
--- A cada 5 minutos, chama a função send-push.
+-- A cada 5 minutos, chama a função de notificações (no painel ela se chama hyper-action).
 select cron.schedule(
   'abismo-push',
   '*/5 * * * *',
   $$
   select net.http_post(
-    url := 'https://SEU-PROJETO.supabase.co/functions/v1/send-push',
+    url := 'https://SEU-PROJETO.supabase.co/functions/v1/hyper-action',
     headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer SUA-CHAVE-ANON'),
     body := '{}'::jsonb
   );
