@@ -270,6 +270,139 @@ function web(cracked: boolean) {
   };
 }
 
+// ---------- Ruínas Invertidas ----------
+
+/**
+ * Runa da gravidade: disco de pedra entalhado no chão com uma seta brilhando.
+ * up = gravidade invertida (seta para cima, brilho âmbar); senão seta para baixo, brilho verde-água.
+ */
+function rune(up: boolean) {
+  return () => {
+    A.artFloor(5);
+    const glow = up ? '#ffc24a' : '#6fe3cf';
+    const deep = up ? '#7a4a10' : '#1e6a5e';
+    A.artGlow(32, 32, 30, glow + '44');
+    A.ellipse(32, 33, 25, 25, '#0b1416');
+    A.ellipse(32, 32, 24, 24, A.artGrad(0, 8, 0, 56, [
+      [0, '#6a827a'],
+      [1, '#26332f'],
+    ]));
+    const c = A.ctx_();
+    c.save();
+    c.strokeStyle = glow;
+    c.lineWidth = 2.4;
+    c.shadowColor = glow;
+    c.shadowBlur = 6;
+    c.beginPath();
+    c.arc(32, 32, 18, 0, Math.PI * 2);
+    c.stroke();
+    // Marcas da runa em volta do anel.
+    c.lineWidth = 1.6;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4 + Math.PI / 8;
+      c.beginPath();
+      c.moveTo(32 + Math.cos(a) * 19.5, 32 + Math.sin(a) * 19.5);
+      c.lineTo(32 + Math.cos(a) * 23, 32 + Math.sin(a) * 23);
+      c.stroke();
+    }
+    c.restore();
+    // Seta: aponta para onde as rochas caem agora.
+    c.save();
+    c.translate(32, 32);
+    if (up) c.rotate(Math.PI);
+    A.path([[-8, -9], [8, -9], [8, 1], [13, 1], [0, 13], [-13, 1], [-8, 1]], deep);
+    A.path([[-6, -11], [6, -11], [6, -1], [11, -1], [0, 11], [-11, -1], [-6, -1]], A.artGrad(0, -11, 0, 11, [
+      [0, '#ffffff'],
+      [1, glow],
+    ]));
+    c.restore();
+    A.artSpark(46, 15, 2, up ? '#fff0c8' : '#e8fffa');
+  };
+}
+
+/** Pedra-pluma: pedra clara e lisa com uma pena entalhada que brilha, sempre "querendo" subir. */
+function floater() {
+  A.artGlow(32, 30, 30, '#7fffe633');
+  // Rastro de partículas embaixo (ela sobe).
+  for (const [x, y, r] of [[22, 58, 1.6], [32, 61, 2], [42, 57, 1.4]] as const) A.ellipse(x, y, r, r, '#bffff288');
+  A.path([[9, 30], [16, 12], [32, 6], [48, 12], [55, 30], [49, 48], [32, 54], [15, 48]], '#13201e');
+  A.path(
+    [[11, 30], [18, 13], [32, 8], [46, 13], [53, 30], [47, 46], [32, 52], [17, 46]],
+    A.artGrad(10, 8, 50, 52, [
+      [0, '#f6f2e2'],
+      [0.5, '#c9c0a2'],
+      [1, '#7e7660'],
+    ]),
+  );
+  A.path([[11, 30], [18, 13], [32, 8], [40, 18], [26, 28]], '#ffffff55');
+  // Pena entalhada.
+  const c = A.ctx_();
+  c.save();
+  c.translate(32, 31);
+  c.rotate(-0.5);
+  c.shadowColor = '#6fe3cf';
+  c.shadowBlur = 5;
+  c.beginPath();
+  c.moveTo(0, 15);
+  c.quadraticCurveTo(-9, 2, 0, -15);
+  c.quadraticCurveTo(9, 2, 0, 15);
+  c.fillStyle = '#4fd8c0';
+  c.fill();
+  c.strokeStyle = '#e8fffa';
+  c.lineWidth = 1.3;
+  c.beginPath();
+  c.moveTo(0, 17);
+  c.lineTo(0, -12);
+  c.stroke();
+  for (let k = -8; k <= 8; k += 4) {
+    c.beginPath();
+    c.moveTo(0, k);
+    c.lineTo(-5, k - 4);
+    c.moveTo(0, k);
+    c.lineTo(5, k - 4);
+    c.stroke();
+  }
+  c.restore();
+  A.artSpark(48, 12, 2.4, '#e8fffa');
+}
+
+/** "Corrente" (as raízes desta região): correntes antigas presas na pedra. */
+function chain(cracked: boolean) {
+  return () => {
+    A.artWall(4);
+    const c = A.ctx_();
+    c.save();
+    c.lineWidth = 3.4;
+    for (const [x0, tilt] of [[20, -0.25], [44, 0.25]] as const) {
+      for (let k = 0; k < 5; k++) {
+        if (cracked && x0 === 44 && k === 2) continue;
+        const cy = 4 + k * 14;
+        const cx = x0 + Math.sin(tilt) * (cy - 32);
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(tilt + (k % 2 ? 0 : 0));
+        c.strokeStyle = '#1a1712';
+        c.beginPath();
+        c.ellipse(0, 0, k % 2 ? 3 : 5.5, 8, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.strokeStyle = k % 2 ? '#8a7e5a' : '#c9b98a';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(0, 0, k % 2 ? 3 : 5.5, 8, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.lineWidth = 3.4;
+        c.restore();
+      }
+    }
+    c.restore();
+    if (cracked) {
+      A.line([[40, 30], [36, 34]], '#c9b98a', 2);
+      A.line([[48, 34], [52, 38]], '#c9b98a', 2);
+      A.artSpark(44, 32, 2.5, '#fff6d6');
+    }
+  };
+}
+
 // ---------- Mina Abandonada ----------
 
 const RAIL_UP = 1;
@@ -514,8 +647,8 @@ function lava(frame: number) {
 }
 
 function crawler(region: RegionId, frame: number): Painter {
-  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : region === 'shadow' ? '#b8a8d8' : '#9bd46a';
-  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : region === 'shadow' ? '#4e4270' : '#4f7d2c';
+  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : region === 'shadow' ? '#b8a8d8' : region === 'ruins' ? '#9ff0dc' : '#9bd46a';
+  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : region === 'shadow' ? '#4e4270' : region === 'ruins' ? '#2a7a6a' : '#4f7d2c';
   return (c) => {
     c.fillStyle = 'rgba(0,0,0,.4)';
     c.beginPath();
@@ -592,7 +725,7 @@ const vignette =
     c.fillRect(0, 0, w, h);
   };
 
-const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow'];
+const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins'];
 
 /** Gera todas as texturas do tabuleiro (menos o explorador, que depende da skin). */
 export function buildTextures(sink: TextureSink) {
@@ -615,6 +748,7 @@ export function buildTextures(sink: TextureSink) {
       else if (r === 'fungi') hardFungus(cracked)();
       else if (r === 'mine') rottenBeam(cracked)();
       else if (r === 'shadow') web(cracked)();
+      else if (r === 'ruins') chain(cracked)();
       else A.artQuartz(6, cracked);
     };
     classic(sink, `${r}:root`, r, root(false));
@@ -657,6 +791,9 @@ export function buildTextures(sink: TextureSink) {
   classic(sink, 'torch', 'shadow', torch(false));
   classic(sink, 'torchLit', 'shadow', torch(true));
   classic(sink, 'shade', 'shadow', shade);
+  classic(sink, 'rune0', 'ruins', rune(false));
+  classic(sink, 'rune1', 'ruins', rune(true));
+  classic(sink, 'floater', 'ruins', floater);
   classic(sink, 'planks', 'mine', planks);
   for (let m = 0; m < 16; m++) classic(sink, `rail${m}`, 'mine', railTile(m));
   for (let d = 0; d < 4; d++) classic(sink, `junc${d}`, 'mine', junctionTile(d));
@@ -831,6 +968,12 @@ export function boardPreview(rows: string[], region: RegionId, cell = 26): strin
           break;
         case 'L':
           lava(0)();
+          break;
+        case 'U':
+          rune(false)();
+          break;
+        case 'o':
+          floater();
           break;
         case '@':
           drawMiner(c, classicSkin, basicPick, { view: 'front' });

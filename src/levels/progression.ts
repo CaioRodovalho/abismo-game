@@ -66,6 +66,14 @@ const STAGES: Record<RegionId, Stage[]> = {
     { from: 0.6, locks: ['torch', 'gate', 'root'], extras: ['shades', 'spikes', 'rockDrop'] },
     { from: 0.8, locks: ['torch', 'door', 'gate', 'lava'], extras: ['shades', 'torches', 'crawler', 'spikes'] },
   ],
+  ruins: [
+    { from: 0, locks: ['gravity'], extras: ['floaters'] },
+    { from: 0.15, locks: ['gravity', 'open'], extras: ['floaters', 'rockDrop'] },
+    { from: 0.3, locks: ['float', 'gravity'], extras: ['rockDrop', 'runes'] },
+    { from: 0.45, locks: ['gravity', 'float', 'gate'], extras: ['floaters', 'crawler'] },
+    { from: 0.6, locks: ['gravity', 'door', 'float'], extras: ['floaters', 'spikes', 'rockDrop'] },
+    { from: 0.8, locks: ['gravity', 'float', 'gate', 'lava'], extras: ['floaters', 'runes', 'crawler', 'spikes'] },
+  ],
 };
 
 const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
@@ -76,9 +84,16 @@ const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
   fungi: { w: [8, 9], h: [10, 12] },
   mine: { w: [8, 9], h: [10, 12] },
   shadow: { w: [8, 9], h: [10, 12] },
+  ruins: { w: [8, 9], h: [10, 12] },
 };
 
 const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
+
+/** Ruínas Invertidas: a trava da gravidade vem sempre primeiro (toda caverna usa a runa). */
+function firstLock(region: RegionId, locks: Lock[]): Lock[] {
+  if (region !== 'ruins' || !locks.includes('gravity')) return locks;
+  return ['gravity', ...locks.filter((l) => l !== 'gravity')];
+}
 
 export function paramsFor(region: RegionId, difficulty: number, seed: number): GenParams {
   const t = Math.max(0, Math.min(1, difficulty));
@@ -94,7 +109,7 @@ export function paramsFor(region: RegionId, difficulty: number, seed: number): G
     w: lerp(size.w[0], size.w[1], t),
     h: Math.max(size.h[0], h),
     zones,
-    locks: rng.shuffle(stage.locks.slice()),
+    locks: firstLock(region, rng.shuffle(stage.locks.slice())),
     extras: stage.extras,
     rocks: lerp(1, 4, t),
     gems: lerp(3, 7, t),
@@ -111,6 +126,7 @@ const NOUNS: Record<RegionId, [string, 'm' | 'f'][]> = {
   crystal: [['Prisma', 'm'], ['Santuário', 'm'], ['Espelho', 'm'], ['Câmara', 'f'], ['Portal', 'm'], ['Labirinto', 'm'], ['Relicário', 'm'], ['Nave', 'f']],
   fungi: [['Gruta', 'f'], ['Toca', 'f'], ['Estufa', 'f'], ['Câmara', 'f'], ['Viveiro', 'm'], ['Jardim', 'm'], ['Poço', 'm'], ['Canteiro', 'm']],
   shadow: [['Toca', 'f'], ['Cripta', 'f'], ['Passagem', 'f'], ['Câmara', 'f'], ['Covil', 'm'], ['Breu', 'm'], ['Labirinto', 'm'], ['Abrigo', 'm']],
+  ruins: [['Ruína', 'f'], ['Nave', 'f'], ['Escadaria', 'f'], ['Câmara', 'f'], ['Templo', 'm'], ['Átrio', 'm'], ['Claustro', 'm'], ['Arco', 'm']],
   mine: [['Galeria', 'f'], ['Mina', 'f'], ['Poço', 'm'], ['Túnel', 'm'], ['Veio', 'm'], ['Rampa', 'f'], ['Estação', 'f'], ['Desvio', 'm']],
 };
 const ADJ: Record<RegionId, [string, string][]> = {
@@ -120,6 +136,7 @@ const ADJ: Record<RegionId, [string, string][]> = {
   crystal: [['Lunar', 'Lunar'], ['Arcano', 'Arcana'], ['Refratado', 'Refratada'], ['dos Ecos', 'dos Ecos'], ['Violeta', 'Violeta'], ['Estelar', 'Estelar'], ['Sem Fim', 'Sem Fim'], ['dos Guardiões', 'dos Guardiões']],
   fungi: [['dos Esporos', 'dos Esporos'], ['Luminoso', 'Luminosa'], ['Úmido', 'Úmida'], ['do Micélio', 'do Micélio'], ['Fosforescente', 'Fosforescente'], ['das Sombras', 'das Sombras'], ['Encantado', 'Encantada'], ['do Orvalho', 'do Orvalho']],
   shadow: [['Silencioso', 'Silenciosa'], ['dos Sussurros', 'dos Sussurros'], ['Sem Luz', 'Sem Luz'], ['Esquecido', 'Esquecida'], ['da Vela', 'da Vela'], ['Noturno', 'Noturna'], ['dos Vultos', 'dos Vultos'], ['Gelado', 'Gelada']],
+  ruins: [['Invertido', 'Invertida'], ['de Ponta-Cabeça', 'de Ponta-Cabeça'], ['Flutuante', 'Flutuante'], ['dos Antigos', 'dos Antigos'], ['Suspenso', 'Suspensa'], ['das Runas', 'das Runas'], ['Sem Chão', 'Sem Chão'], ['do Avesso', 'do Avesso']],
   mine: [['do Ouro Perdido', 'do Ouro Perdido'], ['Esquecido', 'Esquecida'], ['dos Trilhos', 'dos Trilhos'], ['Desabado', 'Desabada'], ['do Capataz', 'do Capataz'], ['Profundo', 'Profunda'], ['do Carvão', 'do Carvão'], ['Assombrado', 'Assombrada']],
 };
 

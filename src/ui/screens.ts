@@ -1404,6 +1404,7 @@ const REGION_THUMB: Record<RegionId, string> = {
   fungi: 'medal-fungi.webp',
   mine: 'medal-mine.webp',
   shadow: 'medal-shadow.webp',
+  ruins: 'medal-ruins.webp',
 };
 
 function achRow(a: Achievement) {

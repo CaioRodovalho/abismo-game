@@ -16,6 +16,14 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v8.1: Ruínas Invertidas
+
+- Região nova depois do Covil das Sombras (10 fases lá ou 1.600 💎): 4 tutoriais, 12 fases geradas e banco do Infinito.
+- **Runa da gravidade** (`U`): pisou, a gravidade vira. Rochas passam a cair **para cima** e pedras-pluma para baixo; pise de novo para desvirar. Todas as regras de queda valem nos dois sentidos (segurar parado, pilha de 2 esmaga, esmagar bichos, afundar na lava). Com a gravidade invertida, uma faixa âmbar com setas fica no alto do tabuleiro.
+- **Pedra-pluma** (`o`): igual a uma rocha, mas cai para o lado contrário (sobe). Empurra de lado, aperta placas, esmaga rastejadores e vira ponte na lava quando cai nela.
+- Gerador: travas `gravity` (rocha entalada na passagem, apoiada na terra de baixo, que só sai caindo para cima) e `float` (placa no teto, pedra-pluma presa embaixo de terra), extras `floaters` e `runes`; toda caverna das Ruínas inverte a gravidade pelo menos uma vez.
+- Editor do Criativo: grupo **Ruínas** (runa e pedra-pluma). Medalha e fundo provisórios (`medal-ruins.webp`, `region-ruins.webp`).
+
 ## Novidades da v8.0: Covil das Sombras
 
 - Região nova depois da Mina (10 fases lá ou 1.400 💎): 4 tutoriais, 12 fases geradas e banco do Infinito.
@@ -164,6 +172,10 @@ A arte dos menus (cenário do topo, mapa, retratos das skins, picaretas, ícones
 - **Picos Congelados** — gelo liso (desliza até bater), rochas que patinam, gelo rachado (vira espinhos), rastejadores (esmague com uma rocha para virar diamante).
 - **Forja Vulcânica** — lava (jogue uma rocha para fazer ponte), bombas com pavio e obsidiana, gêiseres em ciclo, espinhos.
 - **Abismo de Cristal** — interruptores com barreiras vermelhas/azuis, portais, e combinações de tudo.
+- **Gruta dos Cogumelos** — cogumelo-mola e caixote.
+- **Mina Abandonada** — vagonete, trilhos, tábuas e agulhas.
+- **Covil das Sombras** — escuridão, tochas e vultos.
+- **Ruínas Invertidas** — runa da gravidade e pedra-pluma.
 
 Regra das rochas: **uma rocha sozinha nunca esmaga** o explorador (nem caindo). **Duas ou mais empilhadas esmagam.**
 

@@ -32,7 +32,7 @@ export interface RegionDef {
   rootName: string;
 }
 
-export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow'];
+export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins'];
 
 export const REGIONS: Record<RegionId, RegionDef> = {
   forest: {
@@ -229,6 +229,34 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       root: '#cfc8e6',
       rootDark: '#6e6884',
       glow: '#c9a8ff',
+    },
+  },
+  ruins: {
+    id: 'ruins',
+    name: 'Ruínas Invertidas',
+    biome: 'Ruínas',
+    icon: '🌀',
+    accent: '#6fe3cf',
+    pitch: 'Um templo antigo onde a gravidade se quebrou. Runas viram o mundo de ponta-cabeça e pedras-pluma caem para cima.',
+    unlockAfter: 10,
+    price: 1600,
+    rootName: 'Corrente',
+    palette: {
+      bg: '#06121a',
+      floor: '#0e2026',
+      floorSpeck: '#173038',
+      dirt: '#4e6a6a',
+      dirtDark: '#304848',
+      dirtSpeck: '#86b3a8',
+      wall: '#3a4c48',
+      wallDark: '#22302e',
+      wallLight: '#6a827a',
+      rock: '#968c70',
+      rockDark: '#4c4636',
+      rockLight: '#d6cfb4',
+      root: '#c9b98a',
+      rootDark: '#6e6448',
+      glow: '#7fffe6',
     },
   },
 };

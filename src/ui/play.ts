@@ -62,7 +62,7 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
 };
 
-export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp' };
+export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp' };
 
 let scene: BoardScene;
 

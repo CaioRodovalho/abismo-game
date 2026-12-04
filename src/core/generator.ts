@@ -13,7 +13,7 @@ import type { Dir, GameEvent, Level, RegionId, State } from './types.ts';
  * da região. Cada candidata é validada pelo solver e pontuada; fica a mais interessante.
  */
 
-export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack' | 'torch';
+export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack' | 'torch' | 'gravity' | 'float';
 export type Extra =
   | 'roots'
   | 'walls'
@@ -31,7 +31,9 @@ export type Extra =
   | 'crates'
   | 'carts'
   | 'torches'
-  | 'shades';
+  | 'shades'
+  | 'floaters'
+  | 'runes';
 
 export interface GenParams {
   region: RegionId;
@@ -59,6 +61,8 @@ const LOCK_PROOF: Partial<Record<Lock, GameEvent['t']>> = {
   cart: 'smash',
   switchTrack: 'rotate',
   torch: 'dissolve',
+  gravity: 'gravity',
+  float: 'rise',
 };
 
 type Grid = string[][];
@@ -275,6 +279,43 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
         g[y][gx] = 'w';
         g[y][gx + side] = 'T';
         res(gx + side, y);
+        break;
+      }
+      case 'gravity': {
+        // Rocha entalada na passagem, apoiada na terra de baixo: só sai se cair para cima.
+        // A runa fica na zona de cima.
+        if (isRes(gx, y - 1) || isRes(gx, y + 1)) return null;
+        g[y][gx] = 'O';
+        g[y - 1][gx] = ' ';
+        g[y + 1][gx] = '.';
+        res(gx, y - 1);
+        res(gx, y + 1);
+        const c = free(above, (ch, x) => ch === '.' && x !== gx)[0];
+        if (!c) return null;
+        g[c[1]][c[0]] = 'U';
+        res(c[0], c[1]);
+        break;
+      }
+      case 'float': {
+        // Porta cuja placa fica no teto da zona: a pedra-pluma, presa embaixo de um pouco de terra,
+        // sobe até ela quando o explorador cava o caminho.
+        if (zh < 3) return null;
+        g[y][gx] = '|';
+        const cols = rng.shuffle([...Array(w - 2).keys()].map((k) => k + 1)).filter((x) => x !== gx);
+        let placed = false;
+        for (const px of cols) {
+          const t = above.top;
+          const k = zh >= 4 && rng.chance(0.5) ? 2 : 1;
+          if ([0, 1, 2, 3].slice(0, k + 2).some((j) => isRes(px, t + j))) continue;
+          if (t + k + 1 > above.bottom) continue;
+          g[t][px] = 'p';
+          for (let j = 1; j <= k; j++) g[t + j][px] = '.';
+          g[t + k + 1][px] = 'o';
+          for (let j = 0; j <= k + 1; j++) res(px, t + j);
+          placed = true;
+          break;
+        }
+        if (!placed) return null;
         break;
       }
       case 'cart':
@@ -581,6 +622,31 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
         }
         break;
       }
+      case 'floaters': {
+        // Pedra-pluma embaixo de um diamante (o espelho da 'rockDrop'). Com duas empilhadas,
+        // pegar o diamante descendo por cima delas é fatal.
+        const c = free(z, (ch, x, y) => ch === '.' && y - 1 >= z.top && !isRes(x, y - 1) && g[y - 1][x] === '.')[0];
+        if (c) {
+          g[c[1]][c[0]] = 'o';
+          g[c[1] - 1][c[0]] = 'D';
+          res(c[0], c[1]);
+          res(c[0], c[1] - 1);
+          const dn = c[1] + 1;
+          if (dn <= z.bottom && !isRes(c[0], dn) && '. '.includes(g[dn][c[0]]) && rng.chance(0.5)) {
+            g[dn][c[0]] = 'o';
+            res(c[0], dn);
+          }
+        }
+        break;
+      }
+      case 'runes': {
+        const c = free(z)[0];
+        if (c) {
+          g[c[1]][c[0]] = 'U';
+          res(c[0], c[1]);
+        }
+        break;
+      }
       case 'carts': {
         // Um trecho de trilho com vagonete. Na outra ponta: terra segurando uma rocha
         // (derrubar de longe), um rastejador no trilho (atropelar) ou nada.
@@ -684,7 +750,9 @@ export function generate(
     if (params.region === 'mine' && !ev.has('roll') && !ev.has('smash')) continue;
     // Covil das Sombras: toda caverna faz acender pelo menos uma tocha.
     if (params.region === 'shadow' && !ev.has('light')) continue;
-    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate', 'light', 'dissolve'].filter((m) =>
+    // Ruínas Invertidas: toda caverna inverte a gravidade pelo menos uma vez.
+    if (params.region === 'ruins' && !ev.has('gravity')) continue;
+    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate', 'light', 'dissolve', 'gravity', 'rise'].filter((m) =>
       ev.has(m as GameEvent['t']),
     );
     const score = Math.min(path.length, 70) + mech.length * 5 + (ev.has('squash') ? 6 : 0);

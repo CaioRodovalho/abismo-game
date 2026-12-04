@@ -1,0 +1,263 @@
+[
+ {
+  "id": "ruins-g1",
+  "region": "ruins",
+  "name": "Claustro Suspenso",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "# @..O.#",
+   "#....D.#",
+   "#U ...D#",
+   "##O#####",
+   "#.. ...#",
+   "#D..DO.#",
+   "#...o..#",
+   "#...o..#",
+   "######E#"
+  ],
+  "par": 26,
+  "solution": "RRDRRDLLLLLRDDDLRRRURRDDDD"
+ },
+ {
+  "id": "ruins-g2",
+  "region": "ruins",
+  "name": "Claustro de Ponta-Cabeça",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#@...D.#",
+   "#.O..o.#",
+   "#. D.oU#",
+   "##O#####",
+   "#..O...#",
+   "#....D.#",
+   "#D D...#",
+   "#. ....#",
+   "#E######"
+  ],
+  "par": 36,
+  "solution": "RRRDDRLUURLDRRLDRLULLDLDDDRRRDLLLLDD"
+ },
+ {
+  "id": "ruins-g3",
+  "region": "ruins",
+  "name": "Átrio Invertido",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#.@D.UD#",
+   "#.O.. o#",
+   "# ....o#",
+   "#O######",
+   "#.O.D..#",
+   "#......#",
+   "#DD....#",
+   "#......#",
+   "#E######"
+  ],
+  "par": 31,
+  "solution": "RRRRLDULLDLLRDLDDDDRURURDDDLLLD"
+ },
+ {
+  "id": "ruins-g4",
+  "region": "ruins",
+  "name": "Nave das Runas",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#.O.@. #",
+   "#D.....#",
+   "#o. .D.#",
+   "#DU ...#",
+   "###O####",
+   "#...  .#",
+   "#.D.D..#",
+   "#..O.  #",
+   "#.... .#",
+   "######E#"
+  ],
+  "par": 25,
+  "solution": "DRDULLLLRDLDRRDDDLRRRRDDD"
+ },
+ {
+  "id": "ruins-g5",
+  "region": "ruins",
+  "name": "Câmara do Avesso",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#.@OD D#",
+   "#.OD...#",
+   "#.D  U.#",
+   "####O###",
+   "# ...DU#",
+   "#. ..O.#",
+   "#. D...#",
+   "#...O..#",
+   "#...D..#",
+   "######E#"
+  ],
+  "par": 27,
+  "solution": "LDDRRURURRLDDLDDRLDDLRDDRRD"
+ },
+ {
+  "id": "ruins-g6",
+  "region": "ruins",
+  "name": "Claustro das Runas",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#D  O@.#",
+   "#  U ..#",
+   "#O######",
+   "#.ODO .#",
+   "#.DD...#",
+   "#####.##",
+   "#DO. DO#",
+   "#.  DoD#",
+   "#E######"
+  ],
+  "par": 42,
+  "solution": "LLLLDRRLLDDDRLUUURRLLDDRRDRRDDLRDRLLLULLDD"
+ },
+ {
+  "id": "ruins-g7",
+  "region": "ruins",
+  "name": "Arco de Ponta-Cabeça",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#.D...D@#",
+   "#O.D..oD#",
+   "#.U   o.#",
+   "#.....O #",
+   "#######O#",
+   "#.O.D...#",
+   "# .....D#",
+   "#......O#",
+   "#.  ....#",
+   "#####E###"
+  ],
+  "par": 33,
+  "solution": "DDLRUULLLLLRDDLRDRRRRDDDLLLURDDDD"
+ },
+ {
+  "id": "ruins-g8",
+  "region": "ruins",
+  "name": "Átrio Flutuante",
+  "w": 9,
+  "h": 10,
+  "rows": [
+   "#########",
+   "#UO.@O.D#",
+   "# DD^ .^#",
+   "#####O###",
+   "#.O.... #",
+   "#.O..D. #",
+   "#. ..oDD#",
+   "#..D....#",
+   "#.......#",
+   "#####E###"
+  ],
+  "par": 33,
+  "solution": "RRRLLLLLLRDRURRRDLDDDRRDLDLLLRRDD"
+ },
+ {
+  "id": "ruins-g9",
+  "region": "ruins",
+  "name": "Templo dos Antigos",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#.@.DO.^#",
+   "#.ODDD.^#",
+   "#U .oO  #",
+   "#######O#",
+   "#.......#",
+   "#.  ...O#",
+   "#  ..DD.#",
+   "#D..O...#",
+   "#.D.....#",
+   "######E##"
+  ],
+  "par": 31,
+  "solution": "LDDRRURUDRRDRDDLDDLLLLDLDRRRRRD"
+ },
+ {
+  "id": "ruins-g10",
+  "region": "ruins",
+  "name": "Arco Suspenso",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#.@ O .U#",
+   "#D.D .D^#",
+   "####O####",
+   "#.  ...O#",
+   "#..O D .#",
+   "#. UOc .#",
+   "#.D.....#",
+   "####L####",
+   "#O. .DD #",
+   "#.   .o #",
+   "#####E###"
+  ],
+  "par": 37,
+  "solution": "LDRRURRRRLDLLDDLDDLRRLRRUDDLRLDDRRLDD"
+ },
+ {
+  "id": "ruins-g11",
+  "region": "ruins",
+  "name": "Claustro de Ponta-Cabeça",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#..@OD.O#",
+   "#.D. o..#",
+   "#.U.   .#",
+   "#DD. .  #",
+   "######O##",
+   "#..O...D#",
+   "#.....  #",
+   "#.DOD D #",
+   "#..    .#",
+   "#######E#"
+  ],
+  "par": 31,
+  "solution": "RRLDLLDDLRRRRRDDRLLDLLLDRRRRRDD"
+ },
+ {
+  "id": "ruins-g12",
+  "region": "ruins",
+  "name": "Câmara Suspensa",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#@.U O.O#",
+   "#D   . D#",
+   "######O##",
+   "#DDD O..#",
+   "#o.K ^..#",
+   "#DO .^..#",
+   "##G######",
+   "#..OOU .#",
+   "#...D.O.#",
+   "#     Dq#",
+   "#######E#"
+  ],
+  "par": 52,
+  "solution": "DRRRRRRLLULLRDRRLLLURRRDDDLLLLLRDRLLDRDDDRRRUDRDURDD"
+ }
+]

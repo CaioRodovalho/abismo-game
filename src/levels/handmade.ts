@@ -217,6 +217,35 @@ const shadow: Hand[] = [
   },
 ];
 
+const ruins: Hand[] = [
+  {
+    id: 'ruins-1',
+    name: 'Pedra-pluma',
+    tip: 'A pedra-pluma cai para cima! Tire a terra de cima dela e saia pelo lado: ela sobe até bater. Ela também aperta placas.',
+    intro: ['float'],
+    rows: ['#########', '#p......#', '#.......#', '#o..@...#', '###|#####', '#D....D.#', '####E####'],
+  },
+  {
+    id: 'ruins-2',
+    name: 'Runa',
+    tip: 'Pise na runa para inverter a gravidade: as rochas passam a cair para cima. Pise de novo para desvirar.',
+    intro: ['gravity'],
+    rows: ['#########', '#@    U #', '#.......#', '####O####', '#...D...#', '#D.....D#', '####E####'],
+  },
+  {
+    id: 'ruins-3',
+    name: 'Ponte invertida',
+    tip: 'Com a gravidade invertida, a pedra-pluma cai para baixo, como uma rocha. Não empurre ela: deixe cair na lava.',
+    rows: ['#########', '#@  o  U#', '#... ...#', '####L####', '#D.....D#', '#...D...#', '####E####'],
+  },
+  {
+    id: 'ruins-4',
+    name: 'Contrapeso',
+    tip: 'A placa está no teto. Inverta a gravidade e deixe a rocha cair para cima até ela. Desvirar agora fecha a porta de novo!',
+    rows: ['#########', '#@  p  U#', '#.. . ..#', '#.. O ..#', '#.......#', '#####|###', '#D.....D#', '####E####'],
+  },
+];
+
 function finish(region: RegionId, list: Hand[]): Level[] {
   return list.map((l) => ({ ...l, region, w: l.rows[0].length, h: l.rows.length }));
 }
@@ -229,4 +258,5 @@ export const HANDMADE: Record<RegionId, Level[]> = {
   fungi: finish('fungi', fungi),
   mine: finish('mine', mine),
   shadow: finish('shadow', shadow),
+  ruins: finish('ruins', ruins),
 };

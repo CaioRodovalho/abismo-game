@@ -52,6 +52,15 @@ export function lightMap(s: State): Uint8Array {
   }
   return out;
 }
+/** Ruínas Invertidas: objetos que caem (rocha e pedra-pluma). */
+export const isHeavy = (o: number) => o === Obj.ROCK || o === Obj.FLOAT;
+/** Para onde um objeto pesado cai: +1 = para baixo, -1 = para cima, 0 = não cai. */
+export function fallSign(s: State, o: number): number {
+  if (o === Obj.ROCK) return s.grav ? -1 : 1;
+  if (o === Obj.FLOAT) return s.grav ? 1 : -1;
+  return 0;
+}
+
 export const isGeyser = (f: number) => f === Floor.GEYSER || f === Floor.GEYSER2;
 export const exitOpen = (s: State) => s.gems >= s.need;
 
@@ -71,7 +80,7 @@ export function doorsOpen(s: State): boolean {
   for (let i = 0; i < s.floor.length; i++) {
     if (s.floor[i] === Floor.PLATE) {
       plates++;
-      const pressed = s.obj[i] === Obj.ROCK || s.obj[i] === Obj.CRATE || (s.p2 !== undefined && (i === s.p || i === s.p2));
+      const pressed = isHeavy(s.obj[i]) || s.obj[i] === Obj.CRATE || (s.p2 !== undefined && (i === s.p || i === s.p2));
       if (!pressed) return false;
     }
   }
@@ -205,6 +214,11 @@ function landOn(s: State, i: number, rec?: Recorder): boolean {
     s.floor[i] = rotateJunction(f);
     rec?.events.push({ t: 'rotate', a: i });
   }
+  if (f === Floor.GRAVITY) {
+    // Runa: inverte a gravidade (a queda acontece na fase de gravidade do turno).
+    s.grav = !s.grav;
+    rec?.events.push({ t: 'gravity', a: i, up: s.grav });
+  }
   if (f === Floor.SWITCH) {
     // Modo Juntos: não levanta barreira debaixo do outro explorador.
     if (s.p2 !== undefined) {
@@ -311,7 +325,7 @@ function slideRock(s: State, at: number, d: Dir, rec?: Recorder): number {
 }
 
 function sinkIfLava(s: State, i: number, rec?: Recorder) {
-  if (s.floor[i] === Floor.LAVA && s.obj[i] === Obj.ROCK) {
+  if (s.floor[i] === Floor.LAVA && isHeavy(s.obj[i])) {
     clearObj(s, i);
     s.floor[i] = Floor.NONE;
     rec?.events.push({ t: 'sink', a: i });
@@ -379,7 +393,8 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     rec?.events.push({ t: 'push', a: t, b: dest });
     const end = slideRock(s, dest, d, rec);
     burnIfLava(s, end, rec);
-  } else if (o === Obj.ROCK) {
+  } else if (isHeavy(o)) {
+    // Rocha e pedra-pluma: só de lado (na vertical a gravidade decide).
     if (d !== 1 && d !== 3) return false;
     const dest = neighbor(s, t, d);
     if (!rockCanEnter(s, dest) || isCreature(s.obj[dest])) return false;
@@ -436,34 +451,44 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
  * Uma rocha parada fica apoiada no explorador (ele pode segurá-la na cabeça).
  * Esmaga quando: a rocha já está caindo (ex.: ele desceu com a rocha em cima)
  * ou quando há duas ou mais rochas empilhadas sobre ele (o peso da pilha).
+ *
+ * Ruínas Invertidas: cada objeto pesado cai no seu sentido (fallSign). A rocha cai para baixo
+ * e a pedra-pluma para cima; com a gravidade invertida, o contrário. As mesmas regras valem
+ * nos dois sentidos (segurar, pilha que esmaga, esmagar bichos, afundar na lava).
  */
 function gravity(s: State, rec?: Recorder) {
   const { w, h } = s;
   const falling = new Uint8Array(w * h);
-  for (let guard = 0; guard < h + 2; guard++) {
+  /** Uma passada de um sentido. Retorna null se alguém morreu (o turno acaba). */
+  const pass = (dir: number): boolean | null => {
+    const st = dir * w;
     let moved = false;
-    for (let y = h - 2; y >= 0; y--) {
+    // Varre a partir do "chão" daquele sentido, para quem está embaixo cair primeiro.
+    for (let k = 0; k < h - 1; k++) {
+      const y = dir > 0 ? h - 2 - k : 1 + k;
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
-        if (s.obj[i] !== Obj.ROCK) continue;
-        const d = i + w;
+        const o = s.obj[i];
+        if (!isHeavy(o) || fallSign(s, o) !== dir) continue;
+        const d = i + st;
         if (d === s.p || d === s.p2) {
-          const above = i - w;
-          if (falling[i] || (above >= 0 && s.obj[above] === Obj.ROCK)) {
+          const behind = i - st;
+          if (falling[i] || (behind >= 0 && behind < w * h && isHeavy(s.obj[behind]) && fallSign(s, s.obj[behind]) === dir)) {
             if (s.helmet > 0 && d === s.p) {
               s.helmet--;
               clearObj(s, i);
               rec?.events.push({ t: 'helmet', a: d });
               moved = true;
             } else {
-              // A pilha inteira desce junto sobre o explorador (não só a rocha de baixo).
-              for (let c = i; c >= 0 && s.obj[c] === Obj.ROCK; c -= w) {
-                moveObj(s, c, c + w);
-                rec?.events.push({ t: 'fall', a: c, b: c + w });
+              // A pilha inteira cai junto sobre o explorador (não só a pedra da ponta).
+              for (let c = i; c >= 0 && c < w * h && isHeavy(s.obj[c]) && fallSign(s, s.obj[c]) === dir; c -= st) {
+                const kind = s.obj[c];
+                moveObj(s, c, c + st);
+                rec?.events.push({ t: kind === Obj.FLOAT ? 'rise' : 'fall', a: c, b: c + st });
               }
               die(s, 'crush', rec, d);
               snap(s, rec);
-              return;
+              return null;
             }
           }
           falling[i] = 0;
@@ -483,7 +508,7 @@ function gravity(s: State, rec?: Recorder) {
           moveObj(s, i, d);
           falling[i] = 0;
           falling[d] = 1;
-          rec?.events.push({ t: 'fall', a: i, b: d });
+          rec?.events.push({ t: o === Obj.FLOAT ? 'rise' : 'fall', a: i, b: d });
           if (s.floor[d] === Floor.LAVA) {
             sinkIfLava(s, d, rec);
             falling[d] = 0;
@@ -492,7 +517,14 @@ function gravity(s: State, rec?: Recorder) {
         } else falling[i] = 0;
       }
     }
-    if (!moved) break;
+    return moved;
+  };
+  for (let guard = 0; guard < h + 2; guard++) {
+    const down = pass(1);
+    if (down === null) return;
+    const up = pass(-1);
+    if (up === null) return;
+    if (!down && !up) break;
     snap(s, rec);
   }
 }
@@ -574,7 +606,7 @@ function moveShades(s: State, rec?: Recorder) {
   if (moved) snap(s, rec);
 }
 
-const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN, Obj.CRATE, Obj.CART, Obj.PLANKS]);
+const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.FLOAT, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN, Obj.CRATE, Obj.CART, Obj.PLANKS]);
 
 export function explode(s: State, at: number, rec?: Recorder, hurtsPlayer = true) {
   rec?.events.push({ t: 'boom', a: at });
@@ -694,7 +726,7 @@ export function signature(s: State, timed: boolean): string {
   for (let i = 0; i < sigBuf.length; i += 4096) {
     str += String.fromCharCode.apply(null, sigBuf.subarray(i, i + 4096) as unknown as number[]);
   }
-  return `${s.p}|${s.p2 ?? ''}|${s.gems}|${s.keys}|${s.flip ? 1 : 0}|${timed ? s.turn % 4 : 0}|${str}`;
+  return `${s.p}|${s.p2 ?? ''}|${s.gems}|${s.keys}|${s.flip ? 1 : 0}${s.grav ? 1 : 0}|${timed ? s.turn % 4 : 0}|${str}`;
 }
 
 export function remainingGems(s: State): number {

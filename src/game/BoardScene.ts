@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { barrierUp, doorsOpen, exitOpen, geyserPhase, isCrawler, isRail, lightMap } from '../core/rules.ts';
+import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, lightMap } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
 import { sfx } from './audio.ts';
@@ -207,6 +207,37 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  // ---------- Ruínas Invertidas: aviso da gravidade invertida ----------
+
+  private gravGfx?: Phaser.GameObjects.Graphics;
+
+  /** Com a gravidade invertida, uma faixa âmbar com setas fica no alto do tabuleiro (é para lá que as rochas caem). */
+  private drawGravity(s: State) {
+    if (!s.grav) {
+      this.gravGfx?.clear();
+      return;
+    }
+    this.gravGfx ??= this.add.graphics().setDepth(DEPTH.fx - 2);
+    const g = this.gravGfx;
+    g.clear();
+    const cs = this.cs;
+    const x0 = this.ox;
+    const y0 = this.oy;
+    const W = s.w * cs;
+    for (let k = 0; k < 6; k++) {
+      g.fillStyle(0xffb43a, 0.24 * (1 - k / 6));
+      g.fillRect(x0, y0 + k * cs * 0.07, W, cs * 0.07);
+    }
+    g.fillStyle(0xffd27a, 0.85);
+    const n = Math.max(2, Math.floor(s.w / 2));
+    for (let k = 0; k < n; k++) {
+      const cx = x0 + ((k + 0.5) * W) / n;
+      const cy = y0 + cs * 0.5;
+      const r = cs * 0.13;
+      g.fillTriangle(cx - r, cy + r * 0.6, cx + r, cy + r * 0.6, cx, cy - r * 0.8);
+    }
+  }
+
   private layout() {
     const { w, h } = this.state;
     const r = this.rect;
@@ -223,6 +254,7 @@ export class BoardScene extends Phaser.Scene {
     }
     this.drawFrame();
     this.drawFog(this.state);
+    this.drawGravity(this.state);
     this.vignette.setPosition(0, 0);
     this.vignette.setDisplaySize(this.scale.width, this.scale.height);
   }
@@ -267,6 +299,7 @@ export class BoardScene extends Phaser.Scene {
     if (!animate) {
       // Editor do Criativo: redesenha a cada pincelada, sem a animação de entrada.
       this.drawFog(state);
+      this.drawGravity(state);
       return;
     }
     // Entrada suave do tabuleiro.
@@ -515,6 +548,8 @@ export class BoardScene extends Phaser.Scene {
         return `junc${f - Floor.JUNC_R}`;
       case Floor.SWITCH:
         return s.flip ? 'switch1' : 'switch0';
+      case Floor.GRAVITY:
+        return s.grav ? 'rune1' : 'rune0';
       case Floor.RED:
         return barrierUp(s, i) ? 'redUp' : 'redDown';
       case Floor.BLUE:
@@ -565,6 +600,8 @@ export class BoardScene extends Phaser.Scene {
         return 'torchLit';
       case Obj.SHADE:
         return 'shade';
+      case Obj.FLOAT:
+        return 'floater';
       case Obj.PLANKS:
         return 'planks';
       default:
@@ -574,7 +611,7 @@ export class BoardScene extends Phaser.Scene {
 
   private createObj(s: State, i: number, animate: boolean): ObjSprite {
     const type = s.obj[i];
-    const img = this.add.image(0, 0, this.objKey(s, i)).setDepth(DEPTH.obj + (type === Obj.ROCK ? 1 : 0));
+    const img = this.add.image(0, 0, this.objKey(s, i)).setDepth(DEPTH.obj + (type === Obj.ROCK || type === Obj.FLOAT ? 1 : 0));
     if (type === Obj.CRAWLER_L) img.setFlipX(true);
     // Vulto: respira (some e volta um pouco) o tempo todo.
     if (type === Obj.SHADE) this.tweens.add({ targets: img, alpha: 0.72, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -618,6 +655,7 @@ export class BoardScene extends Phaser.Scene {
   private sync(prev: State, next: State, dur: number, teleport: boolean): Promise<void> {
     this.state = next;
     this.drawFog(next);
+    this.drawGravity(next);
     const tasks: Promise<void>[] = [];
     const tween = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) =>
       new Promise<void>((resolve) => {
@@ -660,10 +698,12 @@ export class BoardScene extends Phaser.Scene {
       o.type = type;
       if (o.cell !== i) {
         const p = this.pos(i);
-        const falling = i === o.cell + next.w && type !== Obj.CART;
+        // Queda: para baixo, ou para cima (pedra-pluma, gravidade invertida).
+        const fs = fallSign(next, type);
+        const falling = fs !== 0 && i === o.cell + fs * next.w;
         o.cell = i;
         tasks.push(tween({ targets: o.img, x: p.x, y: p.y, ease: falling ? 'Quad.easeIn' : type === Obj.CART ? 'Linear' : 'Sine.easeInOut' }));
-        if (falling) this.time.delayedCall(Math.max(0, dur - 10), () => this.landCheck(next, i));
+        if (falling) this.time.delayedCall(Math.max(0, dur - 10), () => this.landCheck(next, i, fs));
       }
     }
     for (const [id, o] of this.objs) {
@@ -752,13 +792,13 @@ export class BoardScene extends Phaser.Scene {
     this.burst(from, 0x7dffd4, 10);
   }
 
-  private landCheck(s: State, i: number) {
-    const below = i + s.w;
-    if (below >= s.obj.length || s.obj[below] !== Obj.NONE || below === s.p) {
+  private landCheck(s: State, i: number, sign = 1) {
+    const below = i + sign * s.w;
+    if (below < 0 || below >= s.obj.length || s.obj[below] !== Obj.NONE || below === s.p) {
       sfx('fall');
       this.chunks.setParticleTint(Phaser.Display.Color.HexStringToColor(REGIONS[this.region].palette.rockDark).color);
       const p = this.pos(i);
-      this.chunks.explode(4, p.x, p.y + this.cs * 0.4);
+      this.chunks.explode(4, p.x, p.y + this.cs * 0.4 * sign);
       this.cameras.main.shake(70, 0.0025);
     }
   }
@@ -799,6 +839,7 @@ export class BoardScene extends Phaser.Scene {
         this.chunks.explode(8, p.x, p.y);
         break;
       case Obj.ROCK:
+      case Obj.FLOAT:
         if (next.floor[o.cell] !== Floor.LAVA) {
           this.chunks.setParticleTint(tint(pal.rock));
           this.chunks.explode(10, p.x, p.y);
@@ -908,6 +949,15 @@ export class BoardScene extends Phaser.Scene {
           break;
         case 'dissolve':
           sfx('gem', 2);
+          break;
+        case 'gravity':
+          sfx('teleport');
+          haptic('medium');
+          // O mundo vira: clarão na cor da runa e um tranco na câmera.
+          if (e.up) this.cameras.main.flash(180, 255, 190, 90);
+          else this.cameras.main.flash(180, 110, 230, 210);
+          this.cameras.main.shake(200, 0.006);
+          this.burst(e.a, e.up ? 0xffc24a : 0x6fe3cf, 22);
           break;
         case 'slide':
           sfx('slide');

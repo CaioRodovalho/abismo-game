@@ -108,6 +108,14 @@ const GROUPS: { id: string; name: string; pieces: Piece[] }[] = [
       { ch: 'w', name: 'Vulto', keys: (r) => [F(r), 'shade'] },
     ],
   },
+  {
+    id: 'ruins',
+    name: 'Ruínas',
+    pieces: [
+      { ch: 'U', name: 'Runa', keys: () => ['rune0'] },
+      { ch: 'o', name: 'Pedra-pluma', keys: (r) => [F(r), 'floater'] },
+    ],
+  },
 ];
 
 const MIN_W = 7;

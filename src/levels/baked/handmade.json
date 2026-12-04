@@ -110,5 +110,21 @@
  "shadow-4": {
   "par": 14,
   "solution": "WRRDRDDDDLLRRRD"
+ },
+ "ruins-1": {
+  "par": 19,
+  "solution": "ULLLRRDDDLLRRRRRLLD"
+ },
+ "ruins-2": {
+  "par": 26,
+  "solution": "RRRRRDLLLRDDLLDLRRRRRRLLLD"
+ },
+ "ruins-3": {
+  "par": 28,
+  "solution": "RDRRRURRLLDLDDRRRLLLLLLRRRDD"
+ },
+ "ruins-4": {
+  "par": 27,
+  "solution": "RRDRRURRLDLDDDDRRLLLLLLRRRD"
  }
 }

@@ -34,6 +34,8 @@ export const Floor = {
   JUNC_D: 20,
   JUNC_L: 21,
   JUNC_U: 22,
+  /** Ruínas Invertidas: pisar inverte a gravidade (rochas caem para cima, pedras-pluma para baixo). */
+  GRAVITY: 23,
 } as const;
 export type FloorT = (typeof Floor)[keyof typeof Floor];
 
@@ -64,6 +66,8 @@ export const Obj = {
   TORCH_LIT: 18,
   /** Vulto: persegue o explorador pelos túneis, não entra na luz e se desfaz em diamante quando ela chega nele. */
   SHADE: 19,
+  /** Ruínas Invertidas: pedra-pluma. Igual a uma rocha, mas cai para o lado contrário (sobe). */
+  FLOAT: 20,
 } as const;
 export type ObjT = (typeof Obj)[keyof typeof Obj];
 
@@ -72,7 +76,7 @@ export const DX = [0, 1, 0, -1, 0] as const;
 export const DY = [-1, 0, 1, 0, 0] as const;
 export const WAIT: Dir = 4;
 
-export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine' | 'shadow';
+export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine' | 'shadow' | 'ruins';
 
 export interface State {
   w: number;
@@ -91,6 +95,8 @@ export interface State {
   turn: number;
   /** false: barreiras vermelhas levantadas. true: barreiras azuis levantadas. */
   flip: boolean;
+  /** Ruínas Invertidas: true = gravidade invertida (rochas caem para cima). */
+  grav: boolean;
   dead: DeathReason | null;
   won: boolean;
   /** Golpes extras que a picareta precisa em raízes (cartas podem zerar). */
@@ -147,6 +153,10 @@ export type GameEvent =
   | { t: 'light'; a: number }
   /** Vulto em a se desfez na luz (vira diamante). */
   | { t: 'dissolve'; a: number }
+  /** Runa em a inverteu a gravidade (up = rochas agora caem para cima). */
+  | { t: 'gravity'; a: number; up: boolean }
+  /** Pedra-pluma andou de a até b sozinha (subindo ou, com a gravidade invertida, descendo). */
+  | { t: 'rise'; a: number; b: number }
   | { t: 'win'; a: number }
   | { t: 'death'; a: number; why: DeathReason }
   /** Modo Juntos: um explorador chegou à saída e espera o outro. */

@@ -26,6 +26,8 @@ export const MECHANICS: Record<string, { name: string; icon: string; desc: strin
   torch: { name: 'Tocha', icon: '🕯', desc: 'Encoste para acender. Ilumina 2 casas em volta para sempre. Vultos não entram na luz e se desfazem nela.' },
   shade: { name: 'Vulto', icon: '👻', desc: 'Persegue você pelos túneis escuros a cada tique. Não cava, não entra na luz e vira diamante quando uma tocha acende perto dele.' },
   junction: { name: 'Agulha', icon: '↪', desc: 'O vagonete que passa por ela sai na direção da seta. Pise nela para girar a seta.' },
+  gravity: { name: 'Runa da gravidade', icon: '🌀', desc: 'Pise nela para inverter a gravidade: rochas passam a cair para cima e pedras-pluma para baixo. Pise de novo para desvirar.' },
+  float: { name: 'Pedra-pluma', icon: '🪶', desc: 'Cai para cima! Solta, sobe até bater. Empurra-se de lado, aperta placas e esmaga bichos, igual a uma rocha.' },
   crate: { name: 'Caixote', icon: '📦', desc: 'Empurre em qualquer direção, até para cima. Não cai, aperta placas e pega fogo na lava.' },
 };
 
@@ -54,6 +56,8 @@ export function mechanicsIn(s: State): string[] {
     if (o === Obj.TORCH || o === Obj.TORCH_LIT) found.add('torch');
     if (o === Obj.SHADE) found.add('shade');
     if (f >= Floor.JUNC_R && f <= Floor.JUNC_U) found.add('junction');
+    if (f === Floor.GRAVITY) found.add('gravity');
+    if (o === Obj.FLOAT) found.add('float');
   }
   return [...found];
 }

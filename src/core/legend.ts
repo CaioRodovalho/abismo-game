@@ -16,6 +16,7 @@ import { Floor, Obj, type Level, type State } from './types.ts';
  *  &  rocha no trilho      *  diamante no trilho   x  z  rastejador no trilho (→ ←)
  *  }  {  y  Y  agulhas (direita, esquerda, baixo, cima)
  *  T  tocha apagada   t  tocha acesa   w  vulto
+ *  U  runa da gravidade   o  pedra-pluma
  */
 export const LEGEND: Record<string, [number, number]> = {
   ' ': [Floor.NONE, Obj.NONE],
@@ -67,6 +68,8 @@ export const LEGEND: Record<string, [number, number]> = {
   T: [Floor.NONE, Obj.TORCH],
   t: [Floor.NONE, Obj.TORCH_LIT],
   w: [Floor.NONE, Obj.SHADE],
+  U: [Floor.GRAVITY, Obj.NONE],
+  o: [Floor.NONE, Obj.FLOAT],
 };
 
 const REVERSE = new Map<string, string>();
@@ -114,6 +117,7 @@ export function parseLevel(level: Pick<Level, 'rows' | 'need'>): State {
     keys: 0,
     turn: 0,
     flip: false,
+    grav: false,
     dead: null,
     won: false,
     rootHits: 2,
