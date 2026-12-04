@@ -26,6 +26,30 @@ import './style.css';
 import './menu-parts.css';
 import './menu.css';
 
+/**
+ * Rede de segurança para Android: se o app instalado ocupa a tela inteira (atrás da barra de
+ * status e da barra de navegação) mas o navegador não informa as bordas seguras, reserva um
+ * espaço em cima e embaixo para a barra do perfil e o menu de baixo não ficarem escondidos.
+ */
+function guardInsets() {
+  const root = document.documentElement;
+  if (!/Android/i.test(navigator.userAgent)) return;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const reported = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  probe.remove();
+  const fullBleed = window.innerHeight >= window.screen.height - 2;
+  if (fullBleed && reported === 0) {
+    root.style.setProperty('--sat', '28px');
+    root.style.setProperty('--sab', '44px');
+  } else {
+    root.style.removeProperty('--sat');
+    root.style.removeProperty('--sab');
+  }
+}
+
 async function boot() {
   await loadSave();
   configureAudio(save.settings.sound, save.settings.music);
@@ -92,6 +116,8 @@ async function boot() {
     });
   };
   window.addEventListener('resize', onResize);
+  window.addEventListener('resize', guardInsets);
+  guardInsets();
   window.visualViewport?.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', () => {
     suspendAudio(document.hidden);

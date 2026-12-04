@@ -530,8 +530,11 @@ i.lock::before {
   padding: 0 12px;
 }
 /* Duas portas: Fases e Infinito */
+/* A superfície cresce com o conteúdo (telas estreitas, letra grande): nunca é coberta pela terra. */
 .dz-surface {
-  height: calc(590px + var(--sat));
+  height: auto;
+  min-height: calc(590px + var(--sat));
+  padding-bottom: 118px;
 }
 img.bolt {
   width: 1.15em;
@@ -1625,7 +1628,7 @@ img.bolt {
 }
 @media (max-height: 700px) {
   .dz-surface {
-    height: calc(300px + var(--sat));
+    min-height: 0;
   }
   .dz-logo {
     padding-top: calc(62px + var(--sat));
@@ -3250,7 +3253,7 @@ button.mp-mode.tap:active {
   z-index: 15;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
+  padding: calc(var(--sat) + 8px) 10px calc(var(--sab) + 8px);
   gap: 8px;
   pointer-events: none;
 }
@@ -3574,4 +3577,16 @@ button.mp-mode.tap:active {
   font-weight: 800;
   color: #8fe3a6;
   text-align: center;
+}
+
+/* Desfazer amizade: discreto, no fim do perfil do amigo. */
+.fr-remove {
+  display: block;
+  margin: 22px auto 6px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  color: #ff9b9b;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 110, 110, 0.35);
 }

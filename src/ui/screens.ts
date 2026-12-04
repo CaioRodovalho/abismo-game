@@ -62,6 +62,8 @@ import { MinerPuppet, type PuppetMode } from '../game/miner.ts';
 import { initNotifications, notifyChallenge, scheduleReminders } from '../game/notify.ts';
 import {
   addFriend,
+  isFriend,
+  removeFriend,
   challenge,
   ensureProfile,
   friends,
@@ -2352,6 +2354,27 @@ export function friendsPage(back: () => void = () => home()) {
   });
 }
 
+/** Confirma antes de desfazer a amizade (some da lista dos dois). */
+function unfriendModal(id: string, name: string, back: () => void) {
+  openModal(
+    `<h2>Desfazer amizade?</h2>
+     <p class="muted">${esc(name)} sai da sua lista de amigos e você sai da lista dele. Para voltar, é só adicionar de novo pelo código.</p>
+     <div class="row"><button class="btn stone" data-act="no">Cancelar</button><button class="btn danger" data-act="yes">Desfazer</button></div>`,
+    {
+      no: () => closeModal(),
+      yes: async (b) => {
+        (b as HTMLButtonElement).disabled = true;
+        const ok = await removeFriend(id);
+        closeModal();
+        if (!ok) return toast('Não deu para desfazer agora. Tente de novo com internet.');
+        toast(`${name} não é mais seu amigo.`);
+        haptic('light');
+        back();
+      },
+    },
+  );
+}
+
 /** Perfil de um amigo: personagem com a roupa e picareta dele e os números. */
 export function friendProfilePage(id: string, back: () => void) {
   const el = page(
@@ -2388,7 +2411,15 @@ export function friendProfilePage(id: string, back: () => void) {
         ${old ? '<section class="slab center"><p class="muted small" style="margin:0">Os números deste amigo aparecem quando ele abrir o jogo atualizado.</p></section>' : `<section class="slab vs-card"><p>${vs}</p></section>`}
         <h2 class="mx-sec">Cavernas de ${esc(p.name)}</h2>
         <div data-fcaves><p class="muted small center">Carregando…</p></div>
+        <div data-unfriend></div>
       </div>`;
+    // Só aparece para quem é seu amigo (o perfil também abre pelo placar e pelo Criativo).
+    void isFriend(id).then((yes) => {
+      const slot = box.querySelector<HTMLElement>('[data-unfriend]');
+      if (!yes || !slot) return;
+      slot.innerHTML = `<button class="fr-remove" data-act="unfriend">Desfazer amizade</button>`;
+      slot.querySelector('button')!.addEventListener('click', () => unfriendModal(id, p.name, back));
+    });
     const caves = box.querySelector<HTMLElement>('[data-fcaves]');
     if (caves) void fillFriendCaves(caves, id, p.name, () => friendProfilePage(id, back));
     const [puppet] = puppets(box);

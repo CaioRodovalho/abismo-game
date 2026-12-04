@@ -2,9 +2,18 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <script>
+      // Só o iPhone desenha atrás da barra de status (e informa as bordas certinho).
+      // No Android (Samsung Internet, Chrome), "cover" fazia o topo e o rodapé sumirem atrás das barras.
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+        document.getElementById('vp').content += ', viewport-fit=cover';
+      }
+    </script>
     <meta name="theme-color" content="#0a121c" />
-    <meta name="color-scheme" content="dark" />
+    <!-- O jogo já é escuro: impede o "modo escuro" do navegador (Samsung Internet) de repintar as cores. -->
+    <meta name="color-scheme" content="dark only" />
+    <meta name="supported-color-schemes" content="dark" />
     <title>ABISMO — Guardiões das Profundezas</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />

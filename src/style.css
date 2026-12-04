@@ -3,6 +3,11 @@
    Ouro + pedra + azul-caverna. Títulos em Lilita One, textos em Nunito.
    ===================================================================== */
 :root {
+  /* O jogo já é escuro: "only" pede ao navegador para não escurecer/inverter as cores sozinho. */
+  color-scheme: only dark;
+  /* Letra do sistema grande não deve estourar a tela (o jogo já é feito para o celular). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   --bg: #070d18;
   --ink: #fff4dc;
   --muted: #a9b8cf;
@@ -20,6 +25,12 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+/* O Samsung Internet só deixa de aplicar o modo escuro dele quando o site declara um tema escuro assim. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: only dark;
+  }
 }
 html,
 body {

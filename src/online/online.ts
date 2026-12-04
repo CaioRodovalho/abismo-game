@@ -275,6 +275,30 @@ export async function addFriend(code: string): Promise<{ name?: string; error?: 
   return { name: row?.name };
 }
 
+/** Se a pessoa está na sua lista de amigos. */
+export async function isFriend(id: string): Promise<boolean> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c || p.id === id) return false;
+  const { data } = await c.from('friends').select('friend_id').eq('user_id', p.id).eq('friend_id', id).limit(1);
+  return !!data?.length;
+}
+
+/**
+ * Desfaz a amizade dos dois lados (a regra do banco deixa apagar as linhas em que você é
+ * qualquer um dos dois). Os desafios já enviados continuam no histórico.
+ */
+export async function removeFriend(id: string): Promise<boolean> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return false;
+  const { error } = await c
+    .from('friends')
+    .delete()
+    .or(`and(user_id.eq.${p.id},friend_id.eq.${id}),and(user_id.eq.${id},friend_id.eq.${p.id})`);
+  return !error;
+}
+
 /** Desafia um amigo no Puzzle do dia de hoje. */
 export async function challenge(friendId: string, day: string): Promise<boolean> {
   const p = await ensureProfile();
