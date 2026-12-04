@@ -1,6 +1,6 @@
 import type { CardId } from '../core/cards.ts';
 import type { RegionId } from '../core/types.ts';
-import { storageGet, storageSet } from './platform.ts';
+import { storageGet, storageSet, storageSetNow } from './platform.ts';
 
 const KEY = 'abismo-v6';
 
@@ -54,6 +54,8 @@ export interface SaveData {
   dailyLog: { day: string; won: boolean; gestures: number; timeMs: number; sent: boolean } | null;
   /** Até quando não mostrar o convite de instalar na tela inicial ("agora não"). */
   installSnooze: number;
+  /** Quando o progresso mudou pela última vez (ms). Decide qual save vence na nuvem. */
+  savedAt: number;
 }
 
 export const fresh = (): SaveData => ({
@@ -94,22 +96,27 @@ export const fresh = (): SaveData => ({
   settings: { sound: true, music: true, haptics: true, notify: true },
   dailyLog: null,
   installSnooze: 0,
+  savedAt: 0,
 });
 
 export let save: SaveData = fresh();
+
+/** Junta um save lido (do aparelho ou da nuvem) com os campos padrão das versões novas. */
+function hydrate(data: Partial<SaveData>): SaveData {
+  return {
+    ...fresh(),
+    ...data,
+    stats: { ...fresh().stats, ...data.stats },
+    settings: { ...fresh().settings, ...data.settings },
+    coop: { stars: { ...data.coop?.stars } },
+  } as SaveData;
+}
 
 export async function loadSave() {
   const raw = await storageGet(KEY);
   if (raw) {
     try {
-      const data = JSON.parse(raw);
-      save = {
-        ...fresh(),
-        ...data,
-        stats: { ...fresh().stats, ...data.stats },
-        settings: { ...fresh().settings, ...data.settings },
-        coop: { stars: { ...data.coop?.stars } },
-      };
+      save = hydrate(JSON.parse(raw));
       migrateInfinite();
       return;
     } catch {
@@ -150,10 +157,33 @@ function migrateInfinite() {
 }
 
 let timer = 0;
+const listeners: (() => void)[] = [];
+/** Avisa quando o progresso muda (a nuvem usa isso para subir o save). */
+export const onPersist = (fn: () => void) => listeners.push(fn);
+
 export function persist() {
+  save.savedAt = Date.now();
   clearTimeout(timer);
-  timer = window.setTimeout(() => storageSet(KEY, JSON.stringify(save)), 120);
+  timer = window.setTimeout(() => {
+    storageSet(KEY, JSON.stringify(save));
+    for (const fn of listeners) fn();
+  }, 120);
 }
+
+/**
+ * Troca o progresso inteiro (veio da nuvem) e grava já no aparelho.
+ * Quem chama recarrega o app logo depois, para todas as telas lerem o save novo.
+ */
+export async function replaceSave(data: Partial<SaveData>) {
+  clearTimeout(timer);
+  save = hydrate(data);
+  migrateInfinite();
+  await storageSetNow(KEY, JSON.stringify(save));
+}
+
+/** Um save que ainda não tem progresso de verdade (aparelho novo). */
+export const isBlankSave = (d: Partial<SaveData> = save) =>
+  !d.xp && !Object.keys(d.stars ?? {}).length && !d.infiniteBest && (d.skins?.length ?? 1) <= 1 && !d.dailyWins;
 
 export function resetSave() {
   const name = save.name;

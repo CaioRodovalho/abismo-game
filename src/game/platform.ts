@@ -51,6 +51,16 @@ export function storageSet(key: string, value: string) {
   if (isNative) Preferences.set({ key, value }).catch(() => {});
 }
 
+/** Igual a storageSet, mas espera gravar de verdade (antes de recarregar o app). */
+export async function storageSetNow(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* armazenamento cheio ou bloqueado */
+  }
+  if (isNative) await Preferences.set({ key, value }).catch(() => {});
+}
+
 export async function initPlatform(onBack: () => void, onPause: () => void) {
   if (!isNative) {
     document.addEventListener('visibilitychange', () => document.hidden && onPause());

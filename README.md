@@ -16,6 +16,12 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.7
+
+- **Modo Dupla** (antes Brasa e Geada): sem poderes, as regras normais do jogo; 8 fases novas de 9 colunas, verificadas para que nenhum jogador passe sozinho. Jogar junto agora pede o modo primeiro.
+- **Salvar progresso com Google** (Ajustes e Perfil): liga o Google à conta anônima do aparelho (mesmo id, mantém amigos e placar). O save inteiro vai para a tabela `saves`; vence o mais recente. Em outro celular, entrar com o mesmo Google pergunta qual progresso manter.
+- Precisa rodar o trecho novo do `supabase/schema.sql` (tabela `saves`) e, no Android, `npm run android:sync` (link `com.abismo.game://login`).
+
 ## Novidades da v7.6
 
 - **Jogar junto** virou um menu de modos: Brasa e Geada (disponível), Corrida e Puzzle em conjunto (em breve).

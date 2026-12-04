@@ -82,6 +82,7 @@ import { exitApp, haptic, isNative, setHaptics } from '../game/platform.ts';
 import { dailyLevel } from '../game/pool.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { persist, resetSave, save } from '../game/save.ts';
+import { accountSlot, fillAccount } from './accountUi.ts';
 import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
 import { canInstall, installSheet, maybeOfferInstall } from './install.ts';
@@ -1497,6 +1498,7 @@ function profilePage() {
      </section>
      ${statsGrid({ ...myStats(), stars: total })}
      <div class="mx-col">
+       ${accountSlot()}
        ${onlineEnabled() ? '<button class="big3d b-sky" data-act="friends"><span class="b3-ic">👥</span><span><b>Amigos</b><small>Ranking do Infinito e perfil dos amigos</small></span><i class="go">›</i></button>' : ''}
        <h2 class="mx-sec">Coleção</h2>
        <div class="pf-tiles">
@@ -1512,6 +1514,7 @@ function profilePage() {
       friends: () => friendsPage(() => profilePage()),
     },
   );
+  void fillAccount(el);
   const [me] = puppets(el);
   el.querySelector('.pf-hero canvas')?.addEventListener('click', () => {
     me?.cheer();
@@ -2198,7 +2201,7 @@ export function settings(back: () => void, inGame = false) {
   const st = save.settings;
   const toggle = (k: keyof typeof st, label: string, icon: string) =>
     `<button class="toggle ${st[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" role="switch" aria-checked="${st[k]}"><span>${icon} ${label}</span><i></i></button>`;
-  page(
+  const el = page(
     {
       tab: current?.tab ?? 'home',
       key: inGame ? 'settings-game' : 'settings',
@@ -2210,6 +2213,7 @@ export function settings(back: () => void, inGame = false) {
       solo: inGame,
     },
     `<div class="mx-col">
+       ${inGame ? '' : accountSlot()}
        <section class="slab toggles">
          ${toggle('sound', 'Efeitos sonoros', '🔊')}
          ${toggle('music', 'Música', '🎵')}
@@ -2267,6 +2271,7 @@ export function settings(back: () => void, inGame = false) {
         ),
     },
   );
+  void fillAccount(el);
 }
 
 /** Botão voltar do Android dentro dos menus. */

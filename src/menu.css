@@ -3022,3 +3022,97 @@ button.mp-mode.tap:active {
 .tip-banner.auto-hide {
   cursor: pointer;
 }
+
+/* Conta Google (Ajustes e Perfil). */
+.slab.acct {
+  display: grid;
+  gap: 10px;
+}
+.acct-head {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+.acct-head b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 17px/1.1 var(--display);
+}
+.acct-head small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.acct-head.warn {
+  background: rgba(255, 180, 80, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 180, 80, 0.35);
+}
+.acct-head.warn b {
+  color: #ffc46b;
+}
+.acct-head.ok {
+  background: rgba(95, 224, 194, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(95, 224, 194, 0.35);
+}
+.acct-head.ok b {
+  color: #7ff0d3;
+}
+.g-ic {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 0 #c9d2e3, 0 8px 18px rgba(0, 0, 0, 0.3);
+  font: 800 16px/1 var(--body);
+  color: #1f2430;
+  cursor: pointer;
+}
+.btn-google:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c9d2e3;
+}
+.btn-google:disabled {
+  opacity: 0.7;
+}
+.save-pick {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 2px rgba(150, 180, 255, 0.2);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.save-pick span {
+  font: 900 11px/1 var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.save-pick b {
+  font: 400 20px/1.1 var(--display);
+}
+.save-pick small {
+  color: var(--muted);
+}
+.save-pick:active {
+  box-shadow: inset 0 0 0 2px #5fe0c2;
+}

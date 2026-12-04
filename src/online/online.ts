@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { levelInfo } from '../game/meta.ts';
+import { isNative } from '../game/platform.ts';
 import { save } from '../game/save.ts';
 
 /**
@@ -71,8 +72,20 @@ export interface Challenge {
 
 function client(): SupabaseClient | null {
   if (!onlineEnabled()) return null;
-  sb ??= createClient(URL!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'abismo-online' } });
+  // PKCE: o login do Google volta com um código (no site, na URL; no app, pelo link com.abismo.game://login).
+  sb ??= createClient(URL!, KEY!, {
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'abismo-online', flowType: 'pkce', detectSessionInUrl: !isNative },
+  });
   return sb;
+}
+
+/** Cliente do Supabase para a conta (login com Google). */
+export const authClient = () => client();
+
+/** Esquece o perfil em memória (trocou de conta). */
+export function forgetProfile() {
+  me = null;
+  lastPushed = '';
 }
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

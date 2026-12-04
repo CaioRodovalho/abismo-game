@@ -11,6 +11,9 @@ import { loadSave, save } from './game/save.ts';
 import { $, closeModal, modalOpen } from './ui/dom.ts';
 import { initInstall, maybeOfferInstall } from './ui/install.ts';
 import { pushStats } from './online/online.ts';
+import { flushUpload, initAccount } from './online/account.ts';
+import { chooseSave } from './ui/accountUi.ts';
+import { toast } from './ui/dom.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
 import { backFromMenus, boardPage, checkInbox, codex, energyPage, home, joinFromLink, levels, mapPage, quitPrompt, refreshTop, revealRegion, roomPage, settings, shopPage, togetherPage } from './ui/screens.ts';
@@ -93,7 +96,10 @@ async function boot() {
     // Ao voltar para o jogo, procura desafios novos de amigos.
     if (!document.hidden) void checkInbox();
     // Ao sair do app, publica os números para os amigos.
-    else void pushStats(true);
+    else {
+      void pushStats(true);
+      void flushUpload();
+    }
   });
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
   document.addEventListener('keydown', unlockAudio);
@@ -124,6 +130,8 @@ async function boot() {
   $('#boot').remove();
   scene.setRendering(false);
   home();
+  // Conta Google: volta do login, troca de aparelho e save na nuvem.
+  void initAccount({ toast, choose: chooseSave });
   // Abriu por um link de sala (?sala=ABCD): entra direto.
   void joinFromLink();
 }
