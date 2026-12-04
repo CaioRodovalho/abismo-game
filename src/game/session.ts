@@ -32,7 +32,8 @@ export class Session {
   move(d: Dir): { next: State; rec: Recorder } | null {
     const rec: Recorder = { events: [], frames: [] };
     // No jogo, o passo move só o explorador; o mundo anda no relógio (tick).
-    const next = step(this.state, d, rec, this.timed);
+    // Carta "Visão do Guardião" (tempo congelado): o relógio para e cada passo seu é um turno do mundo.
+    const next = step(this.state, d, rec, this.timed && !this.run?.freeze);
     if (!next) return null;
     this.history.push(this.state);
     this.state = next;

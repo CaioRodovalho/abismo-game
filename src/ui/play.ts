@@ -116,6 +116,8 @@ export function initPlay(board: BoardScene) {
     undo: () => (overriding() ? undefined : undo()),
     restart: () => (overriding() ? override!.restart() : restartConfirm()),
     dynamite: () => (overriding() ? undefined : blast()),
+    // Tempo congelado: fica parado e deixa o mundo andar um turno (bichos, pavio, gêiseres).
+    wait: () => (overriding() || !frozen() ? undefined : void input(4)),
   });
   window.addEventListener('keydown', (e) => {
     if ((!session && !overriding()) || modalOpen() || $('#hud').hidden) return;
@@ -350,6 +352,9 @@ function start(level: Level) {
 
 // ---------- O tempo corre sozinho ----------
 
+/** Carta "Visão do Guardião" numa caverna com tempo: o mundo só anda quando o jogador age. */
+const frozen = () => !!session?.timed && !!run?.freeze;
+
 /** Intervalo do tempo nesta caverna (0 = parado). */
 function tickInterval() {
   if (!session?.timed) return 0;
@@ -466,6 +471,7 @@ function hud() {
   undoBtn.toggleAttribute('disabled', !session.canUndo() || charges === 0);
   $('em', undoBtn).textContent = charges === Infinity ? '' : String(charges);
   $('[data-act=restart]').hidden = daily || (sp && !special!.undo);
+  $('[data-act=wait]').hidden = !frozen();
   const dyn = $('[data-act=dynamite]');
   dyn.hidden = !run || run.dynamite <= 0;
   $('em', dyn).textContent = run ? String(run.dynamite) : '';
@@ -551,7 +557,7 @@ function track(events: GameEvent[]) {
 
 async function input(d: Dir, repeat = false) {
   if (overriding()) return override!.input(d, repeat);
-  if (!session || ended || modalOpen() || d === 4) return;
+  if (!session || ended || modalOpen() || (d === 4 && !frozen())) return;
   if (scene.busy) {
     // Só gestos novos entram na fila; arrastar o dedo ou segurar a tecla não acumula passos.
     if (!repeat) queued = d;

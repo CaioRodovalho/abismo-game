@@ -54,7 +54,7 @@ export const CARDS: CardDef[] = [
   { id: 'phoenix', rarity: 'epic', name: 'Pena de Fênix', icon: '🪶', desc: 'Ao morrer, volte um passo no tempo em vez de perder vida.' },
   { id: 'hourglass', rarity: 'epic', name: 'Ampulheta', icon: '⌛', desc: 'Desfazer ilimitado nesta expedição.', max: 1 },
   { id: 'abyssHeart', rarity: 'legendary', name: 'Coração do Abismo', icon: '✦', desc: '+2 vidas e cura total.', max: 1 },
-  { id: 'guardianSight', rarity: 'legendary', name: 'Visão do Guardião', icon: '👁', desc: 'Congela o tempo: criaturas, bombas e gêiseres só andam quando você anda.', max: 1 },
+  { id: 'guardianSight', rarity: 'legendary', name: 'Visão do Guardião', icon: '👁', desc: 'Congela o tempo: criaturas, bombas e gêiseres só andam quando você anda (ou toca em ⏳ Esperar).', max: 1 },
 ];
 
 export const cardById = (id: CardId) => CARDS.find((c) => c.id === id)!;
