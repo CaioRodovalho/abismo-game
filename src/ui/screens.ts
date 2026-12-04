@@ -2483,11 +2483,11 @@ async function pushTest(btn: HTMLButtonElement) {
         r.why === 'missing'
           ? 'No Supabase, a função precisa existir com o nome exato <b>send-push</b> (Edge Functions → Deploy).'
           : /Failed to send/i.test(r.detail ?? '')
-            ? 'O navegador não conseguiu chamar a função send-push. Confira se a versão publicada é a mais nova (com os cabeçalhos <b>CORS</b>) e se a opção de verificar JWT não está bloqueando.'
+            ? 'O navegador não conseguiu chamar a função send-push. Abra Supabase → Edge Functions → send-push → <b>Logs</b>: se aparecer erro ao iniciar (boot), o código publicado não está rodando.'
             : `A função send-push deu erro. Veja em Supabase → Edge Functions → send-push → <b>Logs</b>. <small class="muted">(${esc(r.detail ?? '')})</small>`;
     } else if (!r.sent) {
       title = 'Aparelho inscrito, mas o envio falhou';
-      body = `Há ${r.subs} aparelho(s) inscrito(s). O envio costuma falhar quando as <b>chaves VAPID</b> nos Secrets do Supabase estão erradas ou faltando. Veja os Logs da função.`;
+      body = `Há ${r.subs} aparelho(s) inscrito(s). O envio costuma falhar quando as <b>chaves VAPID</b> nos Secrets do Supabase estão erradas ou faltando.${r.why ? ` <small class="muted">(${esc(r.why)})</small>` : ''}`;
     } else {
       title = 'Teste enviado! 🔔';
       body = 'Deve aparecer agora na barra de notificações. Se apareceu, o celular e a função estão certos. Se os lembretes automáticos não chegarem, o que falta é o <b>agendamento (Cron)</b> a cada 5 minutos.';

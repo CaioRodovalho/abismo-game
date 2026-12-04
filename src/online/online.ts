@@ -296,15 +296,25 @@ export async function savePushSub(row: PushRow): Promise<boolean> {
 }
 
 /** Pede ao servidor uma notificação de teste para os aparelhos desta conta. */
-export async function testPush(): Promise<{ ok: true; subs: number; sent: number } | { ok: false; why: 'offline' | 'missing' | 'error'; detail?: string }> {
+export async function testPush(): Promise<
+  { ok: true; subs: number; sent: number; why?: string } | { ok: false; why: 'offline' | 'missing' | 'error'; detail?: string }
+> {
   const c = client();
   if (!c || !(await ensureProfile())) return { ok: false, why: 'offline' };
   const { data, error } = await c.functions.invoke('send-push', { body: { test: true } });
   if (error) {
-    const status = (error as { context?: { status?: number } }).context?.status;
-    return { ok: false, why: status === 404 ? 'missing' : 'error', detail: `${status ?? ''} ${error.message}` };
+    const ctx = (error as { context?: Response }).context;
+    const status = ctx?.status;
+    let said = '';
+    try {
+      const j = await ctx?.clone().json();
+      said = j?.error ?? j?.message ?? j?.msg ?? '';
+    } catch {
+      /* corpo não é JSON */
+    }
+    return { ok: false, why: status === 404 && !said ? 'missing' : 'error', detail: `${status ?? ''} ${said || error.message}`.trim() };
   }
-  return { ok: true, subs: data?.subs ?? 0, sent: data?.sent ?? 0 };
+  return { ok: true, subs: data?.subs ?? 0, sent: data?.sent ?? 0, why: data?.why ?? undefined };
 }
 
 /** Apaga a inscrição (desligou as notificações). */
