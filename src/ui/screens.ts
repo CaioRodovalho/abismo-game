@@ -86,9 +86,10 @@ import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, s
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
 import { canInstall, installSheet, maybeOfferInstall } from './install.ts';
 import { nav } from './nav.ts';
+import { walletHtml } from './wallet.ts';
 import { ROLE_ICON, ROLE_NAME, type Who } from '../core/coop.ts';
 import { COOP_LEVELS } from '../levels/coop.ts';
-import { localMode } from '../online/link.ts';
+import { localMode, onLobby, onlinePlayers, updateLobby } from '../online/link.ts';
 import {
   coopDone,
   coopStarsTotal,
@@ -733,7 +734,7 @@ function unlockModal(r: RegionId) {
      ${
        prevOpen
          ? `<div class="unlock-req"><span>Conclua <b>${def.unlockAfter} fases</b> em ${prev ? REGIONS[prev].name : ''}</span><div class="bar"><i style="width:${Math.min(100, (have / def.unlockAfter) * 100)}%"></i><span>${have}/${def.unlockAfter}</span></div></div>
-            <p class="muted small" style="margin:10px 0 4px">ou libere agora:</p>`
+            <p class="muted small" style="margin:10px 0 4px">ou libere agora:</p>${walletHtml(def.price)}`
          : `<p class="muted">Libere ${prev ? REGIONS[prev].name : ''} primeiro.</p>`
      }
      <div class="row"><button class="btn stone" data-act="no">Voltar</button><button class="btn gold" data-act="buy" ${prevOpen ? '' : 'disabled'}>${GEM} ${def.price}</button></div>`,
@@ -780,7 +781,7 @@ function modesPage() {
          .join('')}
        <button class="chal c-daily" data-act="daily">
          <img src="${UI('mode-puzzle.png')}" alt="">
-         <span class="chal-text"><small class="chal-tag">Todo dia</small><b>Puzzle do dia</b><small>${dailyLine}</small><em>Mesma caverna para todos · prêmio ${GEM}25</em></span>
+         <span class="chal-text"><small class="chal-tag">Todo dia</small><b>Puzzle do dia</b><small>${dailyLine}</small><em>Aposte 💎${DAILY_ENTRY} · ganhe 💎${DAILY_REWARD.toLocaleString('pt-BR')}</em></span>
          <span class="chal-cta">${dailyCta}</span>
          ${daily === 'none' ? '<span class="badge-dot">!</span>' : ''}
        </button>
@@ -793,7 +794,7 @@ function modesPage() {
 
        <button class="chal c-coop" data-act="together">
          <span class="chal-duo" aria-hidden="true"><i>🔥</i><i>❄</i></span>
-         <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Modo Juntos</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Brasa e Geada: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
+         <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Jogar junto</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Brasa e Geada: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
          <span class="chal-cta">${inRoom() ? 'Sala ›' : 'Jogar ›'}</span>
        </button>
 
@@ -1036,7 +1037,7 @@ function dailyLockedPage() {
          </div>
        </section>
        <button class="big3d b-sky" data-act="board"><span class="b3-ic">🏆</span><span><b>Placar de hoje</b><small>${won ? 'Veja sua posição e desafie amigos' : 'Veja quem conseguiu e com quantos gestos'}</small></span><i class="go">›</i></button>
-       <p class="muted center small" style="margin:4px 0 0">1 tentativa por dia · entrada 💎${DAILY_ENTRY} · prêmio 💎${DAILY_REWARD}</p>
+       <p class="muted center small" style="margin:4px 0 0">1 tentativa por dia · aposta 💎${DAILY_ENTRY} · prêmio 💎${DAILY_REWARD.toLocaleString('pt-BR')}</p>
      </div>`,
     { board: () => boardPage() },
   );
@@ -1076,7 +1077,7 @@ function dailyPage() {
            <div class="pv"><img class="preview-img ${status === 'none' ? 'hidden-board' : ''}" src="${preview}" alt="Prévia da caverna">${status === 'none' ? '<span>A caverna aparece<br>quando você começar</span>' : ''}</div>
            <div>
              <div class="rule-chip"><img src="${UI('ico-gem.png')}" alt=""><div><small>Entrada</small><b>${DAILY_ENTRY} diamantes</b></div></div>
-             <div class="rule-chip"><img src="${UI('chest.png')}" alt=""><div><small>Prêmio</small><b>${DAILY_REWARD} diamantes</b></div></div>
+             <div class="rule-chip"><img src="${UI('chest.png')}" alt=""><div><small>Prêmio</small><b>${DAILY_REWARD.toLocaleString('pt-BR')} diamantes</b></div></div>
              <div class="rule-chip"><span class="ic">⇄</span><div><small>Limite</small><b>${limit} gestos</b></div></div>
            </div>
          </div>
@@ -1093,7 +1094,7 @@ function dailyPage() {
       start: () => {
         if (save.diamonds < DAILY_ENTRY) return notEnoughGems();
         openModal(
-          `<h2>Começar o puzzle?</h2><p>Custa <b>${DAILY_ENTRY} 💎</b> e você só tem <b>1 tentativa</b> hoje.</p>
+          `<h2>Começar o puzzle?</h2><p>Aposta de <b>${DAILY_ENTRY} 💎</b> para ganhar <b>${DAILY_REWARD.toLocaleString('pt-BR')} 💎</b>. Você só tem <b>1 tentativa</b> hoje.</p>${walletHtml(DAILY_ENTRY)}
            <div class="row"><button class="btn stone" data-act="no">Agora não</button><button class="btn gold" data-act="yes">Começar</button></div>`,
           {
             no: () => closeModal(),
@@ -1157,7 +1158,7 @@ function specialsPage() {
              <li>${sp.limit ? `Limite de movimentos por câmara (${specialLimit(chambers[0].par ?? 20)} na primeira).` : 'Sem limite de movimentos.'}</li>
              <li>Vitória: <b>${sp.reward} 💎</b> e XP.</li>
            </ul>
-           <div class="row"><button class="btn stone" data-act="no">Agora não</button><button class="btn gold" data-act="yes">Entrar · ${GEM} ${sp.entry}</button></div>`,
+           ${walletHtml(sp.entry)}<div class="row"><button class="btn stone" data-act="no">Agora não</button><button class="btn gold" data-act="yes">Entrar · ${GEM} ${sp.entry}</button></div>`,
           {
             no: () => closeModal(),
             yes: () => {
@@ -1223,6 +1224,7 @@ export function energyPage(next?: () => void) {
          <div class="big-num">${save.energy}<span> / ${MAX_ENERGY}</span></div>
          <div class="cells">${Array.from({ length: MAX_ENERGY }, (_, i) => `<i class="${i < save.energy ? 'on' : ''}"></i>`).join('')}</div>
          <p>${full ? 'Energia cheia. Pronto para descer!' : `+1 em <b data-refill>${fmtTime(energyRefillIn())}</b> · cheia em ${fmtTime(energyFullIn())}`}</p>
+         ${full ? '' : walletHtml(price)}
          <button class="btn gold" data-act="refill" style="width:100%;margin-top:8px" ${full ? 'disabled' : ''}>Recarregar · ${GEM} ${price}</button>
          <p class="muted small">Entrar numa fase nova ou começar uma descida do Infinito gasta 1. Morrer, recomeçar e repetir fases concluídas não gastam. A energia volta sozinha: +1 a cada 15 minutos. O preço da recarga dobra a cada compra no mesmo dia.</p>
          ${next && !empty ? '<button class="btn green" data-act="go" style="width:100%;margin-top:6px">Continuar</button>' : ''}
@@ -1805,25 +1807,38 @@ const roomText = (code: string) => {
 };
 const canPlayTogether = () => onlineEnabled() || localMode();
 
-/** Entrada do Modo Juntos: o que é, criar sala ou entrar com código. */
+/** Jogar junto: os modos a dois (Brasa e Geada agora; Corrida e Puzzle em conjunto em breve). */
 export function togetherPage(): void {
   if (inRoom()) return roomPage();
   const done = coopDone();
+  const online = onlinePlayers().length;
+  updateLobby({ name: save.name || 'Explorador', skin: save.skin, pick: save.pick, level: levelInfo().lv });
   page(
-    { tab: 'modes', key: 'together', back: modesPage, title: 'Modo Juntos', sub: 'Dois exploradores, um tabuleiro. Um não passa sem o outro.' },
+    { tab: 'modes', key: 'together', back: modesPage, title: 'Jogar junto', sub: 'Modos para dois jogadores, cada um no seu celular.' },
     `<div class="mx-col">
-       <div class="duo">
-         <div class="duo-card d-fire"><span class="duo-ic">🔥</span><b>Brasa</b><small>Anda na lava<br>Acende bombas<br>Escorrega no gelo</small></div>
-         <div class="duo-card d-frost"><span class="duo-ic">❄</span><b>Geada</b><small>Não escorrega no gelo<br>Gelo rachado aguenta<br>Lava é fatal</small></div>
-       </div>
-       <p class="muted center small" style="margin:0">Os dois usam placas, chaves, rochas e interruptores. Placas abrem portas com alguém em pé nelas.</p>
-       ${
-         canPlayTogether()
-           ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">＋</span><span><b>Criar sala</b><small>Você recebe um código para mandar ao amigo</small></span><i class="go">›</i></button>
-              <button class="big3d b-sky" data-act="join"><span class="b3-ic">⌨</span><span><b>Entrar com código</b><small>O amigo criou a sala? Digite o código dele</small></span><i class="go">›</i></button>`
-           : offlineNote()
-       }
-       <section class="slab center"><b>${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</b><p class="muted small" style="margin:4px 0 0">Quem cria a sala escolhe a fase, entre as que já liberou.</p></section>
+       ${canPlayTogether() ? `<div class="online-pill"><i></i>${online ? `${online} ${online === 1 ? 'jogador online' : 'jogadores online'} agora` : 'Ninguém online agora'}</div>` : ''}
+       <section class="mp-mode live">
+         <div class="mp-head"><span class="mp-duo"><i>🔥</i><i>❄</i></span><div><small class="chal-tag">Cooperativo</small><b>Brasa e Geada</b><p>Cada um tem um poder. Um não passa sem o outro.</p></div></div>
+         <div class="duo small">
+           <div class="duo-card d-fire"><b>🔥 Brasa</b><small>Anda na lava · acende bombas · escorrega no gelo</small></div>
+           <div class="duo-card d-frost"><b>❄ Geada</b><small>Firme no gelo · gelo rachado aguenta · lava é fatal</small></div>
+         </div>
+         ${
+           canPlayTogether()
+             ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">＋</span><span><b>Criar sala</b><small>Chame alguém online ou mande o código</small></span><i class="go">›</i></button>
+                <button class="big3d b-sky" data-act="join"><span class="b3-ic">⌨</span><span><b>Entrar com código</b><small>Recebeu um código? Digite aqui</small></span><i class="go">›</i></button>`
+             : offlineNote()
+         }
+         <p class="mp-progress">${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</p>
+       </section>
+       <section class="mp-mode soon">
+         <span class="soon-tag">Em breve</span>
+         <div class="mp-head"><span class="mp-ic">🏁</span><div><small class="chal-tag">Competitivo</small><b>Corrida</b><p>Os dois começam em cavernas idênticas. Quem resolver primeiro vence.</p></div></div>
+       </section>
+       <section class="mp-mode soon">
+         <span class="soon-tag">Em breve</span>
+         <div class="mp-head"><span class="mp-ic">🧩</span><div><small class="chal-tag">Cooperativo</small><b>Puzzle em conjunto</b><p>Uma caverna grande do Abismo, com rochas, chaves e placas de sempre, resolvida a dois.</p></div></div>
+       </section>
      </div>`,
     {
       create: async (b) => {
@@ -1866,43 +1881,66 @@ function joinModal() {
   setTimeout(() => m.querySelector<HTMLInputElement>('#room-code')?.focus(), 250);
 }
 
-/** Sala: código, quem é quem, fase escolhida e começar. */
+/** Sala: quem é quem, chamar alguém (online ou código), fase e começar. */
 export function roomPage(): void {
   const r = currentRoom();
   if (!r) return togetherPage();
   const me = myWho();
-  const slot = (w: Who) => {
+  const full = !!r.mate;
+  const seat = (w: Who) => {
     const p = playerOf(w);
     return `<div class="seat ${w === 0 ? 'd-fire' : 'd-frost'} ${w === me ? 'me' : ''} ${p ? '' : 'empty'}">
       <span class="seat-role">${ROLE_ICON[w]} ${ROLE_NAME[w]}</span>
-      ${p ? `<img src="${faceOf(p.skin, p.pick)}" alt=""><b>${esc(p.name)}</b><small>${w === me ? 'você' : r.host ? 'convidado' : 'anfitrião'}</small>` : '<span class="seat-wait">?</span><b>Esperando…</b><small>mande o código</small>'}
+      ${p ? `<img src="${faceOf(p.skin, p.pick)}" alt=""><b>${esc(p.name)}</b><small>${w === me ? 'você' : 'parceiro'}</small>` : '<span class="seat-wait">?</span><b>Vaga livre</b><small>chame alguém</small>'}
     </div>`;
   };
+  const L = COOP_LEVELS[r.level];
   const levelsHtml = COOP_LEVELS.map((l, i) => {
     const open = r.host ? coopUnlocked(i) : true;
     const st = save.coop.stars[l.id] ?? 0;
-    return `<button class="lvl-tile ${i === r.level ? 'on' : ''} ${open ? '' : 'locked'}" data-act="lvl" data-i="${i}" ${r.host ? '' : 'disabled'}>
-      <span class="lvl-n">${open ? i + 1 : '<i class="lock"></i>'}</span><b>${esc(l.name)}</b><small>${st ? stars(st) : open ? '–' : 'bloqueada'}</small>
+    return `<button class="lvl-tile ${i === r.level ? 'on' : ''} ${open ? '' : 'locked'}" data-act="lvl" data-i="${i}" ${r.host && open ? '' : 'disabled'}>
+      <span class="lvl-n">${open ? i + 1 : '<i class="lock"></i>'}</span><b>${esc(l.name)}</b><small>${st ? stars(st) : open ? 'nova' : 'bloqueada'}</small>
     </button>`;
   }).join('');
-  const el = page(
-    { tab: 'modes', key: 'room', back: () => leaveRoomConfirm(), title: 'Sala do Modo Juntos', sub: r.host ? 'Você é o anfitrião: escolha os papéis e a fase.' : 'O anfitrião escolhe os papéis e a fase.' },
+  const others = onlinePlayers().filter((p) => p.id !== r.me.id && p.id !== r.mate?.id);
+  const onlineHtml = others.length
+    ? `<ol class="board friends online-list">${others
+        .slice(0, 12)
+        .map(
+          (p) => `<li><img src="${faceOf(p.skin, p.pick)}" alt=""><span class="who"><b>${esc(p.name)}</b><small>${p.level ? `Nível ${p.level} · ` : ''}${p.room ? 'em outra sala' : 'online agora'}</small></span>
+            <button class="btn ${p.room ? 'stone' : 'gold'} small" data-act="call" data-id="${p.id}" data-name="${esc(p.name)}" ${p.room ? 'disabled' : ''}>${p.room ? 'Ocupado' : 'Convidar'}</button></li>`,
+        )
+        .join('')}</ol>`
+    : '<p class="muted center small" style="margin:4px 0">Ninguém mais online agora. Mande o código pelo WhatsApp.</p>';
+  page(
+    { tab: 'modes', key: 'room', back: () => leaveRoomConfirm(), title: 'Brasa e Geada', sub: r.host ? 'Você criou a sala: escolha os papéis e a fase.' : 'Quem criou a sala escolhe os papéis e a fase.' },
     `<div class="mx-col">
-       <section class="slab room-code">
-         <div><small>Código da sala</small><b class="code">${r.code}</b></div>
-         <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="share">Convidar</button></div>
+       <div class="seats">${seat(0)}${r.host ? '<button class="swap" data-act="swap" aria-label="Trocar papéis">⇄</button>' : '<span class="swap ghost">⇄</span>'}${seat(1)}</div>
+       ${
+         !full
+           ? `<section class="slab room-invite">
+                <div class="slab-title"><h2>Chame alguém</h2><span class="online-pill small"><i></i>${others.length} online</span></div>
+                ${onlineHtml}
+                <div class="room-code">
+                  <div><small>ou mande o código</small><b class="code">${r.code}</b></div>
+                  <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="share">WhatsApp</button></div>
+                </div>
+              </section>`
+           : ''
+       }
+       <section class="slab room-level">
+         <div class="slab-title"><h2>Fase ${r.level + 1}: ${esc(L.name)}</h2></div>
+         <p class="muted small" style="margin:-4px 0 10px">${esc(L.tip)}</p>
+         <div class="lvl-grid">${levelsHtml}</div>
        </section>
-       <div class="seats">${slot(0)}${r.host ? '<button class="swap" data-act="swap" aria-label="Trocar papéis">⇄</button>' : '<span class="swap ghost">⇄</span>'}${slot(1)}</div>
-       <h2 class="mx-sec">Fase</h2>
-       <div class="lvl-grid">${levelsHtml}</div>
        ${
          r.host
-           ? r.mate
+           ? full
              ? '<button class="big3d b-teal start" data-act="start"><span class="b3-ic">▶</span><span><b>Começar</b><small>Os dois entram juntos</small></span></button>'
-             : '<p class="muted center">Esperando alguém entrar na sala…</p>'
-           : '<p class="muted center">Esperando o anfitrião começar…</p>'
+             : '<p class="muted center">O botão de começar aparece quando alguém entrar.</p>'
+           : '<p class="muted center">Esperando quem criou a sala começar…</p>'
        }
-       ${onlineEnabled() && !localMode() && !r.mate ? '<h2 class="mx-sec">Chamar um amigo</h2><div data-call><p class="muted center">Carregando…</p></div>' : ''}
+       ${full ? `<p class="muted center small">Sala ${r.code}</p>` : ''}
      </div>`,
     {
       copy: () => void navigator.clipboard?.writeText(r.code).then(() => toast('Código copiado!'), () => toast(`Código: ${r.code}`)),
@@ -1913,28 +1951,12 @@ export function roomPage(): void {
       call: async (b) => {
         b.setAttribute('disabled', '');
         const ok = await inviteFriend(b.dataset.id!);
-        b.textContent = ok ? 'Chamado ✔' : 'Tentar de novo';
+        b.textContent = ok ? 'Convidado ✔' : 'Tentar de novo';
         if (!ok) b.removeAttribute('disabled');
-        else toast(`${b.dataset.name} vê o convite se estiver com o jogo aberto.`, 2600);
+        else toast(`Convite enviado para ${b.dataset.name}!`);
       },
     },
   );
-  const box = el.querySelector<HTMLElement>('[data-call]');
-  if (box) {
-    void friends(dayKey()).then((list) => {
-      if (!box.isConnected) return;
-      if (!list?.length) {
-        box.innerHTML = '<p class="muted center small">Sem amigos na lista ainda. Use "Convidar" para mandar o código pelo WhatsApp.</p>';
-        return;
-      }
-      box.innerHTML = `<ol class="board friends">${list
-        .map(
-          (f) => `<li><img src="${faceOf(f.skin, f.profile.pick)}" alt=""><span class="who"><b>${esc(f.name)}</b><small>Nível ${f.profile.level ?? '–'}</small></span>
-            <button class="btn gold small" data-act="call" data-id="${f.id}" data-name="${esc(f.name)}">Chamar</button></li>`,
-        )
-        .join('')}</ol>`;
-    });
-  }
 }
 
 function leaveRoomConfirm() {
@@ -1960,6 +1982,12 @@ function leaveRoomConfirm() {
 
 onRoomChange(() => {
   if (current?.key === 'room' && !$('#screen').hidden) roomPage();
+});
+// A lista de quem está online muda: atualiza a sala e a entrada.
+onLobby(() => {
+  if ($('#screen').hidden || modalOpen()) return;
+  if (current?.key === 'room') roomPage();
+  else if (current?.key === 'together') togetherPage();
 });
 
 /** Abriu o jogo por um link de sala (`?sala=ABCD`): entra direto. */

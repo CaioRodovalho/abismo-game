@@ -2763,3 +2763,212 @@ img.bolt {
     animation: none;
   }
 }
+
+/* ---------- Jogar junto: modos ---------- */
+.online-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: center;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgba(111, 220, 168, 0.12);
+  box-shadow: inset 0 0 0 1.5px rgba(111, 220, 168, 0.5);
+  font: 800 12.5px/1 var(--body);
+  color: #bff5dc;
+}
+.online-pill.small {
+  margin: 0;
+  padding: 4px 9px;
+  font-size: 11px;
+}
+.online-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6fdca8;
+  box-shadow: 0 0 8px #6fdca8;
+  animation: online-dot 1.6s ease-in-out infinite;
+}
+@keyframes online-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+.mp-mode {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--rock-3) -40%, var(--rock-2) 30%, #111a2d);
+  box-shadow: inset 0 0 0 1px rgba(150, 180, 255, 0.08), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+.mp-mode.live {
+  box-shadow: inset 0 0 0 2px rgba(95, 224, 194, 0.55), 0 0 26px rgba(95, 224, 194, 0.12), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+.mp-mode.soon {
+  opacity: 0.72;
+  filter: saturate(0.55);
+}
+.mp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mp-head b {
+  display: block;
+  margin-top: 4px;
+  font: 400 22px/1.05 var(--display);
+}
+.mp-head p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.mp-duo {
+  position: relative;
+  flex: none;
+  width: 62px;
+  height: 62px;
+}
+.mp-duo i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 22px;
+  font-style: normal;
+}
+.mp-duo i:first-child {
+  top: 0;
+  left: 0;
+  background: radial-gradient(circle at 40% 35%, #ffd29a, #ff7a2e);
+}
+.mp-duo i:last-child {
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 40% 35%, #e9f8ff, #6fc6ff);
+}
+.mp-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 32px;
+}
+.soon-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #ffd56a;
+  font: 900 10.5px/1 var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4a2508;
+}
+.mp-progress {
+  margin: 0;
+  text-align: center;
+  font: 800 12.5px/1 var(--body);
+  color: var(--muted);
+}
+.duo.small .duo-card {
+  padding: 10px 8px;
+}
+.duo.small .duo-card b {
+  font-size: 16px;
+}
+.duo.small .duo-card small {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.room-invite .room-code {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.room-invite .room-code .code {
+  font-size: 30px;
+}
+.room-level .slab-title h2 {
+  font-size: 17px;
+}
+.online-list {
+  margin: 0;
+}
+
+/* ---------- Convite que chega na tela ---------- */
+.invite-banner {
+  position: fixed;
+  z-index: 200;
+  top: calc(10px + var(--sat, 0px));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(94vw, 480px);
+  padding: 10px 10px 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1f3b48, #102029);
+  box-shadow: inset 0 0 0 2px #5fe0c2, 0 14px 30px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -140%);
+  transition: transform 0.32s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.invite-banner.in {
+  transform: translate(-50%, 0);
+}
+.invite-banner img,
+.invite-banner .ib-ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #24324f;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+.ib-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ib-text b {
+  font: 400 16px/1.15 var(--display);
+  color: #fff;
+}
+.ib-text small {
+  font-size: 12px;
+  color: #a8e8d8;
+}
+.ib-go {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #d6fff3, #5fe0c2 45%, #1f9f86);
+  box-shadow: 0 0 0 2px #0b4a3d, 0 4px 0 2px #052a22;
+  font: 400 16px/1 var(--display);
+  color: #06352c;
+}
+.ib-go:active {
+  transform: translateY(3px);
+}
+.ib-x {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 20px;
+  color: var(--muted);
+}

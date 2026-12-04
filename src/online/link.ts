@@ -17,12 +17,18 @@ export interface Peer {
   name: string;
   skin: string;
   pick: string;
+  /** Só na lista de quem está online. */
+  level?: number;
+  /** Código da sala em que o jogador está (null = livre). */
+  room?: string | null;
 }
 
 export type Msg = { t: string } & Record<string, unknown>;
 
 export interface Link {
-  readonly me: Peer;
+  me: Peer;
+  /** Atualiza o que os outros veem de você (ex.: entrou numa sala). */
+  retrack(me: Peer): void;
   send(m: Msg): void;
   /** Mensagens dos outros (nunca as próprias). */
   onMsg(fn: (m: Msg, from: string) => void): void;
@@ -61,6 +67,7 @@ async function supabaseLink(code: string, me: Peer): Promise<Link | null> {
   const msgFns: ((m: Msg, from: string) => void)[] = [];
   const peerFns: ((p: Peer[]) => void)[] = [];
   let list: Peer[] = [];
+  let self = me;
   const ch: RealtimeChannel = sb.channel(`coop:${code}`, { config: { broadcast: { self: false }, presence: { key: me.id } } });
   ch.on('broadcast', { event: 'm' }, ({ payload }) => {
     const { m, from } = payload as { m: Msg; from: string };
@@ -70,8 +77,8 @@ async function supabaseLink(code: string, me: Peer): Promise<Link | null> {
     const st = ch.presenceState<Peer>();
     list = Object.values(st)
       .map((arr) => arr[0])
-      .filter((p): p is Peer & { presence_ref: string } => !!p && p.id !== me.id)
-      .map(({ id, name, skin, pick }) => ({ id, name, skin, pick }));
+      .filter((p): p is Peer & { presence_ref: string } => !!p && p.id !== self.id)
+      .map(({ presence_ref: _ref, ...p }) => p as Peer);
     for (const f of peerFns) f(list);
   });
   const ok = await new Promise<boolean>((resolve) => {
@@ -91,8 +98,12 @@ async function supabaseLink(code: string, me: Peer): Promise<Link | null> {
     void sb.removeChannel(ch);
     return null;
   }
-  return {
+  const link: Link = {
     me,
+    retrack: (next) => {
+      link.me = self = next;
+      void ch.track(next);
+    },
     send: (m) => void ch.send({ type: 'broadcast', event: 'm', payload: { m, from: me.id } }),
     onMsg: (f) => void msgFns.push(f),
     onPeers: (f) => void peerFns.push(f),
@@ -102,6 +113,7 @@ async function supabaseLink(code: string, me: Peer): Promise<Link | null> {
       void sb.removeChannel(ch);
     },
   };
+  return link;
 }
 
 // ---------- BroadcastChannel (teste local entre abas) ----------
@@ -116,18 +128,32 @@ function localLink(code: string, me: Peer): Link {
     const l = list();
     for (const f of peerFns) f(l);
   };
-  const hi = () => bc.postMessage({ k: 'hi', peer: me });
+  const hi = () => bc.postMessage({ k: 'hi', peer: link.me });
   bc.onmessage = (e: MessageEvent) => {
     const d = e.data as { k: string; peer?: Peer; id?: string; m?: Msg; from?: string };
-    if (d.k === 'hi' && d.peer && d.peer.id !== me.id) {
-      const known = seen.has(d.peer.id);
+    if (d.k === 'hi' && d.peer && d.peer.id !== link.me.id) {
+      const before = seen.get(d.peer.id);
       seen.set(d.peer.id, { peer: d.peer, last: Date.now() });
-      if (!known) {
-        hi();
-        emit();
-      }
+      if (!before) hi();
+      if (!before || JSON.stringify(before.peer) !== JSON.stringify(d.peer)) emit();
     } else if (d.k === 'bye' && d.id && seen.delete(d.id)) emit();
     else if (d.k === 'm' && d.m && d.from !== me.id) for (const f of msgFns) f(d.m, d.from!);
+  };
+  const link: Link = {
+    me,
+    retrack: (next) => {
+      link.me = next;
+      hi();
+    },
+    send: (m) => bc.postMessage({ k: 'm', m, from: link.me.id }),
+    onMsg: (f) => void msgFns.push(f),
+    onPeers: (f) => void peerFns.push(f),
+    peers: list,
+    close: () => {
+      clearInterval(beat);
+      bc.postMessage({ k: 'bye', id: link.me.id });
+      bc.close();
+    },
   };
   hi();
   const beat = setInterval(() => {
@@ -136,32 +162,53 @@ function localLink(code: string, me: Peer): Link {
     for (const [id, v] of seen) if (Date.now() - v.last > 3500) gone = seen.delete(id) || gone;
     if (gone) emit();
   }, 1000);
-  return {
-    me,
-    send: (m) => bc.postMessage({ k: 'm', m, from: me.id }),
-    onMsg: (f) => void msgFns.push(f),
-    onPeers: (f) => void peerFns.push(f),
-    peers: list,
-    close: () => {
-      clearInterval(beat);
-      bc.postMessage({ k: 'bye', id: me.id });
-      bc.close();
-    },
-  };
+  return link;
+}
+
+// ---------- Quem está online no jogo (presença global) ----------
+
+let lobby: Link | null = null;
+let lobbyPeers: Peer[] = [];
+const lobbyFns = new Set<(p: Peer[]) => void>();
+
+/** Entra na lista de quem está com o jogo aberto (uma vez por sessão). */
+export async function joinLobby(me: Peer) {
+  if (lobby) return;
+  lobby = await openLink('__online__', me);
+  lobby?.onPeers((p) => {
+    lobbyPeers = p;
+    for (const f of lobbyFns) f(p);
+  });
+}
+export const onlinePlayers = () => lobbyPeers;
+export function onLobby(fn: (p: Peer[]) => void) {
+  lobbyFns.add(fn);
+  return () => void lobbyFns.delete(fn);
+}
+/** Atualiza o que os outros veem de você na lista (nome, roupa, nível, sala). */
+export function updateLobby(patch: Partial<Peer>) {
+  if (lobby) lobby.retrack({ ...lobby.me, ...patch });
 }
 
 // ---------- Convites entre amigos (caixa de entrada em tempo real) ----------
 
 export interface Invite {
   code: string;
-  from: { id: string; name: string };
+  from: { id: string; name: string; skin?: string; pick?: string };
 }
 
 let inboxCh: RealtimeChannel | null = null;
 
 /** Escuta convites para o Modo Juntos enquanto o jogo está aberto. */
-export async function listenInvites(onInvite: (inv: Invite) => void) {
-  if (inboxCh || localMode()) return;
+export async function listenInvites(onInvite: (inv: Invite) => void, myId?: string) {
+  if (localMode()) {
+    // Teste local: a caixa de entrada é um BroadcastChannel por jogador.
+    if (!myId) return;
+    const bc = new BroadcastChannel(`abismo-inbox-${myId}`);
+    bc.onmessage = (e: MessageEvent) => onInvite(e.data as Invite);
+    return;
+  }
+  if (inboxCh) return;
   const sb = await realtime();
   const p = await ensureProfile();
   if (!sb || !p) return;
@@ -172,6 +219,12 @@ export async function listenInvites(onInvite: (inv: Invite) => void) {
 
 /** Chama um amigo para a sala. True se o convite saiu (ele só vê se estiver com o jogo aberto). */
 export async function sendInvite(friendId: string, inv: Invite): Promise<boolean> {
+  if (localMode()) {
+    const bc = new BroadcastChannel(`abismo-inbox-${friendId}`);
+    bc.postMessage(inv);
+    bc.close();
+    return true;
+  }
   const sb = await realtime();
   if (!sb) return false;
   const ch = sb.channel(`inbox:${friendId}`, { config: { broadcast: { self: false } } });

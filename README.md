@@ -16,6 +16,14 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.6
+
+- **Jogar junto** virou um menu de modos: Brasa e Geada (disponível), Corrida e Puzzle em conjunto (em breve).
+- **Quem está online**: presença global (Supabase Realtime); na sala, convide quem está online. O convite chega como faixa no alto da tela: um toque em Entrar e o jogador está na sala.
+- **Carteira** nas telas que cobram diamantes (renascer, energia, liberar camada, Puzzle do dia, desafios): quanto você tem e quanto sobra.
+- **Encerrar descida** volta direto ao início; **morrer numa fase** agora tem "Voltar ao menu".
+- **Puzzle do dia**: aposta 50 💎, prêmio 1.200 💎.
+
 ## Novidades da v7.5
 
 - **Nova região: Gruta dos Cogumelos 🍄** (5ª camada, 768–948 m), com duas mecânicas novas:
@@ -61,7 +69,7 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | Nível de explorador | 5 💎 |
 | Missões diárias | 3 + 4 + 6 💎 |
 | Recompensa diária (7 dias) | 5, 6, 8, 10, 12, 15, 30 💎 |
-| Puzzle do dia | entrada 10, prêmio 25 💎 |
+| Puzzle do dia | aposta 50, prêmio 1.200 💎 |
 | Desafios da semana | entrada 15–30, prêmio 30–70 💎 |
 | Infinito, por caverna | 1 + ¼ da profundidade (Bolsa de Couro +1) |
 

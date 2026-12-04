@@ -14,7 +14,8 @@ import { pushStats } from './online/online.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
 import { backFromMenus, boardPage, checkInbox, codex, energyPage, home, joinFromLink, levels, mapPage, quitPrompt, refreshTop, revealRegion, roomPage, settings, shopPage, togetherPage } from './ui/screens.ts';
-import { listenInvites } from './online/link.ts';
+import { joinLobby, listenInvites, localMode, whoAmI } from './online/link.ts';
+import { levelInfo } from './game/meta.ts';
 import { onlineEnabled } from './online/online.ts';
 import { showInvite } from './ui/together.ts';
 import './style.css';
@@ -112,8 +113,14 @@ async function boot() {
     if (!inGame()) maybeOfferInstall();
   });
   void checkInbox();
-  // Modo Juntos: convites de amigos com o jogo aberto.
-  if (onlineEnabled()) void listenInvites(showInvite);
+  // Jogar junto: entra na lista de quem está online e escuta convites.
+  if (onlineEnabled() || localMode()) {
+    void whoAmI({ name: save.name || 'Explorador', skin: save.skin, pick: save.pick }).then((me) => {
+      if (!me) return;
+      void joinLobby({ ...me, level: levelInfo().lv, room: null });
+      void listenInvites(showInvite, me.id);
+    });
+  }
   $('#boot').remove();
   scene.setRendering(false);
   home();

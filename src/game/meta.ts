@@ -166,8 +166,9 @@ export function openChest(): number {
 
 // ---------- Puzzle diário ----------
 
-export const DAILY_ENTRY = 10;
-export const DAILY_REWARD = 25;
+/** Puzzle do dia: aposta alta, prêmio alto (é a caverna mais difícil do dia). */
+export const DAILY_ENTRY = 50;
+export const DAILY_REWARD = 1200;
 
 export function dailyStatus() {
   if (save.daily.day !== dayKey()) save.daily = { day: dayKey(), status: 'none' };

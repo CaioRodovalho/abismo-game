@@ -32,6 +32,7 @@ import { animateRewards, costPop, gemBurst } from './fx.ts';
 import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
 import { pushStats, submitDaily } from '../online/online.ts';
+import { walletHtml } from './wallet.ts';
 
 const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
 const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
@@ -923,6 +924,7 @@ function death(why: DeathReason) {
        <div class="choices">
          ${choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
          ${choice('retry', '↻ Recomeçar', `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
+         ${choice('menu', '⌂ Voltar ao menu', 'Sai da fase sem gastar nada')}
        </div>`,
       {
         undo: () => {
@@ -933,6 +935,7 @@ function death(why: DeathReason) {
           closeModal();
           restart();
         },
+        menu: () => leave(() => nav.levels(region)),
       },
     );
   }, 650);
@@ -966,7 +969,8 @@ function offerRevive() {
   openModal(
     `<div class="skull">✖</div><h2>Sem vidas!</h2>
      <p>Renasça na mesma caverna e mantenha a profundidade.</p>
-     ${costList([{ icon: GEM, label: 'Renascer', value: `${price}`, note: `você tem ${save.diamonds} · o preço dobra a cada vez`, kind: 'gem' }])}
+     ${costList([{ icon: GEM, label: 'Renascer', value: `${price}`, note: 'o preço dobra a cada vez', kind: 'gem' }])}
+     ${walletHtml(price)}
      <div class="choices">
        ${choice('revive', `Renascer · ${GEM} ${price}`, save.diamonds < price ? 'Diamantes insuficientes' : 'Volta com 1 vida', true, save.diamonds < price)}
        ${choice('end', 'Encerrar a descida', `Fica com os ${run.diamonds} 💎 coletados`)}
@@ -988,21 +992,17 @@ function offerRevive() {
   );
 }
 
+/** Fim da descida: volta direto para o início, com um resumo rápido. */
 function gameOver() {
   if (!run) return;
   const r = run;
   const best = runStartBest;
-  openModal(
-    `<small class="eyebrow">Fim da descida</small><h2>Caverna ${r.room}</h2>
-     <p>Você chegou à caverna <b>${r.room}</b> do Abismo.${r.room - 1 > best ? ' <b style="color:#ffd56a">Novo recorde!</b>' : best ? ` Seu recorde: caverna ${best}.` : ''}</p>
-     <span class="reward">${GEM} +${r.diamonds} coletados</span>
-     <div class="row"><button class="btn stone" data-act="home">Início</button><button class="btn gold" data-act="again">Jogar de novo</button></div>`,
-    {
-      home: () => leave(() => nav.home()),
-      again: () => guard(() => playExpedition()),
-    },
-  );
+  const record = r.room - 1 > best;
   run = null;
+  leave(() => {
+    nav.home();
+    toast(`Descida encerrada na caverna ${r.room} · 💎 +${r.diamonds}${record ? ' · 🏆 Novo recorde!' : ''}`, 3200);
+  });
 }
 
 // ---------- Cartas ----------
@@ -1125,6 +1125,11 @@ function leave(then: () => void) {
   // Ao sair da partida, atualiza o perfil público (nível, recorde, diamantes...).
   void pushStats();
   then();
+}
+
+/** Sai da partida solo em andamento, sem tela de fim (ex.: entrou numa sala por convite). */
+export function quitToMenu() {
+  if (session) leave(() => {});
 }
 
 export function inGame() {

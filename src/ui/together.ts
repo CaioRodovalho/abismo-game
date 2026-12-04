@@ -4,14 +4,15 @@ import type { DeathReason, Dir, State } from '../core/types.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
 import { addXp } from '../game/meta.ts';
 import { haptic } from '../game/platform.ts';
+import { minerPreview } from '../game/art.ts';
 import { REGIONS } from '../game/regions.ts';
 import { persist, save } from '../game/save.ts';
 import { COOP_LEVELS } from '../levels/coop.ts';
-import { openLink, sendInvite, whoAmI, type Invite, type Link, type Msg, type Peer } from '../online/link.ts';
+import { openLink, sendInvite, updateLobby, whoAmI, type Invite, type Link, type Msg, type Peer } from '../online/link.ts';
 import { pushStats } from '../online/online.ts';
 import { $, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
-import { BOARD_BG, boardScene, relayout, setPlayOverride } from './play.ts';
+import { BOARD_BG, boardScene, inGame, quitToMenu, relayout, setPlayOverride } from './play.ts';
 
 /**
  * Modo Juntos: sala (anfitrião + convidado) e a partida a dois.
@@ -67,7 +68,11 @@ export function onRoomChange(fn: () => void) {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 }
-const changed = () => listeners.forEach((f) => f());
+const changed = () => {
+  // Quem está online vê se você está numa sala (e não pode ser chamado).
+  updateLobby({ room: room?.code ?? null });
+  listeners.forEach((f) => f());
+};
 
 /** Meu papel na sala atual. */
 export const myWho = (): Who => (room ? ((room.host ? room.hostWho : 1 - room.hostWho) as Who) : 0);
@@ -170,7 +175,7 @@ export function startRoom() {
 /** Chama um amigo para a sala (ele recebe um aviso se estiver com o jogo aberto). */
 export async function inviteFriend(friendId: string): Promise<boolean> {
   if (!room) return false;
-  const inv: Invite = { code: room.code, from: { id: room.me.id, name: room.me.name } };
+  const inv: Invite = { code: room.code, from: { id: room.me.id, name: room.me.name, skin: room.me.skin, pick: room.me.pick } };
   return sendInvite(friendId, inv);
 }
 
@@ -633,24 +638,42 @@ function pauseMenu() {
   );
 }
 
-/** Convite recebido de um amigo (o jogo estava aberto). */
+/** Convite recebido: faixa no alto da tela (não trava o jogo). Um toque em Entrar e você está na sala. */
+let bannerTimer = 0;
 export function showInvite(inv: Invite) {
   if (room && room.code === inv.code) return;
   sfx('key');
-  haptic('light');
-  openModal(
-    `<div style="font-size:44px">🤝</div><h2>${esc(inv.from.name)} te chamou!</h2>
-     <p class="muted">Para jogar junto no Modo Juntos, sala ${esc(inv.code)}.</p>
-     <div class="row"><button class="btn stone" data-act="no">Agora não</button><button class="btn gold" data-act="go">Entrar</button></div>`,
-    {
-      no: () => closeModal(),
-      go: async (b) => {
-        b.setAttribute('disabled', '');
-        const r = await joinRoom(inv.code);
-        closeModal();
-        if (r === 'ok') nav.room();
-        else toast(r === 'full' ? 'A sala já está cheia.' : r === 'notfound' ? 'A sala não existe mais.' : 'Sem conexão agora.');
-      },
-    },
-  );
+  haptic('medium');
+  document.querySelector('.invite-banner')?.remove();
+  clearTimeout(bannerTimer);
+  const face = inv.from.skin ? minerPreview(inv.from.skin, inv.from.pick ?? 'basic', 96, 'face') : '';
+  const el = document.createElement('div');
+  el.className = 'invite-banner';
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `${face ? `<img src="${face}" alt="">` : '<span class="ib-ic">🤝</span>'}
+    <div class="ib-text"><b>${esc(inv.from.name)} te chamou!</b><small>Jogar junto · sala ${esc(inv.code)}</small></div>
+    <button class="ib-go" data-act="go">Entrar</button>
+    <button class="ib-x" data-act="x" aria-label="Agora não">×</button>`;
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  const close = () => {
+    el.classList.remove('in');
+    setTimeout(() => el.remove(), 300);
+  };
+  bannerTimer = window.setTimeout(close, 25000);
+  el.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'x') return close();
+    b.setAttribute('disabled', '');
+    b.textContent = '…';
+    // Sai do que estiver fazendo e entra na sala.
+    if (game) leaveRoom();
+    else if (inGame()) quitToMenu();
+    closeModal();
+    const r = await joinRoom(inv.code);
+    close();
+    if (r === 'ok') nav.room();
+    else toast(r === 'full' ? 'A sala já está cheia.' : r === 'notfound' ? 'A sala não existe mais.' : 'Sem conexão agora.');
+  });
 }
