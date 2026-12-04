@@ -158,13 +158,17 @@ async function download(): Promise<CloudRow | null | 'error'> {
     console.warn('[conta] não leu o save da nuvem:', error.message);
     return 'error';
   }
-  return (data as CloudRow | null) ?? null;
+  if (!data) return null;
+  const row = data as CloudRow;
+  return { data: row.data, saved_at: Number(row.saved_at) || 0 };
 }
 
 async function upload(): Promise<boolean> {
   const c = authClient();
   if (!c || !current || current.anon) return false;
-  const at = save.savedAt || Date.now();
+  // O carimbo vai igual na coluna e dentro do JSON: senão, ao baixar, o save parece velho de novo.
+  if (!save.savedAt) save.savedAt = Date.now();
+  const at = save.savedAt;
   if (at === lastUploaded) return true;
   const { error } = await c.from('saves').upsert({ user_id: current.id, data: save, saved_at: at, updated_at: new Date().toISOString() });
   if (error) {
@@ -184,7 +188,17 @@ export function flushUpload(): Promise<boolean> {
 
 /** Usa o save da nuvem: grava no aparelho e recarrega o jogo. */
 async function adopt(row: CloudRow, msg: string) {
-  await replaceSave(row.data);
+  // Trava de segurança: nunca recarrega duas vezes seguidas por causa da nuvem.
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('abismo-adopted') || 0) < 60_000) {
+      console.warn('[conta] já trocou o save há pouco; não recarrega de novo');
+      return;
+    }
+    sessionStorage.setItem('abismo-adopted', String(Date.now()));
+  } catch {
+    /* sem armazenamento */
+  }
+  await replaceSave({ ...row.data, savedAt: Math.max(row.saved_at, row.data.savedAt || 0) });
   lastUploaded = row.saved_at;
   if (current) setOwner(current.id);
   try {
