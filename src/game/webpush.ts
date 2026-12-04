@@ -11,10 +11,12 @@ import { save } from './save.ts';
  */
 
 /**
- * Chave pública VAPID (variável VITE_VAPID_PUBLIC_KEY na Vercel). A privada do mesmo par fica
- * só nos segredos do Supabase. Sem a chave, as notificações web ficam desligadas.
+ * Chave pública VAPID (pública mesmo; VITE_VAPID_PUBLIC_KEY na Vercel troca por outra). A privada
+ * do mesmo par fica só nos segredos do Supabase.
  */
-const VAPID_PUBLIC = (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '';
+const VAPID_PUBLIC =
+  (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ||
+  'BKs6r8UoVK_KZqrfNl_9lJAn-Xy9cGzIdxivBsyYXtnhEzFY0sBsNSo9bsYdCr7kqbOuZWUyW_t9amHJ4JHVtsc';
 
 /** O navegador deste aparelho aceita notificações push? (iPhone: só com o jogo instalado, iOS 16.4+.) */
 export const webPushSupported = () =>

@@ -26,7 +26,7 @@ Configurar uma vez:
 3. **Supabase → Edge Functions → Secrets**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (ex.: `mailto:seu@email.com`).
 4. **Supabase → Edge Functions → Deploy a new function → Via editor**: nome `send-push`, cole `supabase/functions/send-push/index.ts`.
 5. **Supabase → Integrations → Cron → Create job**: tipo *Supabase Edge Function*, `send-push`, método POST, agenda `*/5 * * * *`.
-6. **Vercel → Settings → Environment Variables**: `VITE_VAPID_PUBLIC_KEY` = a chave pública, e faça um novo deploy (sem ela as notificações web ficam desligadas).
+6. A chave pública já está em `src/game/webpush.ts`. Se gerar um par novo, troque lá (ou use `VITE_VAPID_PUBLIC_KEY` na Vercel) junto com os segredos do Supabase.
 
 No jogo: o convite aparece uma vez (versão instalada, depois de 3 fases) e o botão 🔔 Notificações em Ajustes liga/desliga.
 
