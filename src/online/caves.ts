@@ -30,6 +30,9 @@ export interface CaveWinRow {
   me: boolean;
 }
 
+/** Última mensagem de erro do servidor (aparece na tela para ajudar a descobrir o problema). */
+export let lastError = '';
+
 /** Quantas cavernas cada jogador pode ter publicadas ao mesmo tempo. */
 export const MAX_PUBLISHED = 10;
 /** Cavernas com tantas denúncias somem da lista pública. */
@@ -82,7 +85,10 @@ export async function cavesOf(ownerId?: string): Promise<PublishedCave[] | null>
     .select(COLS)
     .eq('owner', ownerId ?? r.me.id)
     .order('created_at', { ascending: false });
-  if (error) return null;
+  if (error) {
+    lastError = error.message;
+    return null;
+  }
   return (data as unknown as Raw[]).map(toCave);
 }
 
@@ -93,13 +99,16 @@ export async function exploreCaves(sort: 'top' | 'new', limit = 30): Promise<Pub
   let q = r.c.from('caves').select(COLS).lt('reports', HIDE_AT_REPORTS);
   q = sort === 'top' ? q.order('wins', { ascending: false }).order('plays', { ascending: false }) : q.order('created_at', { ascending: false });
   const { data, error } = await q.limit(limit);
-  if (error) return null;
+  if (error) {
+    lastError = error.message;
+    return null;
+  }
   return (data as unknown as Raw[]).map(toCave);
 }
 
 export async function publishCave(c: { name: string; region: RegionId; rows: string[]; par: number }): Promise<{ id?: number; error?: string }> {
   const r = await ready();
-  if (!r) return { error: 'Sem conexão com o servidor agora.' };
+  if (!r) return { error: 'Sem conexão com o servidor agora (o perfil online não carregou).' };
   const { data, error } = await r.c
     .from('caves')
     .insert({ owner: r.me.id, name: c.name, region: c.region, rows: c.rows, w: c.rows[0].length, h: c.rows.length, par: c.par })
@@ -108,7 +117,8 @@ export async function publishCave(c: { name: string; region: RegionId; rows: str
   if (error) {
     if (/row-level security|policy/i.test(error.message)) return { error: `Você já tem ${MAX_PUBLISHED} cavernas publicadas. Apague uma para publicar outra.` };
     if (/relation .* does not exist|schema cache/i.test(error.message)) return { error: 'O servidor ainda não tem o Modo Criativo. Rode o trecho novo do schema.sql no Supabase.' };
-    return { error: 'Não deu para publicar agora. Tente de novo.' };
+    console.warn('[criativo] publicar falhou:', error);
+    return { error: `Não deu para publicar: ${error.message}` };
   }
   return { id: (data as { id: number }).id };
 }

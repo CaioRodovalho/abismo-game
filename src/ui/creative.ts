@@ -7,7 +7,7 @@ import { addXp } from '../game/meta.ts';
 import { haptic } from '../game/platform.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { persist, save, type CaveDraft } from '../game/save.ts';
-import { caveRecords, cavesOf, countPlay, deleteCave, exploreCaves, MAX_PUBLISHED, publishCave, reportCave, submitCaveWin, type PublishedCave } from '../online/caves.ts';
+import { caveRecords, cavesOf, lastError, countPlay, deleteCave, exploreCaves, MAX_PUBLISHED, publishCave, reportCave, submitCaveWin, type PublishedCave } from '../online/caves.ts';
 import { myProfile, onlineEnabled } from '../online/online.ts';
 import { $, closeModal, esc, hideScreen, openModal, toast } from './dom.ts';
 import { boardScene, playCreative, BOARD_BG } from './play.ts';
@@ -290,7 +290,7 @@ export function creativePage(): void {
       const box = el.querySelector<HTMLElement>('[data-mine]');
       if (!box?.isConnected) return;
       myCaves = list;
-      if (!list) return void (box.innerHTML = '<p class="muted small center">Sem conexão com o servidor agora.</p>');
+      if (!list) return void (box.innerHTML = `<p class="muted small center">Não deu para carregar.${lastError ? `<br><small>${esc(lastError)}</small>` : ''}</p>`);
       box.innerHTML = list.length ? list.map((c) => publishedCard(c, true)).join('') : '<p class="muted small center">Teste e publique um rascunho para ele aparecer aqui e no seu perfil.</p>';
       const pay = creatorPending(list);
       const payBox = el.querySelector<HTMLElement>('[data-pay]');
@@ -302,7 +302,7 @@ export function creativePage(): void {
       const box = el.querySelector<HTMLElement>('[data-explore]');
       if (!box?.isConnected) return;
       lastExplore = list;
-      if (!list) return void (box.innerHTML = '<p class="muted small center">Sem conexão com o servidor agora.</p>');
+      if (!list) return void (box.innerHTML = `<p class="muted small center">Não deu para carregar.${lastError ? `<br><small>${esc(lastError)}</small>` : ''}</p>`);
       const me = myProfile()?.id;
       box.innerHTML = list.length ? list.map((c) => publishedCard(c, c.owner === me)).join('') : '<p class="muted small center">Ninguém publicou ainda. Seja o primeiro!</p>';
     });
