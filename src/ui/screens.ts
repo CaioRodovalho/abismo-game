@@ -793,7 +793,7 @@ function modesPage() {
        </button>
 
        <button class="chal c-coop" data-act="together">
-         <span class="chal-duo" aria-hidden="true"><i>🔥</i><i>❄</i></span>
+         <span class="chal-duo" aria-hidden="true"><i>⛏</i><i>⛏</i></span>
          <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Jogar junto</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Modo Dupla: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
          <span class="chal-cta">${inRoom() ? 'Sala ›' : 'Jogar ›'}</span>
        </button>
