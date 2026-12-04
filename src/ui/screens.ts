@@ -83,6 +83,7 @@ import { dailyLevel } from '../game/pool.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { persist, resetSave, save } from '../game/save.ts';
 import { accountSlot, fillAccount } from './accountUi.ts';
+import { creativePage, fillFriendCaves } from './creative.ts';
 import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
 import { canInstall, installSheet, maybeOfferInstall } from './install.ts';
@@ -253,7 +254,7 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
 type Swap = 'none' | 'fwd' | 'rev' | 'push' | 'pop' | 'fade';
 
 /** Mostra uma página dentro da moldura, com a transição certa para a navegação feita. */
-function page(o: PageOpts, body: string, acts: Actions): HTMLElement {
+export function page(o: PageOpts, body: string, acts: Actions): HTMLElement {
   regenEnergy();
   setMusicScene('menu');
   if (modalOpen() && !$('#modal').classList.contains('blocking')) closeModal();
@@ -767,7 +768,7 @@ const totalLevels = REGION_ORDER.reduce((a, r) => a + CAMPAIGN[r].length, 0);
 const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
 
 /** Aba Desafios: Puzzle do dia e Desafios da semana em destaque, placar e amigos. */
-function modesPage() {
+export function modesPage() {
   const daily = dailyStatus();
   const specials = specialsAvailable();
   const dailyLine = daily === 'none' ? 'Você tem 1 tentativa hoje' : daily === 'won' ? 'Vencido hoje ✔' : 'Volte amanhã para outro';
@@ -799,6 +800,12 @@ function modesPage() {
          <span class="chal-cta">${inRoom() ? 'Sala ›' : 'Jogar ›'}</span>
        </button>
 
+       <button class="chal c-creative" data-act="creative">
+         <span class="chal-tools" aria-hidden="true">🛠</span>
+         <span class="chal-text"><small class="chal-tag">Crie e compartilhe</small><b>Modo Criativo</b><small>Monte uma caverna e desafie seus amigos</small><em>${save.creative.drafts.length} rascunho${save.creative.drafts.length === 1 ? '' : 's'} · todas as peças liberadas</em></span>
+         <span class="chal-cta">Criar ›</span>
+       </button>
+
        <h2 class="mx-sec">Placar e amigos</h2>
        <button class="slab mode-card m-board" data-act="board">
          <img src="${UI('nav-trophy.png')}" alt="">
@@ -822,6 +829,7 @@ function modesPage() {
       daily: () => dailyPage(),
       specials: () => specialsPage(),
       together: () => togetherPage(),
+      creative: () => creativePage(),
     },
   );
 }
@@ -1688,7 +1696,7 @@ async function shareText(text: string) {
   }
 }
 
-const offlineNote = () =>
+export const offlineNote = () =>
   `<section class="slab center"><b class="verdict">Placar indisponível</b><p class="muted small" style="margin:6px 0 0">${
     onlineEnabled() ? 'Sem conexão com o servidor agora. Tente de novo em instantes.' : 'O placar online ainda não foi configurado neste jogo.'
   }</p></section>`;
@@ -2192,7 +2200,11 @@ export function friendProfilePage(id: string, back: () => void) {
       ${statsGrid(p)}
       <div class="mx-col">
         ${old ? '<section class="slab center"><p class="muted small" style="margin:0">Os números deste amigo aparecem quando ele abrir o jogo atualizado.</p></section>' : `<section class="slab vs-card"><p>${vs}</p></section>`}
+        <h2 class="mx-sec">Cavernas de ${esc(p.name)}</h2>
+        <div data-fcaves><p class="muted small center">Carregando…</p></div>
       </div>`;
+    const caves = box.querySelector<HTMLElement>('[data-fcaves]');
+    if (caves) void fillFriendCaves(caves, id, p.name, () => friendProfilePage(id, back));
     const [puppet] = puppets(box);
     box.querySelector('.pf-hero canvas')?.addEventListener('click', () => puppet?.cheer());
   });

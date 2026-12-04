@@ -16,6 +16,14 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.9: Modo Criativo
+
+- Desafios → **Modo Criativo**: editor de cavernas com todas as peças (5 grupos), pincel de arrastar, tema visual, tamanho de 7×7 a 11×14, desfazer e limpar. Rascunhos ficam no save (e na nuvem, com Google).
+- Para publicar, o criador vence a própria caverna; os movimentos dele viram o recorde a bater. Até 10 publicadas por jogador.
+- As cavernas aparecem no perfil (amigos) e na lista pública **Explorar** (mais vencidas / novas). Caverna com 3 denúncias some da lista.
+- Prêmios: 💎 10 + 15 XP na 1ª vitória numa caverna de outro jogador; o criador resgata 💎 2 por pessoa que vence (até 💎 40 por dia).
+- Precisa rodar o trecho novo do `supabase/schema.sql` (tabelas `caves`, `cave_wins`, `cave_reports` e funções `cave_play`, `cave_win`, `cave_report`).
+
 ## Novidades da v7.8: Mina Abandonada
 
 - Região nova depois da Gruta dos Cogumelos (10 fases lá ou 1.200 💎), com 4 tutoriais e 12 fases geradas.

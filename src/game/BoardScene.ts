@@ -1161,6 +1161,37 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Converte coordenadas CSS do DOM para o canvas (que roda em resolução física). */
+  /** Editor do Modo Criativo: a célula sob um ponto da tela (coordenadas CSS), ou -1. */
+  cellAt(cssX: number, cssY: number): number {
+    if (!this.state) return -1;
+    const p = BoardScene.cssToCanvas(cssX, cssY);
+    const x = Math.floor((p.x - this.ox) / this.cs);
+    const y = Math.floor((p.y - this.oy) / this.cs);
+    if (x < 0 || y < 0 || x >= this.state.w || y >= this.state.h) return -1;
+    return y * this.state.w + x;
+  }
+
+  /** Miniatura de uma ou mais texturas empilhadas (paleta do editor), como data URL. */
+  thumb(keys: string[], size = 56): string {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d')!;
+    for (const raw of keys) {
+      const flip = raw.endsWith('|flip');
+      const k = flip ? raw.slice(0, -5) : raw;
+      if (!this.textures.exists(k)) continue;
+      const src = this.textures.get(k).getSourceImage() as CanvasImageSource;
+      g.save();
+      if (flip) {
+        g.translate(size, 0);
+        g.scale(-1, 1);
+      }
+      g.drawImage(src, 0, 0, size, size);
+      g.restore();
+    }
+    return c.toDataURL();
+  }
+
   static cssToCanvas(x: number, y: number) {
     const dpr = window.devicePixelRatio || 1;
     return { x: x * dpr, y: y * dpr };

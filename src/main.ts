@@ -13,6 +13,7 @@ import { initInstall, maybeOfferInstall } from './ui/install.ts';
 import { pushStats } from './online/online.ts';
 import { flushUpload, initAccount } from './online/account.ts';
 import { chooseSave } from './ui/accountUi.ts';
+import { editorBack } from './ui/creative.ts';
 import { toast } from './ui/dom.ts';
 import { nav } from './ui/nav.ts';
 import { autoPause, inGame, initPlay, pause, playCampaign, playDaily, playExpedition, playSpecial, relayout } from './ui/play.ts';
@@ -74,6 +75,7 @@ async function boot() {
       pause();
       return true;
     }
+    if (editorBack()) return true;
     if (backFromMenus()) return true;
     quitPrompt();
     return true;

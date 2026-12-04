@@ -50,7 +50,7 @@ const DEATH_TEXT: Record<DeathReason, string> = {
   blast: 'Pego pela explosão!',
 };
 
-type Mode = 'campaign' | 'expedition' | 'daily' | 'special';
+type Mode = 'campaign' | 'expedition' | 'daily' | 'special' | 'creative';
 
 /** Como cada modo se apresenta durante a partida (etiqueta, ícone e cor). */
 const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = {
@@ -58,6 +58,7 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   expedition: { label: 'Infinito', icon: '∞', color: '#59e0ff' },
   daily: { label: 'Puzzle do dia', icon: '🧩', color: '#c890ff' },
   special: { label: 'Desafio', icon: '🏆', color: '#ff7a7a' },
+  creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
 };
 
 export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp' };
@@ -172,6 +173,31 @@ export function playCampaign(r: RegionId, index: number) {
   levelIndex = index;
   start(CAMPAIGN[r][index]);
   if (cost) costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
+}
+
+/** Modo Criativo: testar a própria caverna (para publicar) ou jogar a de outro jogador. */
+export interface CreativeHooks {
+  kind: 'test' | 'play';
+  /** Venceu: recebe os movimentos (a tela de resultado é de quem chamou). */
+  onWin(moves: number): void;
+  /** Saiu sem vencer. */
+  onLeave(): void;
+}
+let creative: CreativeHooks | null = null;
+
+export function playCreative(level: Level, hooks: CreativeHooks) {
+  mode = 'creative';
+  run = null;
+  region = level.region;
+  creative = hooks;
+  start(level);
+}
+
+/** Sai de uma partida do Criativo para quem chamou. */
+function leaveCreative() {
+  const h = creative;
+  creative = null;
+  leave(() => h?.onLeave());
 }
 
 /** Modo Infinito: todas as camadas misturadas, uma diferente a cada caverna. */
@@ -302,7 +328,9 @@ function start(level: Level) {
       ? `Termine em até ${gestureLimit} gestos. Sem desfazer!`
       : mode === 'special'
         ? `Câmara ${chamber + 1}/3 · ${special!.rule}. ${special!.undo ? 'Dá para desfazer até depois de morrer.' : 'Morrer encerra o desafio.'}`
-        : level.tip;
+        : mode === 'creative' && creative?.kind === 'test'
+          ? 'Vença a sua caverna para poder publicar. Seus movimentos viram o recorde a bater.'
+          : level.tip;
   tip.hidden = !tipText;
   tip.innerHTML = tipText ? `<b>${mode === 'daily' ? 'Desafio' : mode === 'special' ? 'Regra' : 'Lembrete'}</b> ${esc(tipText)}` : '';
   setMusicScene('game');
@@ -394,9 +422,13 @@ function hud() {
   $('#hud-name').textContent = lvl.name;
   const sp = mode === 'special';
   const look = MODE_LOOK[mode];
-  const where = sp
-    ? `câmara ${chamber + 1}/3`
-    : daily
+  const where = mode === 'creative'
+    ? creative?.kind === 'test'
+      ? 'teste'
+      : REGIONS[region].name
+    : sp
+      ? `câmara ${chamber + 1}/3`
+      : daily
       ? REGIONS[region].name
       : run
         ? `caverna ${run.room}`
@@ -467,6 +499,7 @@ function depthHud() {
 
 /** Cargas de desfazer disponíveis agora (Infinity = sem limite). */
 function undoCharges() {
+  if (mode === 'creative') return Infinity;
   if (mode === 'daily') return 0;
   if (mode === 'special') return special?.undo ? Infinity : 0;
   if (run) return run.unlimitedUndo ? Infinity : run.undos;
@@ -492,6 +525,7 @@ function spendUndo(): boolean {
 // ---------- Jogadas ----------
 
 function track(events: GameEvent[]) {
+  if (mode === 'creative') return;
   let digs = 0;
   let gems = 0;
   for (const e of events) {
@@ -652,6 +686,14 @@ function win() {
   if (!session) return;
   ended = true;
   stopClock();
+  if (mode === 'creative') {
+    // Criativo não conta para missões (senão daria para criar cavernas fáceis só para isso).
+    const moves = session.moves;
+    const h = creative;
+    creative = null;
+    setTimeout(() => leave(() => h?.onWin(moves)), 900);
+    return;
+  }
   trackMission('caves');
   save.stats.caves++;
   if (mode === 'daily') return dailyWin();
@@ -952,8 +994,8 @@ function death(why: DeathReason) {
        ${costList([freeEnergy()])}
        <div class="choices">
          ${choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
-         ${choice('retry', '↻ Recomeçar', `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
-         ${choice('menu', '⌂ Voltar ao menu', 'Sai da fase sem gastar nada')}
+         ${choice('retry', '↻ Recomeçar', mode === 'creative' ? 'Grátis' : `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
+         ${choice('menu', mode === 'creative' ? (creative?.kind === 'test' ? '✎ Voltar ao editor' : '⌂ Sair da caverna') : '⌂ Voltar ao menu', 'Sai sem gastar nada')}
        </div>`,
       {
         undo: () => {
@@ -964,7 +1006,7 @@ function death(why: DeathReason) {
           closeModal();
           restart();
         },
-        menu: () => leave(() => nav.levels(region)),
+        menu: () => (mode === 'creative' ? leaveCreative() : leave(() => nav.levels(region))),
       },
     );
   }, 650);
@@ -1106,7 +1148,7 @@ function showRunCards() {
 export function pause() {
   if (overriding()) return override!.pause();
   if (!session || modalOpen()) return;
-  const quitLabel = mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? mode === 'special' ? 'Abandonar desafio' : 'Encerrar descida' : 'Sair para as fases';
+  const quitLabel = mode === 'creative' ? (creative?.kind === 'test' ? 'Voltar ao editor' : 'Sair da caverna') : mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? mode === 'special' ? 'Abandonar desafio' : 'Encerrar descida' : 'Sair para as fases';
   openModal(
     `<small class="eyebrow" style="color:${MODE_LOOK[mode].color}">${MODE_LOOK[mode].icon} ${MODE_LOOK[mode].label}</small><h2>Pausa</h2><p class="muted">${esc(session.level.name)}</p>
      <div class="col">
@@ -1130,6 +1172,7 @@ export function pause() {
         closeModal();
         if (mode === 'daily') dailyFail('Desafio abandonado');
         else if (mode === 'special') specialFail('Desafio abandonado');
+        else if (mode === 'creative') leaveCreative();
         else if (run) gameOver();
         else leave(() => nav.levels(region));
       },
@@ -1158,6 +1201,7 @@ function leave(then: () => void) {
 
 /** Sai da partida solo em andamento, sem tela de fim (ex.: entrou numa sala por convite). */
 export function quitToMenu() {
+  creative = null;
   if (session) leave(() => {});
 }
 

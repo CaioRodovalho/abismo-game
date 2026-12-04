@@ -56,6 +56,30 @@ export interface SaveData {
   installSnooze: number;
   /** Quando o progresso mudou pela última vez (ms). Decide qual save vence na nuvem. */
   savedAt: number;
+  /** Modo Criativo: rascunhos, cavernas de outros já vencidas e prêmios do criador já pagos. */
+  creative: CreativeSave;
+}
+
+export interface CaveDraft {
+  id: string;
+  name: string;
+  region: RegionId;
+  rows: string[];
+  /** Movimentos com que o criador venceu (só vale se as linhas não mudaram depois do teste). */
+  tested?: { moves: number; key: string };
+  /** Já publicada (id no servidor). */
+  publishedId?: number;
+  updatedAt: number;
+}
+
+export interface CreativeSave {
+  drafts: CaveDraft[];
+  /** Cavernas de outros jogadores já vencidas (id → melhor número de movimentos). */
+  won: Record<string, number>;
+  /** Vitórias já pagas ao criador, por caverna publicada. */
+  paid: Record<string, number>;
+  payDay: string;
+  paidToday: number;
 }
 
 export const fresh = (): SaveData => ({
@@ -97,6 +121,7 @@ export const fresh = (): SaveData => ({
   dailyLog: null,
   installSnooze: 0,
   savedAt: 0,
+  creative: { drafts: [], won: {}, paid: {}, payDay: '', paidToday: 0 },
 });
 
 export let save: SaveData = fresh();
@@ -109,6 +134,7 @@ function hydrate(data: Partial<SaveData>): SaveData {
     stats: { ...fresh().stats, ...data.stats },
     settings: { ...fresh().settings, ...data.settings },
     coop: { stars: { ...data.coop?.stars } },
+    creative: { ...fresh().creative, ...data.creative },
   } as SaveData;
 }
 
