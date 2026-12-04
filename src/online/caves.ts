@@ -52,7 +52,9 @@ type Raw = {
   created_at: string;
   profiles: { name: string; skin: string } | null;
 };
-const COLS = 'id,owner,name,region,rows,w,h,par,plays,wins,created_at,profiles(name,skin)';
+// "!caves_owner_fkey": caves e profiles se ligam de dois jeitos (dono e, via cave_wins, quem venceu).
+// Sem dizer qual, o servidor recusa ("more than one relationship").
+const COLS = 'id,owner,name,region,rows,w,h,par,plays,wins,created_at,profiles!caves_owner_fkey(name,skin)';
 
 const toCave = (r: Raw): PublishedCave => ({
   id: r.id,
@@ -155,7 +157,7 @@ export async function reportCave(id: number): Promise<boolean> {
 export async function caveRecords(id: number, limit = 5): Promise<CaveWinRow[] | null> {
   const r = await ready();
   if (!r) return null;
-  const { data, error } = await r.c.from('cave_wins').select('user_id,moves,profiles(name,skin)').eq('cave_id', id).order('moves', { ascending: true }).order('at', { ascending: true }).limit(limit);
+  const { data, error } = await r.c.from('cave_wins').select('user_id,moves,profiles!cave_wins_user_id_fkey(name,skin)').eq('cave_id', id).order('moves', { ascending: true }).order('at', { ascending: true }).limit(limit);
   if (error) return null;
   return (data as unknown as { user_id: string; moves: number; profiles: { name: string; skin: string } | null }[]).map((w) => ({
     userId: w.user_id,
