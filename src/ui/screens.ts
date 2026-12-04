@@ -63,8 +63,15 @@ import { initNotifications, notifyChallenge, scheduleReminders } from '../game/n
 import { disableWebPush, enableWebPush, webPushPermission, webPushSupported } from '../game/webpush.ts';
 import {
   addFriend,
-  isFriend,
   removeFriend,
+  acceptFriend,
+  dropRequest,
+  friendState,
+  globalRank,
+  incomingRequests,
+  requestFriend,
+  type RankMetric,
+  testPush,
   challenge,
   ensureProfile,
   friends,
@@ -259,7 +266,8 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
   const fr = frame.querySelector<HTMLElement>('.mx-friends');
   if (fr) {
     fr.querySelector('.badge-dot')?.remove();
-    if (pendingChallenges.length) fr.insertAdjacentHTML('beforeend', `<span class="badge-dot">${pendingChallenges.length}</span>`);
+    const n = pendingChallenges.length + pendingRequests.length;
+    if (n) fr.insertAdjacentHTML('beforeend', `<span class="badge-dot">${n}</span>`);
   }
   // Loja e Perfil não estão na barra de baixo: a luz some.
   frame.style.setProperty('--tab', String(TABS.indexOf(tab)));
@@ -1823,7 +1831,17 @@ function askName(then: () => void) {
 
 /** Desafios recebidos hoje e ainda não abertos. */
 let pendingChallenges: Challenge[] = [];
+/** Pedidos de amizade recebidos (bolinha no 👥). */
+let pendingRequests: PublicProfile[] = [];
+
+/** Atualiza só as bolinhas da barra de cima/baixo da tela atual. */
+function refreshTopBadges() {
+  const frame = document.querySelector<HTMLElement>('#screen:not([hidden]) .mx-frame');
+  if (frame && current) refreshChrome(frame, current.tab);
+}
 const announced = new Set<number>();
+/** Pedidos de amizade já avisados nesta sessão. */
+const announcedReq = new Set<string>();
 
 /** Endereço público do jogo (versão web), usado nos links de convite. */
 const SITE = (import.meta.env.VITE_SITE_URL as string | undefined) || (isNative ? '' : location.origin + location.pathname);
@@ -1858,6 +1876,14 @@ export async function checkInbox() {
     persist();
   }
   pendingChallenges = await inbox(dayKey());
+  // Pedidos de amizade novos: avisa uma vez e acende a bolinha do 👥.
+  const reqs = await incomingRequests();
+  const newReq = reqs.find((r) => !announcedReq.has(r.id));
+  for (const r of reqs) announcedReq.add(r.id);
+  const changed = reqs.length !== pendingRequests.length;
+  pendingRequests = reqs;
+  if (newReq && !document.hidden) toast(`👥 ${newReq.name} quer ser seu amigo!`, 2800);
+  if (changed) refreshTopBadges();
   const fresh = pendingChallenges.filter((c) => !announced.has(c.id));
   for (const c of fresh) announced.add(c.id);
   if (!fresh.length) return;
@@ -2318,17 +2344,56 @@ function addFriendModal(after: () => void) {
 }
 
 /** Amigos: só a lista (ranking do Infinito). Adicionar fica num botão que abre uma janela. */
-export function friendsPage(back: () => void = () => home()) {
-  const reopen = () => friendsPage(back);
+type FriendsTab = 'friends' | 'global';
+const RANK_LABEL: Record<RankMetric, [string, string]> = {
+  level: ['Nível', 'nível'],
+  infinite_best: ['Infinito', 'caverna'],
+  stars: ['Estrelas', 'estrelas'],
+};
+
+/**
+ * Amigos: aba "Amigos" (pedidos recebidos + ranking dos amigos no Infinito) e aba "Geral"
+ * (os melhores do jogo todo por nível, Infinito ou estrelas, e a sua posição). Tocar em
+ * qualquer jogador abre o perfil, onde dá para pedir amizade.
+ */
+export function friendsPage(back: () => void = () => home(), tab: FriendsTab = 'friends', metric: RankMetric = 'level') {
+  const reopen = () => friendsPage(back, tab, metric);
   const el = page(
-    { tab: current?.tab ?? 'profile', key: 'friends', back, title: 'Amigos', sub: 'Ranking do Modo Infinito. Toque num amigo para ver o perfil.' },
-    `<div class="mx-col"><div data-friends><p class="muted center">Carregando…</p></div></div>`,
     {
+      tab: current?.tab ?? 'profile',
+      key: 'friends',
+      back,
+      title: 'Amigos',
+      sub: tab === 'friends' ? 'Seus amigos no Infinito. Toque num jogador para ver o perfil.' : 'Os melhores do Abismo. Toque num jogador para espiar o perfil e pedir amizade.',
+    },
+    `<div class="mx-col">
+       <div class="seg" role="tablist"><button class="${tab === 'friends' ? 'on' : ''}" data-act="ftab" data-t="friends">Amigos${pendingRequests.length ? ` <span class="badge-dot inline">${pendingRequests.length}</span>` : ''}</button><button class="${tab === 'global' ? 'on' : ''}" data-act="ftab" data-t="global">Ranking geral</button></div>
+       ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}</div>` : ''}
+       <div data-friends><p class="muted center">Carregando…</p></div>
+     </div>`,
+    {
+      ftab: (b) => friendsPage(back, b.dataset.t as FriendsTab, metric),
+      metric: (b) => friendsPage(back, 'global', b.dataset.m as RankMetric),
       friend: (b) => {
         if (b.dataset.me) return profilePage();
         friendProfilePage(b.dataset.id!, reopen);
       },
       addf: () => addFriendModal(reopen),
+      accept: async (b) => {
+        (b as HTMLButtonElement).disabled = true;
+        if (await acceptFriend(b.dataset.id!)) {
+          toast('Agora vocês são amigos! 👥');
+          haptic('success');
+        } else toast('Não deu para aceitar agora.');
+        pendingRequests = pendingRequests.filter((p) => p.id !== b.dataset.id);
+        reopen();
+      },
+      decline: async (b) => {
+        (b as HTMLButtonElement).disabled = true;
+        await dropRequest(b.dataset.id!);
+        pendingRequests = pendingRequests.filter((p) => p.id !== b.dataset.id);
+        reopen();
+      },
     },
   );
   const box = el.querySelector<HTMLElement>('[data-friends]')!;
@@ -2337,14 +2402,49 @@ export function friendsPage(back: () => void = () => home()) {
     return;
   }
   void pushStats(true);
-  void Promise.all([ensureProfile(), friends(dayKey())]).then(([me, list]) => {
+  const row = (p: PublicProfile, pos: number | string, isMe: boolean, score: string, unit: string) => `<li class="${isMe ? 'me' : ''} ${typeof pos === 'number' && pos <= 3 ? `top${pos}` : ''}">
+      <button class="row-btn" data-act="friend" data-id="${p.id}" ${isMe ? 'data-me="1"' : ''}>
+        <span class="pos">${pos}</span><img src="${faceOf(p.skin, p.pick)}" alt="">
+        <span class="who"><b>${esc(p.name)}${isMe ? ' (você)' : ''}</b><small>${p.level ? `Nível ${p.level}` : 'Nível –'} · ⭐ ${num(p.stars)}</small></span>
+        <span class="score"><b>${score}</b><small>${unit}</small></span>
+      </button>
+    </li>`;
+
+  if (tab === 'global') {
+    void Promise.all([ensureProfile(), globalRank(metric)]).then(([me, r]) => {
+      if (!box.isConnected) return;
+      if (!me || !r) return void (box.innerHTML = offlineNote());
+      const [, unit] = RANK_LABEL[metric];
+      const inTop = r.top.some((p) => p.id === me.id);
+      const mine: PublicProfile = { id: me.id, name: me.name, friend_code: me.friend_code, ...myStats() };
+      box.innerHTML = `
+        <ol class="board friends rank">${r.top.map((p, i) => row(p, i + 1, p.id === me.id, num((p as unknown as Record<string, number>)[metric] ?? 0), unit)).join('')}</ol>
+        ${!inTop && r.myPos ? `<p class="muted small center" style="margin:10px 0 4px">Sua posição</p><ol class="board friends rank">${row(mine, r.myPos, true, num((mine as unknown as Record<string, number>)[metric] ?? 0), unit)}</ol>` : ''}`;
+    });
+    return;
+  }
+
+  void Promise.all([ensureProfile(), friends(dayKey()), incomingRequests()]).then(([me, list, reqs]) => {
     if (!box.isConnected) return;
     if (!me || !list) return void (box.innerHTML = offlineNote());
+    pendingRequests = reqs;
+    refreshTopBadges();
+    const reqHtml = reqs.length
+      ? `<section class="slab fr-reqs"><h2 class="slab-h">Pedidos de amizade <small>${reqs.length}</small></h2>${reqs
+          .map(
+            (p) => `<div class="fr-req">
+              <button class="row-btn" data-act="friend" data-id="${p.id}"><img src="${faceOf(p.skin, p.pick)}" alt=""><span class="who"><b>${esc(p.name)}</b><small>Nível ${p.level ?? '–'} · ⭐ ${num(p.stars)}</small></span></button>
+              <button class="btn gold small" data-act="accept" data-id="${p.id}">Aceitar</button>
+              <button class="btn stone small" data-act="decline" data-id="${p.id}" aria-label="Recusar">✕</button>
+            </div>`,
+          )
+          .join('')}</section>`
+      : '';
     if (!list.length) {
-      box.innerHTML = `<section class="fr-empty">
+      box.innerHTML = `${reqHtml}<section class="fr-empty">
           <div class="fr-empty-ic">👥</div>
           <b>Jogue com seus amigos</b>
-          <p class="muted">Adicione amigos para comparar recordes do Infinito e ver o perfil de cada um.</p>
+          <p class="muted">Adicione amigos pelo código ou encontre jogadores no <b>Ranking geral</b> e peça amizade.</p>
           <button class="big3d b-sky" data-act="addf"><span class="b3-ic">＋</span><span><b>Adicionar amigo</b><small>Pelo código ou convite no WhatsApp</small></span></button>
         </section>`;
       return;
@@ -2353,20 +2453,47 @@ export function friendsPage(back: () => void = () => home()) {
     const all = [{ p: mine, me: true }, ...list.map((f) => ({ p: f.profile, me: false }))].sort(
       (a, b) => (b.p.infinite_best ?? 0) - (a.p.infinite_best ?? 0) || (b.p.level ?? 0) - (a.p.level ?? 0),
     );
-    box.innerHTML = `
-      <ol class="board friends rank">${all
-        .map(
-          ({ p, me: isMe }, i) => `<li class="${isMe ? 'me' : ''} ${i < 3 ? `top${i + 1}` : ''}">
-            <button class="row-btn" data-act="friend" data-id="${p.id}" ${isMe ? 'data-me="1"' : ''}>
-              <span class="pos">${i + 1}</span><img src="${faceOf(p.skin, p.pick)}" alt="">
-              <span class="who"><b>${esc(p.name)}${isMe ? ' (você)' : ''}</b><small>${p.level ? `Nível ${p.level}` : 'Nível –'} · ⭐ ${num(p.stars)}</small></span>
-              <span class="score"><b>${p.infinite_best ?? 0}</b><small>caverna</small></span>
-            </button>
-          </li>`,
-        )
-        .join('')}</ol>
+    box.innerHTML = `${reqHtml}
+      <ol class="board friends rank">${all.map(({ p, me: isMe }, i) => row(p, i + 1, isMe, String(p.infinite_best ?? 0), 'caverna')).join('')}</ol>
       <button class="fr-add" data-act="addf">＋ Adicionar amigo</button>`;
   });
+}
+
+/**
+ * Diagnóstico das notificações: liga/reinscreve este aparelho e pede ao servidor um aviso de
+ * teste agora. A mensagem diz em que parte está o problema.
+ */
+async function pushTest(btn: HTMLButtonElement) {
+  btn.disabled = true;
+  btn.textContent = 'Testando…';
+  const on = await enableWebPush();
+  let title = '';
+  let body = '';
+  if (on === 'denied') {
+    title = 'Notificações bloqueadas no celular';
+    body = 'Segure o ícone do Abismo na tela inicial → <b>Informações do app</b> → <b>Notificações</b> → ative. Depois teste de novo.';
+  } else if (on === 'error') {
+    title = 'Não deu para inscrever este aparelho';
+    body = 'O jogo não conseguiu salvar a inscrição no servidor. Confira se o <b>SQL das notificações</b> (tabela push_subs) foi rodado no Supabase e se há internet.';
+  } else {
+    const r = await testPush();
+    if (!r.ok) {
+      title = r.why === 'missing' ? 'Função send-push não encontrada' : 'O servidor não respondeu';
+      body =
+        r.why === 'missing'
+          ? 'No Supabase, a função precisa existir com o nome exato <b>send-push</b> (Edge Functions → Deploy).'
+          : `A função send-push deu erro. Veja em Supabase → Edge Functions → send-push → <b>Logs</b>. <small class="muted">(${esc(r.detail ?? '')})</small>`;
+    } else if (!r.sent) {
+      title = 'Aparelho inscrito, mas o envio falhou';
+      body = `Há ${r.subs} aparelho(s) inscrito(s). O envio costuma falhar quando as <b>chaves VAPID</b> nos Secrets do Supabase estão erradas ou faltando. Veja os Logs da função.`;
+    } else {
+      title = 'Teste enviado! 🔔';
+      body = 'Deve aparecer agora na barra de notificações. Se apareceu, o celular e a função estão certos. Se os lembretes automáticos não chegarem, o que falta é o <b>agendamento (Cron)</b> a cada 5 minutos.';
+    }
+  }
+  btn.disabled = false;
+  btn.textContent = '🔔 Testar notificação';
+  openModal(`<h2>${title}</h2><p>${body}</p><button class="btn gold big" data-act="ok" style="width:100%">Entendi</button>`, { ok: () => closeModal() });
 }
 
 /** Liga o push e explica o que fazer se o navegador bloqueou. */
@@ -2479,13 +2606,39 @@ export function friendProfilePage(id: string, back: () => void) {
         <div data-fcaves><p class="muted small center">Carregando…</p></div>
         <div data-unfriend></div>
       </div>`;
-    // Só aparece para quem é seu amigo (o perfil também abre pelo placar e pelo Criativo).
-    void isFriend(id).then((yes) => {
-      const slot = box.querySelector<HTMLElement>('[data-unfriend]');
-      if (!yes || !slot) return;
-      slot.innerHTML = `<button class="fr-remove" data-act="unfriend">Desfazer amizade</button>`;
-      slot.querySelector('button')!.addEventListener('click', () => unfriendModal(id, p.name, back));
-    });
+    // Botão de amizade conforme a situação (o perfil abre pelo ranking geral, placar e Criativo).
+    const slot = box.querySelector<HTMLElement>('[data-unfriend]');
+    const fill = () =>
+      void friendState(id).then((st) => {
+        if (!slot?.isConnected) return;
+        if (st === 'friend') {
+          slot.innerHTML = `<button class="fr-remove" data-act="unfriend">Desfazer amizade</button>`;
+          slot.querySelector('button')!.addEventListener('click', () => unfriendModal(id, p.name, back));
+        } else if (st === 'none') {
+          slot.innerHTML = `<button class="btn gold big" style="width:100%;margin-top:16px">👥 Pedir amizade</button>`;
+          slot.querySelector('button')!.addEventListener('click', async (e) => {
+            (e.currentTarget as HTMLButtonElement).disabled = true;
+            const r = await requestFriend(id);
+            toast(r === 'friend' ? 'Agora vocês são amigos! 👥' : r === 'sent' ? `Pedido enviado para ${p.name}.` : 'Não deu para pedir agora.');
+            fill();
+          });
+        } else if (st === 'sent') {
+          slot.innerHTML = `<p class="muted center" style="margin:16px 0 6px">⏳ Pedido de amizade enviado</p><button class="fr-remove">Cancelar pedido</button>`;
+          slot.querySelector('button')!.addEventListener('click', async () => {
+            await dropRequest(id);
+            fill();
+          });
+        } else if (st === 'received') {
+          slot.innerHTML = `<p class="center" style="margin:16px 0 6px">${esc(p.name)} quer ser seu amigo!</p><button class="btn gold big" style="width:100%">Aceitar pedido</button>`;
+          slot.querySelector('button')!.addEventListener('click', async () => {
+            if (await acceptFriend(id)) toast('Agora vocês são amigos! 👥');
+            pendingRequests = pendingRequests.filter((x) => x.id !== id);
+            refreshTopBadges();
+            fill();
+          });
+        } else slot.innerHTML = '';
+      });
+    fill();
     const caves = box.querySelector<HTMLElement>('[data-fcaves]');
     if (caves) void fillFriendCaves(caves, id, p.name, () => friendProfilePage(id, back));
     const [puppet] = puppets(box);
@@ -2521,6 +2674,7 @@ export function settings(back: () => void, inGame = false) {
              : toggle('notify', 'Notificações', '🔔')
          }
          ${!isNative && !webPushSupported() ? '<p class="muted small" style="margin:4px 4px 0">Notificações com o jogo fechado: instale o Abismo na tela inicial.</p>' : ''}
+         ${webPushSupported() ? '<button class="btn stone small" data-act="push-test" style="margin-top:6px">🔔 Testar notificação</button>' : ''}
        </section>
        <section class="slab">
          <h2 class="slab-h">Como jogar</h2>
@@ -2548,6 +2702,7 @@ export function settings(back: () => void, inGame = false) {
        <p class="muted center small">ABISMO — Guardiões das Profundezas · v${VERSION}</p>
      </div>`,
     {
+      'push-test': (b) => void pushTest(b as HTMLButtonElement),
       toggle: (b) => {
         const k = b.dataset.k as keyof typeof st;
         if (k === 'notify' && webPushSupported() && !b.classList.contains('on')) {

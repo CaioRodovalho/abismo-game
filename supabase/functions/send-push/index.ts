@@ -55,7 +55,25 @@ const REMINDERS: { col: 'energy_at' | 'reward_at' | 'puzzle_at'; msg: Msg; repea
   { col: 'puzzle_at', repeat: true, msg: { title: '🧩 Novo Puzzle do dia', body: 'Uma caverna nova, igual para todos. Desafie seus amigos!', tag: 'puzzle' } },
 ];
 
-Deno.serve(async () => {
+/**
+ * Teste pedido pelo jogo (Ajustes → "Testar notificação"): manda na hora para os aparelhos de
+ * quem pediu e devolve quantos aparelhos inscritos essa pessoa tem (ajuda a achar o problema).
+ */
+async function testFor(req: Request): Promise<Response> {
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await db.auth.getUser(token);
+  if (!u?.user) return Response.json({ error: 'sem login' }, { status: 401 });
+  const { data: subs } = await db.from('push_subs').select('endpoint,user_id,p256dh,auth,active_at').eq('user_id', u.user.id);
+  let sent = 0;
+  for (const s of (subs ?? []) as Sub[]) {
+    if (await send(s, { title: '🔔 Teste do Abismo', body: 'Se você está vendo isto, as notificações funcionam!', tag: 'test' })) sent++;
+  }
+  return Response.json({ subs: subs?.length ?? 0, sent });
+}
+
+Deno.serve(async (req) => {
+  const body = await req.json().catch(() => ({}));
+  if (body?.test) return testFor(req);
   const now = new Date();
   let sent = 0;
 

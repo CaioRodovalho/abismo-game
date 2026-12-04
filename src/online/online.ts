@@ -295,11 +295,96 @@ export async function savePushSub(row: PushRow): Promise<boolean> {
   return !error;
 }
 
+/** Pede ao servidor uma notificação de teste para os aparelhos desta conta. */
+export async function testPush(): Promise<{ ok: true; subs: number; sent: number } | { ok: false; why: 'offline' | 'missing' | 'error'; detail?: string }> {
+  const c = client();
+  if (!c || !(await ensureProfile())) return { ok: false, why: 'offline' };
+  const { data, error } = await c.functions.invoke('send-push', { body: { test: true } });
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    return { ok: false, why: status === 404 ? 'missing' : 'error', detail: `${status ?? ''} ${error.message}` };
+  }
+  return { ok: true, subs: data?.subs ?? 0, sent: data?.sent ?? 0 };
+}
+
 /** Apaga a inscrição (desligou as notificações). */
 export async function deletePushSub(endpoint: string) {
   const c = client();
   if (!c || !(await ensureProfile())) return;
   await c.from('push_subs').delete().eq('endpoint', endpoint);
+}
+
+// ---------- Ranking geral e pedidos de amizade ----------
+
+export type RankMetric = 'level' | 'infinite_best' | 'stars';
+
+/** Os melhores do jogo todo numa métrica, e a sua posição. */
+export async function globalRank(metric: RankMetric, limit = 50): Promise<{ top: PublicProfile[]; myPos: number | null } | null> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return null;
+  const { data, error } = await c.from('profiles').select('*').order(metric, { ascending: false }).order('level', { ascending: false }).limit(limit);
+  if (error) return null;
+  const { data: mine } = await c.from('profiles').select(metric).eq('id', p.id).maybeSingle();
+  const myVal = (mine as Record<string, number> | null)?.[metric];
+  let myPos: number | null = null;
+  if (typeof myVal === 'number') {
+    const { count } = await c.from('profiles').select('id', { count: 'exact', head: true }).gt(metric, myVal);
+    myPos = (count ?? 0) + 1;
+  }
+  return { top: (data ?? []) as PublicProfile[], myPos };
+}
+
+export type FriendState = 'me' | 'friend' | 'sent' | 'received' | 'none';
+
+/** Como você está em relação a essa pessoa (para o botão do perfil). */
+export async function friendState(id: string): Promise<FriendState> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return 'none';
+  if (p.id === id) return 'me';
+  if (await isFriend(id)) return 'friend';
+  const { data } = await c.from('friend_requests').select('from_id,to_id').or(`and(from_id.eq.${p.id},to_id.eq.${id}),and(from_id.eq.${id},to_id.eq.${p.id})`);
+  const row = (data ?? [])[0] as { from_id: string } | undefined;
+  return !row ? 'none' : row.from_id === p.id ? 'sent' : 'received';
+}
+
+/** Pede amizade. Se a outra pessoa já tinha pedido, aceita na hora. */
+export async function requestFriend(id: string): Promise<'sent' | 'friend' | 'error'> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return 'error';
+  if ((await friendState(id)) === 'received') return (await acceptFriend(id)) ? 'friend' : 'error';
+  const { error } = await c.from('friend_requests').upsert({ from_id: p.id, to_id: id }, { onConflict: 'from_id,to_id' });
+  return error ? 'error' : 'sent';
+}
+
+/** Pedidos que chegaram para você (com o perfil de quem pediu). */
+export async function incomingRequests(): Promise<PublicProfile[]> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return [];
+  const { data } = await c.from('friend_requests').select('from_id, profiles!friend_requests_from_id_fkey(*)').eq('to_id', p.id).order('created_at', { ascending: false });
+  return ((data ?? []) as unknown as { profiles: PublicProfile }[]).map((r) => r.profiles).filter(Boolean);
+}
+
+export async function acceptFriend(fromId: string): Promise<boolean> {
+  const c = client();
+  if (!c || !(await ensureProfile())) return false;
+  const { error } = await c.rpc('accept_friend_request', { from_user: fromId });
+  return !error;
+}
+
+/** Recusa um pedido recebido ou cancela um enviado. */
+export async function dropRequest(otherId: string): Promise<boolean> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return false;
+  const { error } = await c
+    .from('friend_requests')
+    .delete()
+    .or(`and(from_id.eq.${p.id},to_id.eq.${otherId}),and(from_id.eq.${otherId},to_id.eq.${p.id})`);
+  return !error;
 }
 
 /** Se a pessoa está na sua lista de amigos. */

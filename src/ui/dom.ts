@@ -53,6 +53,8 @@ export function openModal(html: string, actions: Record<string, (el: HTMLElement
   bind(fresh, actions);
   modalCloseHook = opts.onClose ?? null;
   if (fresh.classList.contains('sheet')) dismissableSheet(fresh);
+  // Estrelas ganhas (".on") acendem uma a uma em qualquer janela; sem o "pop" elas ficavam apagadas.
+  fresh.querySelectorAll('.big-stars .star.on').forEach((el, i) => setTimeout(() => el.classList.add('pop'), 260 + i * 160));
   requestAnimationFrame(() => fresh.classList.add('in'));
   return fresh;
 }

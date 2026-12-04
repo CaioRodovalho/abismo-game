@@ -707,6 +707,29 @@ export class BoardScene extends Phaser.Scene {
   /** Anima a sequência de quadros de um turno e termina no estado final. */
   async play(frames: State[], final: State, events: GameEvent[]) {
     this.busy = true;
+    // Trava de segurança: um erro no meio da animação não pode deixar o jogo sem aceitar toques.
+    try {
+      await this.playFrames(frames, final, events);
+    } catch (e) {
+      console.error('[animação]', e);
+      this.state = final;
+      this.loadBoardSilently(final);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Recoloca tudo no estado final sem animar (usado se a animação falhar). */
+  private loadBoardSilently(s: State) {
+    try {
+      void this.sync(s, s, 0, true);
+      this.placePlayer(s.p);
+    } catch {
+      /* nada a fazer */
+    }
+  }
+
+  private async playFrames(frames: State[], final: State, events: GameEvent[]) {
     this.jumpGfx?.clear();
     this.turn = { dig: events.some((e) => e.t === 'dig'), push: events.some((e) => e.t === 'push') };
     this.soundsFor(events);
@@ -730,7 +753,6 @@ export class BoardScene extends Phaser.Scene {
     if (frames.length > 2 && final.p !== frames[0].p) this.pl.squash = 0.14;
     this.effectsAfter(events, final);
     this.drawJumpHints(final);
-    this.busy = false;
   }
 
   /** Objetos que já vinham caindo no quadro anterior (seguem em velocidade constante). */
@@ -744,13 +766,20 @@ export class BoardScene extends Phaser.Scene {
     this.drawFog(next);
     this.drawGravity(next);
     const tasks: Promise<void>[] = [];
+    // Cada animação termina ao completar, ao ser interrompida (ex.: tranco do parceiro no Modo
+    // Dupla mata a animação dele) ou, no pior caso, por tempo. Antes, uma animação interrompida
+    // nunca avisava que acabou e o jogo ficava "ocupado" para sempre: travava sem mover.
     const tween = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) =>
       new Promise<void>((resolve) => {
-        if (dur <= 0) {
-          this.tweens.add({ ...cfg, duration: 1, onComplete: () => resolve() });
-          return;
-        }
-        this.tweens.add({ ...cfg, duration: dur, onComplete: () => resolve() });
+        let done = false;
+        const end = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        const d = dur <= 0 ? 1 : dur;
+        this.tweens.add({ ...cfg, duration: d, onComplete: end, onStop: end });
+        window.setTimeout(end, d + 400);
       });
 
     // Piso.

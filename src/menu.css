@@ -3640,3 +3640,36 @@ button.mp-mode.tap:active {
   font-weight: 800;
   box-shadow: inset 0 0 0 1.5px rgba(255, 110, 110, 0.35);
 }
+
+/* Pedidos de amizade (aba Amigos). */
+.fr-reqs .slab-h small {
+  color: var(--gold, #ffd36a);
+}
+.fr-req {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.fr-req .row-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.fr-req img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.fr-req .who {
+  display: grid;
+  min-width: 0;
+}
+.fr-req .who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

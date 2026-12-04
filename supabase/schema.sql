@@ -199,3 +199,39 @@ create policy "remove a inscrição" on public.push_subs for delete to authentic
 
 -- Desafio já avisado por push (para não avisar duas vezes).
 alter table public.challenges add column if not exists pushed boolean not null default false;
+
+
+-- =====================================================================
+-- Pedidos de amizade (pelo ranking geral / perfil de outros jogadores)
+-- Quem pede grava a linha; quem recebe aceita (vira amizade nos dois sentidos) ou recusa.
+-- =====================================================================
+create table if not exists public.friend_requests (
+  from_id uuid not null references public.profiles on delete cascade,
+  to_id uuid not null references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (from_id, to_id),
+  check (from_id <> to_id)
+);
+create index if not exists friend_requests_to on public.friend_requests (to_id);
+alter table public.friend_requests enable row level security;
+drop policy if exists "vê os próprios pedidos" on public.friend_requests;
+create policy "vê os próprios pedidos" on public.friend_requests for select to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+drop policy if exists "pede amizade" on public.friend_requests;
+create policy "pede amizade" on public.friend_requests for insert to authenticated with check (from_id = auth.uid());
+drop policy if exists "atualiza o próprio pedido" on public.friend_requests;
+create policy "atualiza o próprio pedido" on public.friend_requests for update to authenticated using (from_id = auth.uid()) with check (from_id = auth.uid());
+drop policy if exists "recusa ou cancela" on public.friend_requests;
+create policy "recusa ou cancela" on public.friend_requests for delete to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+
+create or replace function public.accept_friend_request(from_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sem login'; end if;
+  if not exists (select 1 from public.friend_requests where from_id = from_user and to_id = auth.uid()) then
+    raise exception 'pedido não encontrado';
+  end if;
+  insert into public.friends (user_id, friend_id) values (auth.uid(), from_user), (from_user, auth.uid()) on conflict do nothing;
+  delete from public.friend_requests where (from_id = from_user and to_id = auth.uid()) or (from_id = auth.uid() and to_id = from_user);
+end $$;
+revoke all on function public.accept_friend_request(uuid) from public, anon;
+grant execute on function public.accept_friend_request(uuid) to authenticated;
