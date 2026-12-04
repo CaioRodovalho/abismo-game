@@ -1,29 +1,29 @@
 import { parseLevel } from './legend.ts';
 import { isTimed, signature, step, type Recorder } from './rules.ts';
-import { ROLE, type Dir, type Level, type State } from './types.ts';
+import { type Dir, type Level, type State } from './types.ts';
 
 /**
  * Modo Juntos (co-op): dois exploradores no mesmo tabuleiro.
  *
- * - Jogador 0 é a Brasa 🔥 (anda na lava, acende bombas, escorrega no gelo).
- * - Jogador 1 é a Geada ❄ (não escorrega no gelo, não quebra gelo rachado, morre na lava).
+ * Os dois seguem exatamente as mesmas regras do jogo solo (ninguém tem poder especial).
+ * O que muda é que um precisa do outro: segurar placas, servir de freio no gelo, abrir caminho.
+ * - Jogador 0 é o Laranja 🟠, jogador 1 é o Azul 🔵 (só identificam quem é quem).
  *
- * O motor de regras sempre move `s.p`. No estado guardado, `p` é sempre a Brasa e `p2` a Geada;
- * para mover a Geada, troca-se os dois de lugar, aplica o passo e destroca.
+ * O motor de regras sempre move `s.p`. No estado guardado, `p` é sempre o Laranja e `p2` o Azul;
+ * para mover o Azul, troca-se os dois de lugar, aplica o passo e destroca.
  * Cada movimento de qualquer um conta como um turno (rastejadores, bombas e gêiseres andam).
  * Uma morte encerra a tentativa dos dois. Vence quando os dois estão na saída.
  */
 
 export type Who = 0 | 1;
-export const ROLE_OF: Record<Who, number> = { 0: ROLE.FIRE, 1: ROLE.FROST };
-export const ROLE_NAME: Record<Who, string> = { 0: 'Brasa', 1: 'Geada' };
-export const ROLE_ICON: Record<Who, string> = { 0: '🔥', 1: '❄' };
+export const ROLE_NAME: Record<Who, string> = { 0: 'Laranja', 1: 'Azul' };
+export const ROLE_ICON: Record<Who, string> = { 0: '🟠', 1: '🔵' };
 
-/** Fase do Modo Juntos: `1` é o início da Brasa, `2` o da Geada (o resto é a legenda normal). */
+/** Fase do Modo Juntos: `1` é o início do Laranja, `2` o do Azul (o resto é a legenda normal). */
 export interface CoopLevel extends Omit<Level, 'par' | 'solution'> {
   /** Movimentos da solução de referência (os dois somados). */
   par?: number;
-  /** Solução de referência: maiúsculas = Brasa, minúsculas = Geada (URDL). */
+  /** Solução de referência: maiúsculas = Laranja, minúsculas = Azul (URDL). */
   solution?: string;
   /** Texto curto que explica a ideia da fase. */
   tip: string;
@@ -44,11 +44,9 @@ export function parseCoop(level: Pick<CoopLevel, 'rows' | 'need'>): State {
       })
       .join(''),
   );
-  if (p2 < 0) throw new Error('Fase do Modo Juntos sem a Geada (2)');
+  if (p2 < 0) throw new Error('Fase do Modo Juntos sem o segundo jogador (2)');
   const s = parseLevel({ rows, need: level.need });
   s.p2 = p2;
-  s.role = ROLE.FIRE;
-  s.role2 = ROLE.FROST;
   return s;
 }
 
@@ -131,6 +129,43 @@ export function solveCoop(start: State, limit = 400_000): CoopSolve {
     frontier = next;
   }
   return { path: null, nodes, exhausted: false };
+}
+
+/**
+ * A fase dá para resolver "um de cada vez"? (o jogador `first` faz tudo o que quiser,
+ * depois só o outro se move). Se der, a cooperação não é necessária de verdade:
+ * as fases do Modo Juntos precisam falhar aqui nas duas ordens (exigem vai e vem).
+ */
+export function solvableOneAtATime(start: State, first: Who, limit = 300_000): boolean {
+  const timed = isTimed(start);
+  const second = (1 - first) as Who;
+  const seen = new Set<string>();
+  let frontier: { s: State; phase: 0 | 1 }[] = [
+    { s: start, phase: 0 },
+    { s: start, phase: 1 },
+  ];
+  for (const f of frontier) seen.add(f.phase + signature(f.s, timed));
+  let nodes = 0;
+  while (frontier.length) {
+    const next: typeof frontier = [];
+    for (const { s, phase } of frontier) {
+      const who = phase === 0 ? first : second;
+      for (let d = 0 as Dir; d < 4; d = (d + 1) as Dir) {
+        const r = coopStep(s, who, d);
+        if (!r || r.dead) continue;
+        if (r.won) return true;
+        for (const ph of phase === 0 ? ([0, 1] as const) : ([1] as const)) {
+          const key = ph + signature(r, timed);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (++nodes > limit) return true; // na dúvida, considera que dá (a fase é reprovada)
+          next.push({ s: r, phase: ph });
+        }
+      }
+    }
+    frontier = next;
+  }
+  return false;
 }
 
 /** Reproduz uma solução. Devolve o estado final (ou null se algum passo falhar). */

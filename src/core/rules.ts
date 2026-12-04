@@ -259,7 +259,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     return true;
   }
   if (o === Obj.BOMB) {
-    // Só a Brasa acende bombas (no jogo solo, qualquer um).
+    // Papel antigo (não usado hoje): sem papel, qualquer um acende bombas.
     if (s.aux[t] > 0 || s.role === ROLE.FROST) return false;
     s.aux[t] = 3;
     rec?.events.push({ t: 'lit', a: t });
@@ -293,7 +293,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
 
   // O explorador entra na célula.
   s.p = t;
-  // A Geada é leve: o gelo rachado não quebra sob ela.
+  // Papel antigo (não usado hoje): sem papel, o gelo rachado quebra normalmente.
   if (s.floor[from] === Floor.FRAGILE && s.role !== ROLE.FROST) {
     s.floor[from] = Floor.SPIKES;
     rec?.events.push({ t: 'crack', a: from });
@@ -310,7 +310,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     snap(s, rec);
   }
 
-  // Deslize no gelo (a Geada não escorrega).
+  // Deslize no gelo (todo mundo escorrega; o papel antigo de gelo não é mais usado).
   let cur = s.p;
   while (s.floor[cur] === Floor.ICE && s.role !== ROLE.FROST) {
     const nx = neighbor(s, cur, d);

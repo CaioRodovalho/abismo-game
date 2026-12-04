@@ -46,7 +46,7 @@ interface Game {
   level: number;
   start: State;
   state: State;
-  /** Tudo que foi aplicado, em ordem (maiúscula = Brasa, minúscula = Geada, W = tique do relógio). */
+  /** Tudo que foi aplicado, em ordem (maiúscula = Laranja, minúscula = Azul, W = tique do relógio). */
   log: string;
   ended: boolean;
   anim: Promise<void>;
@@ -150,7 +150,7 @@ export function leaveRoom(notify = true) {
   changed();
 }
 
-/** Anfitrião: troca quem é Brasa e quem é Geada. */
+/** Anfitrião: troca quem começa de qual lado (Laranja ⇄ Azul). */
 export function swapRoles() {
   if (!room?.host) return;
   room.hostWho = (1 - room.hostWho) as Who;
@@ -355,7 +355,12 @@ function startGame(level: number) {
   $('#hud-depth').hidden = true;
   const tip = $('#tip-banner');
   tip.hidden = false;
-  tip.innerHTML = `<b>${ROLE_ICON[myWho()]} Você é ${ROLE_NAME[myWho()]}</b> ${esc(L.tip)}`;
+  tip.innerHTML = `<b>${ROLE_ICON[myWho()]} Você é o ${ROLE_NAME[myWho()]}</b> ${esc(L.tip)}`;
+  tip.classList.add('auto-hide');
+  // A dica some sozinha depois de alguns segundos para o tabuleiro ganhar espaço; tocar nela também fecha.
+  clearTimeout(tipTimer);
+  tipTimer = window.setTimeout(() => hideTip(), 6000);
+  tip.onclick = () => hideTip();
   setMusicScene('game');
   hud();
   relayout();
@@ -367,6 +372,16 @@ function startGame(level: number) {
 }
 
 /** Anfitrião: um tique do relógio do mundo, repassado como um movimento numerado. */
+let tipTimer = 0;
+function hideTip() {
+  clearTimeout(tipTimer);
+  const tip = $('#tip-banner');
+  if (tip.hidden) return;
+  tip.hidden = true;
+  tip.onclick = null;
+  relayout();
+}
+
 function hostTick() {
   if (!game || !room?.host || game.ended) return;
   if (game.pending > 2) return;
@@ -381,7 +396,9 @@ function endGame() {
   if (!game) return;
   game = null;
   $('#hud').hidden = true;
+  clearTimeout(tipTimer);
   $('#tip-banner').hidden = true;
+  $('#tip-banner').onclick = null;
   boardScene().setRendering(false);
   setMusicScene('menu');
   void pushStats();
@@ -391,7 +408,7 @@ function hud() {
   if (!game || !room) return;
   const L = COOP_LEVELS[game.level];
   const s = game.state;
-  $('#hud-mode').innerHTML = `<i>🤝</i><b>Juntos</b><span>fase ${game.level + 1}/${COOP_LEVELS.length}</span>`;
+  $('#hud-mode').innerHTML = `<i>🤝</i><b>Dupla</b><span>fase ${game.level + 1}/${COOP_LEVELS.length}</span>`;
   $('#hud-name').textContent = L.name;
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
@@ -502,12 +519,12 @@ function blocked(who: Who, d: Dir) {
 }
 
 const COOP_DEATH: Record<DeathReason, string> = {
-  crush: 'foi esmagada por uma rocha',
+  crush: 'esmagado por uma rocha',
   lava: 'caiu na lava',
   spikes: 'pisou nos espinhos',
-  geyser: 'foi pega pelo gêiser',
+  geyser: 'pego pelo gêiser',
   crawler: 'encostou num rastejador',
-  blast: 'foi pega pela explosão',
+  blast: 'pego pela explosão',
 };
 
 function death(s: State, rec: Recorder | null) {
@@ -518,8 +535,8 @@ function death(s: State, rec: Recorder | null) {
   setTimeout(() => {
     if (!game || !room) return;
     openModal(
-      `<div class="skull">✖</div><h2>${ROLE_ICON[who]} A ${ROLE_NAME[who]} ${COOP_DEATH[s.dead!]}</h2>
-       <p class="muted">${who === myWho() ? 'Foi você!' : `Era ${esc(playerOf(who)?.name ?? 'o parceiro')}.`} Uma morte encerra a tentativa dos dois.</p>
+      `<div class="skull">✖</div><h2>${ROLE_ICON[who]} ${who === myWho() ? 'Você' : esc(playerOf(who)?.name ?? 'Seu parceiro')}: ${COOP_DEATH[s.dead!]}</h2>
+       <p class="muted">Uma morte encerra a tentativa dos dois. Tentem de novo juntos.</p>
        <div class="col">
          <button class="btn gold" data-act="retry">↻ Tentar de novo</button>
          ${host ? '<button class="btn stone" data-act="lobby">Voltar para a sala</button>' : ''}
@@ -563,7 +580,7 @@ function win() {
   setTimeout(() => {
     if (!game || !room) return;
     openModal(
-      `<small class="eyebrow">Modo Juntos · fase ${game.level + 1}</small><h2>${esc(L.name)}: concluída!</h2>
+      `<small class="eyebrow">Modo Dupla · fase ${game.level + 1}</small><h2>${esc(L.name)}: concluída!</h2>
        <div class="big-stars">${stars(got)}</div>
        <p>${moves} movimentos dos dois · meta ${par}</p>
        ${first ? '<span class="reward">💎 +5</span><span class="reward">⭐ +60 XP</span>' : ''}
@@ -571,7 +588,7 @@ function win() {
        <div class="col" style="margin-top:12px">
          ${
            host
-             ? `${next >= 0 ? '<button class="btn gold" data-act="next">Próxima fase ›</button>' : '<p class="muted">Vocês terminaram todas as fases do Modo Juntos!</p>'}
+             ? `${next >= 0 ? '<button class="btn gold" data-act="next">Próxima fase ›</button>' : '<p class="muted">Vocês terminaram todas as fases da Dupla!</p>'}
                 <button class="btn stone" data-act="retry">↻ Jogar de novo</button>
                 <button class="btn stone" data-act="lobby">Voltar para a sala</button>`
              : `<p class="muted">Esperando ${esc(room.mate?.name ?? 'o anfitrião')} escolher a próxima…</p>`
@@ -618,7 +635,7 @@ function pauseMenu() {
   if (!game || !room || modalOpen()) return;
   const host = room.host;
   openModal(
-    `<small class="eyebrow" style="color:${COLOR}">🤝 Modo Juntos</small><h2>Pausa</h2>
+    `<small class="eyebrow" style="color:${COLOR}">🤝 Modo Dupla</small><h2>Pausa</h2>
      <p class="muted">O jogo não para para o seu parceiro.</p>
      <div class="col">
        <button class="btn gold" data-act="resume">Continuar</button>

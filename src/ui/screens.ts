@@ -794,7 +794,7 @@ function modesPage() {
 
        <button class="chal c-coop" data-act="together">
          <span class="chal-duo" aria-hidden="true"><i>🔥</i><i>❄</i></span>
-         <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Jogar junto</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Brasa e Geada: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
+         <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Jogar junto</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Modo Dupla: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
          <span class="chal-cta">${inRoom() ? 'Sala ›' : 'Jogar ›'}</span>
        </button>
 
@@ -1803,34 +1803,24 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
 const roomLink = (code: string) => (SITE ? `${SITE}${SITE.includes('?') ? '&' : '?'}sala=${code}` : '');
 const roomText = (code: string) => {
   const url = roomLink(code);
-  return `Bora jogar junto no Abismo? Eu sou um explorador, você é o outro: um não passa sem o outro. Entra na minha sala: ${code}${url ? `\n${url}` : ''}`;
+  return `Bora jogar Dupla no Abismo? Um não passa sem o outro. Entra na minha sala: ${code}${url ? `\n${url}` : ''}`;
 };
 const canPlayTogether = () => onlineEnabled() || localMode();
 
-/** Jogar junto: os modos a dois (Brasa e Geada agora; Corrida e Puzzle em conjunto em breve). */
+/** Jogar junto: primeiro escolhe o modo (Dupla agora; Corrida e Puzzle em conjunto em breve). */
 export function togetherPage(): void {
   if (inRoom()) return roomPage();
   const done = coopDone();
   const online = onlinePlayers().length;
   updateLobby({ name: save.name || 'Explorador', skin: save.skin, pick: save.pick, level: levelInfo().lv });
   page(
-    { tab: 'modes', key: 'together', back: modesPage, title: 'Jogar junto', sub: 'Modos para dois jogadores, cada um no seu celular.' },
+    { tab: 'modes', key: 'together', back: modesPage, title: 'Jogar junto', sub: 'Escolha o modo. Cada um joga no seu celular.' },
     `<div class="mx-col">
        ${canPlayTogether() ? `<div class="online-pill"><i></i>${online ? `${online} ${online === 1 ? 'jogador online' : 'jogadores online'} agora` : 'Ninguém online agora'}</div>` : ''}
-       <section class="mp-mode live">
-         <div class="mp-head"><span class="mp-duo"><i>🔥</i><i>❄</i></span><div><small class="chal-tag">Cooperativo</small><b>Brasa e Geada</b><p>Cada um tem um poder. Um não passa sem o outro.</p></div></div>
-         <div class="duo small">
-           <div class="duo-card d-fire"><b>🔥 Brasa</b><small>Anda na lava · acende bombas · escorrega no gelo</small></div>
-           <div class="duo-card d-frost"><b>❄ Geada</b><small>Firme no gelo · gelo rachado aguenta · lava é fatal</small></div>
-         </div>
-         ${
-           canPlayTogether()
-             ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">＋</span><span><b>Criar sala</b><small>Chame alguém online ou mande o código</small></span><i class="go">›</i></button>
-                <button class="big3d b-sky" data-act="join"><span class="b3-ic">⌨</span><span><b>Entrar com código</b><small>Recebeu um código? Digite aqui</small></span><i class="go">›</i></button>`
-             : offlineNote()
-         }
+       <button class="mp-mode live tap" data-act="duo">
+         <div class="mp-head"><span class="mp-duo"><i>⛏</i><i>⛏</i></span><div><small class="chal-tag">Cooperativo</small><b>Dupla</b><p>As mesmas regras do jogo, mas sozinho ninguém passa: um segura a placa, o outro atravessa.</p></div><i class="go">›</i></div>
          <p class="mp-progress">${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</p>
-       </section>
+       </button>
        <section class="mp-mode soon">
          <span class="soon-tag">Em breve</span>
          <div class="mp-head"><span class="mp-ic">🏁</span><div><small class="chal-tag">Competitivo</small><b>Corrida</b><p>Os dois começam em cavernas idênticas. Quem resolver primeiro vence.</p></div></div>
@@ -1839,6 +1829,33 @@ export function togetherPage(): void {
          <span class="soon-tag">Em breve</span>
          <div class="mp-head"><span class="mp-ic">🧩</span><div><small class="chal-tag">Cooperativo</small><b>Puzzle em conjunto</b><p>Uma caverna grande do Abismo, com rochas, chaves e placas de sempre, resolvida a dois.</p></div></div>
        </section>
+     </div>`,
+    { duo: () => duoPage() },
+  );
+}
+
+/** Modo Dupla: criar a sala (e chamar alguém dentro dela) ou entrar com um código. */
+export function duoPage(): void {
+  if (inRoom()) return roomPage();
+  const done = coopDone();
+  page(
+    { tab: 'modes', key: 'duo', back: togetherPage, title: 'Dupla', sub: 'Mesmas regras do jogo. Um precisa do outro.' },
+    `<div class="mx-col">
+       <section class="mp-mode live">
+         <ul class="duo-rules">
+           <li><b>🟠🔵</b><span>Cada um controla o seu explorador, ao mesmo tempo.</span></li>
+           <li><b>⬛</b><span>Quem fica em cima de uma placa segura a porta aberta para o outro.</span></li>
+           <li><b>🚪</b><span>A fase só termina com os dois na saída.</span></li>
+           <li><b>✖</b><span>Se um morrer, os dois recomeçam.</span></li>
+         </ul>
+         <p class="mp-progress">${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</p>
+       </section>
+       ${
+         canPlayTogether()
+           ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">＋</span><span><b>Criar sala</b><small>Depois convide quem está online ou mande o código</small></span><i class="go">›</i></button>
+              <button class="big3d b-sky" data-act="join"><span class="b3-ic">⌨</span><span><b>Entrar com código</b><small>Recebeu um código? Digite aqui</small></span><i class="go">›</i></button>`
+           : offlineNote()
+       }
      </div>`,
     {
       create: async (b) => {
@@ -1913,9 +1930,9 @@ export function roomPage(): void {
         .join('')}</ol>`
     : '<p class="muted center small" style="margin:4px 0">Ninguém mais online agora. Mande o código pelo WhatsApp.</p>';
   page(
-    { tab: 'modes', key: 'room', back: () => leaveRoomConfirm(), title: 'Brasa e Geada', sub: r.host ? 'Você criou a sala: escolha os papéis e a fase.' : 'Quem criou a sala escolhe os papéis e a fase.' },
+    { tab: 'modes', key: 'room', back: () => leaveRoomConfirm(), title: 'Sala da Dupla', sub: r.host ? 'Você criou a sala: escolha o lado e a fase.' : 'Quem criou a sala escolhe os lados e a fase.' },
     `<div class="mx-col">
-       <div class="seats">${seat(0)}${r.host ? '<button class="swap" data-act="swap" aria-label="Trocar papéis">⇄</button>' : '<span class="swap ghost">⇄</span>'}${seat(1)}</div>
+       <div class="seats">${seat(0)}${r.host ? '<button class="swap" data-act="swap" aria-label="Trocar de lado">⇄</button>' : '<span class="swap ghost">⇄</span>'}${seat(1)}</div>
        ${
          !full
            ? `<section class="slab room-invite">
@@ -1961,10 +1978,10 @@ export function roomPage(): void {
 
 function leaveRoomConfirm() {
   const r = currentRoom();
-  if (!r) return togetherPage();
+  if (!r) return duoPage();
   if (!r.mate) {
     leaveRoom();
-    return togetherPage();
+    return duoPage();
   }
   openModal(
     `<h2>Sair da sala?</h2><p class="muted">${r.host ? 'A sala fecha para o seu parceiro também.' : 'Você pode entrar de novo com o mesmo código.'}</p>
@@ -1974,7 +1991,7 @@ function leaveRoomConfirm() {
       yes: () => {
         closeModal();
         leaveRoom();
-        togetherPage();
+        duoPage();
       },
     },
   );
