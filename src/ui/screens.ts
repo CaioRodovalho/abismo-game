@@ -170,6 +170,7 @@ function frameHtml() {
       </button>
       <button class="res" data-act="energy" aria-label="Energia"><img src="${UI('ico-bolt.png')}" alt=""><span data-energy></span><small data-refill></small></button>
       <button class="res" data-act="gems" aria-label="Diamantes"><img src="${UI('ico-gem.png')}" alt=""><span data-gems></span><i>+</i></button>
+      ${onlineEnabled() ? '<button class="mx-gear mx-friends" data-act="friends" aria-label="Amigos"><span aria-hidden="true">👥</span></button>' : ''}
       <button class="mx-gear" data-act="gear" aria-label="Ajustes"><img src="${UI('ico-gear.png')}" alt=""></button>
     </header>
     <main class="mx-stage"></main>
@@ -196,6 +197,11 @@ const shellActions: Actions = {
   gear: () => {
     const t = current?.tab ?? 'home';
     settings(() => openTab(t));
+  },
+  // Amigos ficam na barra de cima, à vista em qualquer aba.
+  friends: () => {
+    const t = current?.tab ?? 'home';
+    friendsPage(() => openTab(t));
   },
   tab: (el) => {
     const t = el.dataset.tab as Tab;
@@ -248,6 +254,12 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
     b.querySelector('.badge-dot')?.remove();
     const n = badges[t];
     if (n) b.insertAdjacentHTML('beforeend', `<span class="badge-dot">${n}</span>`);
+  }
+  // Amigos: bolinha com os desafios de amigos ainda não vistos.
+  const fr = frame.querySelector<HTMLElement>('.mx-friends');
+  if (fr) {
+    fr.querySelector('.badge-dot')?.remove();
+    if (pendingChallenges.length) fr.insertAdjacentHTML('beforeend', `<span class="badge-dot">${pendingChallenges.length}</span>`);
   }
   // Loja e Perfil não estão na barra de baixo: a luz some.
   frame.style.setProperty('--tab', String(TABS.indexOf(tab)));
@@ -920,15 +932,6 @@ export function modesPage() {
          <span class="chal-cta">Criar ›</span>
        </button>
 
-       <h2 class="mx-sec">Placar e amigos</h2>
-       <button class="slab mode-card m-board" data-act="board">
-         <img src="${UI('nav-trophy.png')}" alt="">
-         <span><b>Placar do Puzzle do dia</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span>
-       </button>
-       <button class="slab mode-card m-board" data-act="friends">
-         <img src="${UI('exp-ruins.webp')}" alt="">
-         <span><b>Amigos e recordes</b><small>Veja o perfil, o nível e o recorde no Infinito de cada amigo.</small></span>
-       </button>
      </div>`,
     {
       board: () => boardPage(),
@@ -1217,7 +1220,8 @@ function dailyPage() {
            <li>Sem desfazer e sem cartas.</li>
          </ul>
        </section>
-       ${status === 'none' ? `<button class="btn gold big" data-act="start">Começar · ${GEM} ${DAILY_ENTRY}</button>` : '<button class="btn gold big" data-act="board">🏆 Placar</button>'}
+       ${status === 'none' ? `<button class="btn gold big" data-act="start">Começar · ${GEM} ${DAILY_ENTRY}</button>` : ''}
+       <button class="big3d b-sky" data-act="board"><span class="b3-ic">🏆</span><span><b>Placar de hoje</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span><i class="go">›</i></button>
      </div>`,
     {
       board: () => boardPage(),
