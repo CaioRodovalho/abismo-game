@@ -22,10 +22,10 @@ interface ObjSprite {
 
 const DEPTH = { floor: 0, obj: 10, player: 20, fx: 30, top: 40 };
 /** Tempos das animações (ms): passo, deslize contínuo, quadro em que só o mundo se mexe e salto do cogumelo. */
-const STEP_MS = 120;
+const STEP_MS = 110;
 const SLIDE_MS = 62;
-const FALL_MS = 74;
-const HOP_MS = 330;
+const FALL_MS = 66;
+const HOP_MS = 300;
 
 /** O que o explorador está fazendo (define o quadro mostrado a cada frame). */
 type Act = 'idle' | 'walk' | 'dig' | 'push' | 'hurt' | 'cheer' | 'jump';

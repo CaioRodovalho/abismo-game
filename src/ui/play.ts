@@ -39,7 +39,7 @@ const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
 /** Cargas de desfazer por tentativa numa fase da campanha (voltam ao recomeçar). */
 const LEVEL_UNDOS = 3;
 /** Intervalo do tempo que corre sozinho nas cavernas com criaturas, bombas e gêiseres. */
-const TICK_MS = 1150;
+const TICK_MS = 900;
 
 const DEATH_TEXT: Record<DeathReason, string> = {
   crush: 'Esmagado pelas rochas!',

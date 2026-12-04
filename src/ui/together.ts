@@ -27,7 +27,7 @@ const COLOR = '#5fe0c2';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const GRACE_MS = 4000;
 /** Ritmo do relógio do mundo (igual ao do jogo solo). */
-const TICK_MS = 1150;
+const TICK_MS = 900;
 let clock = 0;
 
 export interface Room {
