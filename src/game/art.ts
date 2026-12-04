@@ -163,6 +163,184 @@ function hardFungus(cracked: boolean) {
   };
 }
 
+// ---------- Mina Abandonada ----------
+
+const RAIL_UP = 1;
+const RAIL_RIGHT = 2;
+const RAIL_DOWN = 4;
+const RAIL_LEFT = 8;
+
+/** Trilho: dormentes de madeira e dois trilhos de aço, ligados aos trilhos vizinhos (máscara de 4 bits). */
+function railTile(mask: number) {
+  return () => {
+    A.artFloor(11);
+    const m = mask || RAIL_LEFT | RAIL_RIGHT;
+    const horiz = (x0: number, x1: number) => {
+      for (let x = x0 + 3; x < x1 - 2; x += 10) A.rr(x, 18, 6, 28, 1.5, '#5e3c22', '#2a190c');
+      for (const y of [24, 40]) {
+        A.line([[x0, y + 1.5], [x1, y + 1.5]], '#1a1410', 4);
+        A.line([[x0, y], [x1, y]], '#8f949c', 3.2);
+        A.line([[x0, y - 1], [x1, y - 1]], '#d8dde4', 1);
+      }
+    };
+    const vert = (y0: number, y1: number) => {
+      for (let y = y0 + 3; y < y1 - 2; y += 10) A.rr(18, y, 28, 6, 1.5, '#5e3c22', '#2a190c');
+      for (const x of [24, 40]) {
+        A.line([[x + 1.5, y0], [x + 1.5, y1]], '#1a1410', 4);
+        A.line([[x, y0], [x, y1]], '#8f949c', 3.2);
+        A.line([[x - 1, y0], [x - 1, y1]], '#d8dde4', 1);
+      }
+    };
+    const both = !!(m & (RAIL_LEFT | RAIL_RIGHT)) && !!(m & (RAIL_UP | RAIL_DOWN));
+    if (m & RAIL_LEFT) horiz(0, both || !(m & RAIL_RIGHT) ? 44 : 64);
+    if (m & RAIL_RIGHT) horiz(both || !(m & RAIL_LEFT) ? 20 : 0, 64);
+    if (m & RAIL_UP) vert(0, both || !(m & RAIL_DOWN) ? 44 : 64);
+    if (m & RAIL_DOWN) vert(both || !(m & RAIL_UP) ? 20 : 0, 64);
+    // Ponta do trilho: para-choque de madeira.
+    const single = [RAIL_UP, RAIL_RIGHT, RAIL_DOWN, RAIL_LEFT].includes(m);
+    if (single) {
+      if (m === RAIL_LEFT || m === RAIL_RIGHT) A.rr(m === RAIL_LEFT ? 40 : 16, 16, 8, 32, 2, '#a5452c', '#3a160c');
+      else A.rr(16, m === RAIL_UP ? 40 : 16, 32, 8, 2, '#a5452c', '#3a160c');
+    }
+  };
+}
+
+/** Agulha: prato giratório de ferro com a seta da direção (0 direita, 1 baixo, 2 esquerda, 3 cima). */
+function junctionTile(d: number) {
+  return () => {
+    A.artFloor(13);
+    for (const [x, y, w, h] of [
+      [0, 22, 14, 20],
+      [50, 22, 14, 20],
+      [22, 0, 20, 14],
+      [22, 50, 20, 14],
+    ] as const)
+      A.rr(x, y, w, h, 2, '#3a2a1c');
+    A.ellipse(32, 34, 25, 25, '#0007');
+    A.ellipse(32, 32, 24, 24, A.artGrad(10, 10, 54, 54, [
+      [0, '#8a8f98'],
+      [0.6, '#50555e'],
+      [1, '#2c2f36'],
+    ]));
+    A.ellipse(32, 32, 19, 19, '#3a3e46');
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      A.ellipse(32 + Math.cos(a) * 21.5, 32 + Math.sin(a) * 21.5, 1.6, 1.6, '#c9ced6');
+    }
+    const c = A.ctx_();
+    c.save();
+    c.translate(32, 32);
+    c.rotate((d * Math.PI) / 2);
+    c.beginPath();
+    c.moveTo(17, 0);
+    c.lineTo(3, -12);
+    c.lineTo(3, -5);
+    c.lineTo(-14, -5);
+    c.lineTo(-14, 5);
+    c.lineTo(3, 5);
+    c.lineTo(3, 12);
+    c.closePath();
+    c.fillStyle = '#ffc24a';
+    c.fill();
+    c.lineWidth = 2.4;
+    c.strokeStyle = '#5a3400';
+    c.stroke();
+    c.restore();
+    A.line([[18, 18], [26, 13]], '#ffffff66', 2);
+  };
+}
+
+/** Vagonete de mina: caçamba de ferro com rebites, rodas e um monte de pepitas de ouro. */
+function cart() {
+  A.ellipse(32, 58, 25, 4.5, '#0007');
+  for (const x of [17, 47]) {
+    A.ellipse(x, 52, 7, 7, '#1c1c22');
+    A.ellipse(x, 52, 3.2, 3.2, '#8a8f98');
+  }
+  // Pepitas e carvão.
+  for (const [x, y, r, col] of [
+    [20, 21, 7, '#3a3430'],
+    [44, 21, 7, '#3a3430'],
+    [26, 18, 7, '#ffcf4a'],
+    [36, 16, 8, '#ffd96a'],
+    [46, 20, 5.5, '#e6a92a'],
+    [17, 22, 5, '#e6a92a'],
+  ] as const)
+    A.ellipse(x, y, r, r * 0.85, col);
+  A.artSpark(36, 13, 3);
+  A.path([[6, 22], [58, 22], [52, 50], [12, 50]], A.artGrad(0, 22, 0, 50, [
+    [0, '#b8603a'],
+    [0.5, '#8a3f22'],
+    [1, '#5a2614'],
+  ]));
+  A.line([[6, 22], [58, 22], [52, 50], [12, 50], [6, 22]], '#2a120a', 2.4);
+  A.rr(4, 19, 56, 6, 2, '#6e737c', '#22242a');
+  A.line([[9, 36], [55, 36]], '#5e2a16', 3);
+  for (const [x, y] of [
+    [12, 29],
+    [52, 29],
+    [15, 44],
+    [49, 44],
+    [32, 29],
+    [32, 44],
+  ] as const)
+    A.ellipse(x, y, 1.8, 1.8, '#d9b48a');
+  A.line([[8, 20], [30, 20]], '#ffffff88', 1.6);
+}
+
+/** Barricada de tábuas pregadas entre dois postes (só o vagonete arrebenta). */
+function planks() {
+  A.ellipse(32, 58, 26, 4.5, '#0006');
+  for (const x of [6, 50]) A.rr(x, 4, 8, 56, 2, A.artGrad(x, 0, x + 8, 0, [
+    [0, '#7a4e2a'],
+    [1, '#4a2c14'],
+  ]), '#24140a');
+  const board = (y: number, tilt: number, col: string) => {
+    A.path([[3, y + tilt], [61, y - tilt], [61, y - tilt + 11], [3, y + tilt + 11]], col);
+    A.line([[3, y + tilt], [61, y - tilt], [61, y - tilt + 11], [3, y + tilt + 11], [3, y + tilt]], '#2a170a', 2);
+    A.line([[8, y + tilt + 4], [26, y + tilt + 2]], '#00000033', 1.5);
+    for (const x of [10, 54]) A.ellipse(x, y + 5.5 + (x > 32 ? -tilt : tilt), 1.8, 1.8, '#c9c4bc');
+  };
+  board(9, 2, '#c08a52');
+  board(26, -2, '#a8723e');
+  board(43, 1.5, '#b98448');
+  A.line([[22, 31], [30, 35], [27, 41]], '#2a170a', 1.6);
+}
+
+/** "Viga podre" (as raízes desta região): escora de madeira rachada atravessada na pedra. */
+function rottenBeam(cracked: boolean) {
+  return () => {
+    A.artWall(4);
+    A.path([[4, 46], [46, 4], [60, 18], [18, 60]], A.artGrad(0, 0, 64, 64, [
+      [0, '#9a6a3a'],
+      [1, '#5e3c1e'],
+    ]));
+    A.line([[4, 46], [46, 4], [60, 18], [18, 60], [4, 46]], '#2a170a', 2.4);
+    A.line([[14, 44], [44, 14]], '#3a220e88', 2);
+    A.line([[20, 50], [50, 20]], '#3a220e88', 1.5);
+    for (const [x, y] of [
+      [26, 26],
+      [40, 38],
+    ] as const)
+      A.ellipse(x, y, 2.4, 2.4, '#8a8f98');
+    if (cracked) {
+      A.line([[22, 30], [32, 34], [30, 42], [40, 44]], '#120a04', 4);
+      A.line([[22, 30], [32, 34], [30, 42], [40, 44]], '#d9a46a55', 1.2);
+    }
+  };
+}
+
+/** Escora de madeira por cima da parede (algumas paredes da mina). */
+function mineProp() {
+  A.rr(26, 0, 12, 64, 2, A.artGrad(26, 0, 38, 0, [
+    [0, '#8a5a30'],
+    [1, '#4e2e14'],
+  ]), '#24140a');
+  A.line([[28, 2], [28, 62]], '#c4945a66', 1.5);
+  A.ellipse(32, 14, 2, 2, '#8a8f98');
+  A.ellipse(32, 50, 2, 2, '#8a8f98');
+}
+
 function plate() {
   A.ellipse(32, 50, 24, 7, '#0007');
   A.rr(10, 14, 44, 38, 9, '#3a3744', '#1b1a22');
@@ -229,8 +407,8 @@ function lava(frame: number) {
 }
 
 function crawler(region: RegionId, frame: number): Painter {
-  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : '#9bd46a';
-  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : '#4f7d2c';
+  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : '#9bd46a';
+  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : '#4f7d2c';
   return (c) => {
     c.fillStyle = 'rgba(0,0,0,.4)';
     c.beginPath();
@@ -307,7 +485,7 @@ const vignette =
     c.fillRect(0, 0, w, h);
   };
 
-const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi'];
+const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine'];
 
 /** Gera todas as texturas do tabuleiro (menos o explorador, que depende da skin). */
 export function buildTextures(sink: TextureSink) {
@@ -315,7 +493,10 @@ export function buildTextures(sink: TextureSink) {
     for (let v = 0; v < 3; v++) {
       classic(sink, `${r}:floor${v}`, r, () => A.artFloor(v * 7 + 3));
       classic(sink, `${r}:dirt${v}`, r, () => A.artEarth(v * 5 + 2));
-      classic(sink, `${r}:wall${v}`, r, () => A.artWall(v * 3));
+      classic(sink, `${r}:wall${v}`, r, () => {
+        A.artWall(v * 3);
+        if (r === 'mine' && v === 1) mineProp();
+      });
     }
     classic(sink, `${r}:rock`, r, () => A.artRock());
     const root = (cracked: boolean) => () => {
@@ -325,6 +506,7 @@ export function buildTextures(sink: TextureSink) {
       } else if (r === 'ice') A.artIce(cracked ? 'crack' : 'thick', 2);
       else if (r === 'fire') A.artMagmaCrust(5, cracked);
       else if (r === 'fungi') hardFungus(cracked)();
+      else if (r === 'mine') rottenBeam(cracked)();
       else A.artQuartz(6, cracked);
     };
     classic(sink, `${r}:root`, r, root(false));
@@ -363,6 +545,10 @@ export function buildTextures(sink: TextureSink) {
   classic(sink, 'plate', 'forest', plate);
   classic(sink, 'mushroom', 'fungi', mushroom);
   classic(sink, 'crate', 'fungi', crate);
+  classic(sink, 'cart', 'mine', cart);
+  classic(sink, 'planks', 'mine', planks);
+  for (let m = 0; m < 16; m++) classic(sink, `rail${m}`, 'mine', railTile(m));
+  for (let d = 0; d < 4; d++) classic(sink, `junc${d}`, 'mine', junctionTile(d));
   classic(sink, 'lava0', 'fire', lava(0));
   classic(sink, 'lava1', 'fire', lava(1));
   classic(sink, 'switch0', 'crystal', switchTile(false));

@@ -27,6 +27,13 @@ export const Floor = {
   GEYSER2: 16,
   /** Gruta dos Cogumelos: pisar lança o explorador duas casas adiante. */
   MUSHROOM: 17,
+  /** Mina Abandonada: trilho (o vagonete só anda em cima dele). */
+  RAIL: 18,
+  /** Agulha de trilho: o vagonete que entra sai na direção da seta. Gira quando o explorador pisa. */
+  JUNC_R: 19,
+  JUNC_D: 20,
+  JUNC_L: 21,
+  JUNC_U: 22,
 } as const;
 export type FloorT = (typeof Floor)[keyof typeof Floor];
 
@@ -47,6 +54,10 @@ export const Obj = {
   CRAWLER_L: 13,
   /** Gruta dos Cogumelos: empurra-se em qualquer direção, não cai, aperta placas e queima na lava. */
   CRATE: 14,
+  /** Mina Abandonada: empurrado, corre pelos trilhos até bater; arrebenta tábuas e terra, esmaga rastejadores. */
+  CART: 15,
+  /** Barricada de tábuas: o explorador não passa; só o vagonete (ou uma bomba) quebra. */
+  PLANKS: 16,
 } as const;
 export type ObjT = (typeof Obj)[keyof typeof Obj];
 
@@ -55,7 +66,7 @@ export const DX = [0, 1, 0, -1, 0] as const;
 export const DY = [-1, 0, 1, 0, 0] as const;
 export const WAIT: Dir = 4;
 
-export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi';
+export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine';
 
 export interface State {
   w: number;
@@ -118,6 +129,14 @@ export type GameEvent =
   | { t: 'helmet'; a: number }
   | { t: 'bounce'; a: number; b: number }
   | { t: 'burn'; a: number }
+  /** Vagonete andou de a até b (uma casa). */
+  | { t: 'roll'; a: number; b: number }
+  /** Vagonete arrebentou o que estava em a (tábuas ou terra). */
+  | { t: 'smash'; a: number }
+  /** Vagonete virou numa agulha em a. */
+  | { t: 'turn'; a: number }
+  /** Agulha em a girou (o explorador pisou). */
+  | { t: 'rotate'; a: number }
   | { t: 'win'; a: number }
   | { t: 'death'; a: number; why: DeathReason }
   /** Modo Juntos: um explorador chegou à saída e espera o outro. */

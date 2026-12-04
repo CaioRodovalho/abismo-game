@@ -16,6 +16,13 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v7.8: Mina Abandonada
+
+- Região nova depois da Gruta dos Cogumelos (10 fases lá ou 1.200 💎), com 4 tutoriais e 12 fases geradas.
+- **Vagonete** (`V` no trilho `=`): empurrado, corre pelos trilhos até bater. Arrebenta **tábuas** (`Z`, o explorador não passa) e terra (e para ali), atropela rastejadores sem parar e segura rochas em cima.
+- **Agulha** (`}` `{` `y` `Y`): o vagonete que entra sai na direção da seta; o explorador pisa e a seta gira no sentido horário.
+- Gerador: travas `cart` e `switchTrack`, extra `carts`; toda caverna da Mina usa o vagonete. Também entra no Modo Infinito (banco `pool-mine.json`).
+
 ## Novidades da v7.7
 
 - **Modo Dupla** (antes Brasa e Geada): sem poderes, as regras normais do jogo; 8 fases novas de 9 colunas, verificadas para que nenhum jogador passe sozinho. Jogar junto agora pede o modo primeiro.

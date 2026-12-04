@@ -78,5 +78,21 @@
  "fungi-4": {
   "par": 15,
   "solution": "RRRRRDDLLLLLLLD"
+ },
+ "mine-1": {
+  "par": 22,
+  "solution": "RRLLLLRRDDDDDRRLLLLDDD"
+ },
+ "mine-2": {
+  "par": 32,
+  "solution": "RRRRRRLLLLLLDDRRRDDRRRLLLLLLRRRD"
+ },
+ "mine-3": {
+  "par": 26,
+  "solution": "RRRRDRRULLDDDRRLLLLLLRRRDD"
+ },
+ "mine-4": {
+  "par": 13,
+  "solution": "RRRRDDRLLLLLD"
  }
 }

@@ -207,6 +207,9 @@ export const RELICS: RelicDef[] = [
   { id: 'fungi-0', region: 'fungi', name: 'Esporo dourado', rarity: 'common', colors: ['#f2d36b', '#fff6c8', '#8a6a1c'] },
   { id: 'fungi-1', region: 'fungi', name: 'Cogumelo lunar', rarity: 'rare', colors: ['#7dffd4', '#e8fff8', '#1f8a6a'] },
   { id: 'fungi-2', region: 'fungi', name: 'Coração do micélio', rarity: 'epic', colors: ['#ff7ad0', '#ffe6f6', '#8a1f6a'] },
+  { id: 'mine-0', region: 'mine', name: 'Prego de ouro', rarity: 'common', colors: ['#f2c86b', '#fff3cf', '#8a6418'] },
+  { id: 'mine-1', region: 'mine', name: 'Lampião do capataz', rarity: 'rare', colors: ['#ffb347', '#fff0d6', '#9a4a10'] },
+  { id: 'mine-2', region: 'mine', name: 'Pepita-mãe', rarity: 'epic', colors: ['#ffd84a', '#fffbe0', '#b06a00'] },
 ];
 
 /** Chance de encontrar uma relíquia ao concluir uma caverna da Expedição. */
@@ -250,7 +253,7 @@ export interface Achievement {
   progress: () => number;
 }
 
-const REGION_NAMES: Record<RegionId, string> = { forest: 'Bosque', ice: 'Picos', fire: 'Forja', crystal: 'Cristal', fungi: 'Cogumelos' };
+const REGION_NAMES: Record<RegionId, string> = { forest: 'Bosque', ice: 'Picos', fire: 'Forja', crystal: 'Cristal', fungi: 'Cogumelos', mine: 'Mina' };
 const DEPTHS: [number, number][] = [
   [3, 3],
   [5, 5],

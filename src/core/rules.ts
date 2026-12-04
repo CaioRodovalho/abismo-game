@@ -81,6 +81,14 @@ function neighbor(s: State, i: number, d: Dir): number {
   return y * s.w + x;
 }
 
+/** Mina: o vagonete só anda em trilho (reto ou agulha). */
+export const isRail = (f: number) => f === Floor.RAIL || (f >= Floor.JUNC_R && f <= Floor.JUNC_U);
+export const isJunction = (f: number) => f >= Floor.JUNC_R && f <= Floor.JUNC_U;
+/** Direção da seta da agulha (direita, baixo, esquerda, cima). */
+export const junctionDir = (f: number): Dir => ((f - Floor.JUNC_R + 1) % 4) as Dir;
+/** A agulha gira um quarto de volta no sentido horário. */
+const rotateJunction = (f: number) => Floor.JUNC_R + ((f - Floor.JUNC_R + 1) % 4);
+
 function rockCanEnter(s: State, i: number): boolean {
   if (i < 0 || i === s.p || i === s.p2) return false;
   if (s.obj[i] !== Obj.NONE) return false;
@@ -169,6 +177,11 @@ function landOn(s: State, i: number, rec?: Recorder): boolean {
       }
     }
   }
+  if (isJunction(f)) {
+    // Agulha: o explorador pisou, ela gira um quarto de volta.
+    s.floor[i] = rotateJunction(f);
+    rec?.events.push({ t: 'rotate', a: i });
+  }
   if (f === Floor.SWITCH) {
     // Modo Juntos: não levanta barreira debaixo do outro explorador.
     if (s.p2 !== undefined) {
@@ -217,6 +230,50 @@ function bounce(s: State, from: number, d: Dir, rec?: Recorder): boolean {
   return true;
 }
 
+/**
+ * Mina Abandonada: o vagonete empurrado corre pelos trilhos até bater.
+ * - Para antes de sair do trilho, de um explorador, de rocha, diamante, chave etc.
+ * - Tábuas ou terra no caminho: arrebenta e para ali antes.
+ * - Rastejador no caminho: atropela (some) e o vagonete segue.
+ * - Ao entrar numa agulha, segue na direção da seta.
+ */
+function rollCart(s: State, at: number, d: Dir, rec?: Recorder): { moved: boolean; acted: boolean } {
+  let cur = at;
+  let dir = d;
+  let moved = false;
+  let acted = false;
+  for (let guard = 0; guard < s.w * s.h * 2; guard++) {
+    const nx = neighbor(s, cur, dir);
+    if (nx < 0 || !isRail(s.floor[nx]) || nx === s.p || nx === s.p2 || barrierUp(s, nx)) break;
+    const o = s.obj[nx];
+    if (o === Obj.PLANKS || o === Obj.DIRT) {
+      clearObj(s, nx);
+      rec?.events.push({ t: 'smash', a: nx });
+      acted = true;
+      break;
+    }
+    if (isCrawler(o)) {
+      // Atropela o rastejador e segue em frente.
+      clearObj(s, nx);
+      rec?.events.push({ t: 'squash', a: nx });
+      acted = true;
+    } else if (o !== Obj.NONE) break;
+    moveObj(s, cur, nx);
+    rec?.events.push({ t: 'roll', a: cur, b: nx });
+    cur = nx;
+    moved = true;
+    snap(s, rec);
+    if (isJunction(s.floor[cur])) {
+      const jd = junctionDir(s.floor[cur]);
+      if (jd !== dir) {
+        dir = jd;
+        rec?.events.push({ t: 'turn', a: cur });
+      }
+    }
+  }
+  return { moved, acted };
+}
+
 function slideRock(s: State, at: number, d: Dir, rec?: Recorder): number {
   let cur = at;
   while (s.floor[cur] === Floor.ICE) {
@@ -245,7 +302,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
   if (t < 0 || t === s.p2) return false;
   const o = s.obj[t];
 
-  if (o === Obj.WALL || o === Obj.OBSIDIAN) return false;
+  if (o === Obj.WALL || o === Obj.OBSIDIAN || o === Obj.PLANKS) return false;
   if (isCrawler(o)) {
     if (!playerCanEnter(s, t, d)) return false;
     s.p = t;
@@ -273,6 +330,15 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     rec?.events.push({ t: 'gate', a: t });
   } else if (o === Obj.DOOR) {
     if (!doorsOpen(s)) return false;
+  } else if (o === Obj.CART) {
+    // Vagonete: corre pelos trilhos. Se não saiu do lugar, o explorador também não sai.
+    const r = rollCart(s, t, d, rec);
+    if (!r.moved && !r.acted) return false;
+    rec?.events.push({ t: 'push', a: t, b: t });
+    if (s.obj[t] !== Obj.NONE) {
+      snap(s, rec);
+      return true;
+    }
   } else if (o === Obj.CRATE) {
     // Caixote: qualquer direção, uma casa (e desliza no gelo).
     const dest = neighbor(s, t, d);
@@ -425,7 +491,7 @@ function moveCrawlers(s: State, rec?: Recorder) {
   if (moved) snap(s, rec);
 }
 
-const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN, Obj.CRATE]);
+const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN, Obj.CRATE, Obj.CART, Obj.PLANKS]);
 
 export function explode(s: State, at: number, rec?: Recorder, hurtsPlayer = true) {
   rec?.events.push({ t: 'boom', a: at });

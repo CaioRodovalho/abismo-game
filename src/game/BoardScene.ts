@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { barrierUp, doorsOpen, exitOpen, geyserPhase, isCrawler } from '../core/rules.ts';
+import { barrierUp, doorsOpen, exitOpen, geyserPhase, isCrawler, isRail } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
 import { sfx } from './audio.ts';
@@ -438,6 +438,21 @@ export class BoardScene extends Phaser.Scene {
         return 'portal';
       case Floor.MUSHROOM:
         return 'mushroom';
+      case Floor.RAIL: {
+        // Liga o desenho aos trilhos vizinhos (cima, direita, baixo, esquerda).
+        const x = i % s.w;
+        let m = 0;
+        if (i - s.w >= 0 && isRail(s.floor[i - s.w])) m |= 1;
+        if (x + 1 < s.w && isRail(s.floor[i + 1])) m |= 2;
+        if (i + s.w < s.floor.length && isRail(s.floor[i + s.w])) m |= 4;
+        if (x > 0 && isRail(s.floor[i - 1])) m |= 8;
+        return `rail${m}`;
+      }
+      case Floor.JUNC_R:
+      case Floor.JUNC_D:
+      case Floor.JUNC_L:
+      case Floor.JUNC_U:
+        return `junc${f - Floor.JUNC_R}`;
       case Floor.SWITCH:
         return s.flip ? 'switch1' : 'switch0';
       case Floor.RED:
@@ -482,6 +497,10 @@ export class BoardScene extends Phaser.Scene {
         return 'obsidian';
       case Obj.CRATE:
         return 'crate';
+      case Obj.CART:
+        return 'cart';
+      case Obj.PLANKS:
+        return 'planks';
       default:
         return `${r}:crawler${this.animTick % 2}`;
     }
@@ -572,9 +591,9 @@ export class BoardScene extends Phaser.Scene {
       o.type = type;
       if (o.cell !== i) {
         const p = this.pos(i);
-        const falling = i === o.cell + next.w;
+        const falling = i === o.cell + next.w && type !== Obj.CART;
         o.cell = i;
-        tasks.push(tween({ targets: o.img, x: p.x, y: p.y, ease: falling ? 'Quad.easeIn' : 'Sine.easeInOut' }));
+        tasks.push(tween({ targets: o.img, x: p.x, y: p.y, ease: falling ? 'Quad.easeIn' : type === Obj.CART ? 'Linear' : 'Sine.easeInOut' }));
         if (falling) this.time.delayedCall(Math.max(0, dur - 10), () => this.landCheck(next, i));
       }
     }
@@ -803,6 +822,17 @@ export class BoardScene extends Phaser.Scene {
         case 'burn':
           sfx('sink');
           break;
+        case 'roll':
+          sfx('slide');
+          break;
+        case 'smash':
+          sfx('hit');
+          haptic('medium');
+          break;
+        case 'turn':
+        case 'rotate':
+          sfx('switch');
+          break;
         case 'slide':
           sfx('slide');
           break;
@@ -833,6 +863,13 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.setParticleTint(0xffa040);
         this.sparks.emitParticleAt(p.x, p.y, 16);
       }
+      if (e.t === 'smash') {
+        const p = this.pos(e.a);
+        this.chunks.setParticleTint(0xb07a44);
+        this.chunks.explode(12, p.x, p.y);
+        this.cameras.main.shake(110, 0.006);
+      }
+      if (e.t === 'rotate') this.burst(e.a, 0xffc24a, 8);
       if (e.t === 'door') {
         sfx(e.open ? 'key' : 'push');
         this.cameras.main.shake(120, 0.004);

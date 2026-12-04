@@ -1,0 +1,261 @@
+[
+ {
+  "id": "mine-g1",
+  "region": "mine",
+  "name": "Mina do Capataz",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#DD..O@#",
+   "# V====#",
+   "#..V=y=#",
+   "#####Z##",
+   "#.. .=.#",
+   "#..O.=.#",
+   "#.. ...#",
+   "#D.....#",
+   "#####E##"
+  ],
+  "par": 38,
+  "solution": "LLDDRUDUDULLULLDRDRRURDDDDLLDLLDDRRRRD"
+ },
+ {
+  "id": "mine-g2",
+  "region": "mine",
+  "name": "Estação do Ouro Perdido",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#D..@..#",
+   "#. ..DO#",
+   "#.V===+#",
+   "#.V=y=O#",
+   "####Z###",
+   "#D. = .#",
+   "#..O=..#",
+   "#.D....#",
+   "####E###"
+  ],
+  "par": 24,
+  "solution": "RDULLLLDDDRRRDDLLLRDDRRD"
+ },
+ {
+  "id": "mine-g3",
+  "region": "mine",
+  "name": "Veio do Capataz",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#....@O#",
+   "#.c    #",
+   "#.OD...#",
+   "#.V=y=D#",
+   "####Z###",
+   "#OD.=..#",
+   "# ..=..#",
+   "#V==D..#",
+   "#####E##"
+  ],
+  "par": 26,
+  "solution": "LLDLLDDRRURDRRLLDDLLRDDRRD"
+ },
+ {
+  "id": "mine-g4",
+  "region": "mine",
+  "name": "Túnel Esquecido",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "# @===V#",
+   "# O.D#D#",
+   "#.V==Y=#",
+   "#####Z##",
+   "#...O=D#",
+   "#...O=.#",
+   "#  .D.D#",
+   "#O.....#",
+   "#......#",
+   "######E#"
+  ],
+  "par": 41,
+  "solution": "RRDDRRUDLLUULLLDDRRRRDDRDLDDLLUURRDLRRDDD"
+ },
+ {
+  "id": "mine-g5",
+  "region": "mine",
+  "name": "Rampa dos Trilhos",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "# @ O.O#",
+   "#.D.DKD#",
+   "#D.V===#",
+   "####G###",
+   "#   . .#",
+   "#......#",
+   "#..DO..#",
+   "#..D...#",
+   "#E######"
+  ],
+  "par": 21,
+  "solution": "DDLRRURRRLDLDDDLDDLLD"
+ },
+ {
+  "id": "mine-g6",
+  "region": "mine",
+  "name": "Estação Esquecida",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#..@...#",
+   "#V..  O#",
+   "#=D .DD#",
+   "#Z######",
+   "#=V=z=D#",
+   "#= .D..#",
+   "#..O.  #",
+   "#......#",
+   "####E###"
+  ],
+  "par": 29,
+  "solution": "LLDDRRRRRLLLLLDDRRRDRRUDDDLLD"
+ },
+ {
+  "id": "mine-g7",
+  "region": "mine",
+  "name": "Galeria Desabada",
+  "w": 9,
+  "h": 10,
+  "rows": [
+   "#########",
+   "#@O.DO..#",
+   "#V===+.V#",
+   "#.. DO.=#",
+   "#######Z#",
+   "#D.DOO.=#",
+   "#..ODDO=#",
+   "# q    .#",
+   "#..... .#",
+   "##E######"
+  ],
+  "par": 27,
+  "solution": "RRRDDURRURDDDDLDLLLULLDDDRD"
+ },
+ {
+  "id": "mine-g8",
+  "region": "mine",
+  "name": "Galeria do Carvão",
+  "w": 9,
+  "h": 10,
+  "rows": [
+   "#########",
+   "#@..==V.#",
+   "#^D Oq D#",
+   "#O=y==V.#",
+   "###Z#####",
+   "#..=D...#",
+   "#..=D.D.#",
+   "#..DOO  #",
+   "#  .....#",
+   "####E####"
+  ],
+  "par": 42,
+  "solution": "RRWWDRRDLLWWULRRDRURRDLLLULDDDDRDRRDDLLRULLDRD"
+ },
+ {
+  "id": "mine-g9",
+  "region": "mine",
+  "name": "Poço Profundo",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#DO@ .O^#",
+   "#.D D#.D#",
+   "#D.V=Y=.#",
+   "#####Z###",
+   "#.O .=..#",
+   "# c O= .#",
+   "#.. ....#",
+   "#. D....#",
+   "#.......#",
+   "##E######"
+  ],
+  "par": 32,
+  "solution": "DRDRRRUDLLLULLLUDDRRRRDDDDDLLDLD"
+ },
+ {
+  "id": "mine-g10",
+  "region": "mine",
+  "name": "Poço dos Trilhos",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#@D O.O.#",
+   "#O  c DV#",
+   "#D  D .=#",
+   "#######Z#",
+   "#D ..KO=#",
+   "#.===V =#",
+   "##G######",
+   "#^ DOD^ #",
+   "#...    #",
+   "##E######"
+  ],
+  "par": 36,
+  "solution": "RDDLRRRRRULURRDDDDLLLLLLDRDDRRRLLLDD"
+ },
+ {
+  "id": "mine-g11",
+  "region": "mine",
+  "name": "Galeria Assombrada",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#DO@ODO #",
+   "#D..+==V#",
+   "##.######",
+   "#. .OO. #",
+   "#. Oq VD#",
+   "#....D=.#",
+   "######Z##",
+   "#  ..D= #",
+   "#..OO.=.#",
+   "#D......#",
+   "####E####"
+  ],
+  "par": 39,
+  "solution": "DLRRRULLLLDRDDDDRRRRRWUULDDDDLLLLDLDRRRD"
+ },
+ {
+  "id": "mine-g12",
+  "region": "mine",
+  "name": "Veio dos Trilhos",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#.@...OD#",
+   "#O.D D. #",
+   "#.=y==V.#",
+   "###Z#####",
+   "#DO=OD..#",
+   "#.D=O.KD#",
+   "#q==    #",
+   "#G#######",
+   "#..O .O #",
+   "#. . D.^#",
+   "###E#####"
+  ],
+  "par": 37,
+  "solution": "RDRRRRUDDLLLLDDRRDRRLLLLLWLUDDRLDDRRDD"
+ }
+]

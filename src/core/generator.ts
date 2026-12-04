@@ -13,7 +13,7 @@ import type { Dir, GameEvent, Level, RegionId, State } from './types.ts';
  * da região. Cada candidata é validada pelo solver e pontuada; fica a mais interessante.
  */
 
-export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate';
+export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack';
 export type Extra =
   | 'roots'
   | 'walls'
@@ -28,7 +28,8 @@ export type Extra =
   | 'arrows'
   | 'rockDrop'
   | 'mushrooms'
-  | 'crates';
+  | 'crates'
+  | 'carts';
 
 export interface GenParams {
   region: RegionId;
@@ -53,6 +54,8 @@ const LOCK_PROOF: Partial<Record<Lock, GameEvent['t']>> = {
   portal: 'teleport',
   bounce: 'bounce',
   crate: 'door',
+  cart: 'smash',
+  switchTrack: 'rotate',
 };
 
 type Grid = string[][];
@@ -260,6 +263,71 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
           if (placed) break;
         }
         if (!placed) return null;
+        break;
+      }
+      case 'cart':
+      case 'switchTrack': {
+        // Tábuas na passagem: só o vagonete arrebenta. Ele vem pelo trilho da linha de cima
+        // e vira para baixo numa agulha. Na 'switchTrack' a agulha começa apontando errado
+        // (e uma parede em cima impede empurrar o vagonete direto para baixo).
+        const ry = y - 1;
+        const turnLock = lock === 'switchTrack';
+        const fits = (x: number, yy: number) => x >= 1 && x <= w - 2 && yy >= above.top && yy <= above.bottom && !isRes(x, yy);
+        const below2 = (x: number) => {
+          for (let j = 1; j <= 2; j++) {
+            const yy = y + j;
+            if (yy > below.bottom || isRes(x, yy)) break;
+            g[yy][x] = '=';
+            res(x, yy);
+          }
+        };
+        // Variante vertical (só 'cart'): vagonete em cima, trilho descendo até as tábuas.
+        if (!turnLock && zh >= 3 && rng.chance(0.35) && fits(gx, ry) && fits(gx, ry - 1) && fits(gx, ry - 2)) {
+          g[y][gx] = 'Z';
+          g[ry][gx] = '=';
+          g[ry - 1][gx] = 'V';
+          if (g[ry - 2][gx] === '#') g[ry - 2][gx] = '.';
+          res(gx, ry);
+          res(gx, ry - 1);
+          res(gx, ry - 2);
+          below2(gx);
+          break;
+        }
+        const opts: [number, number][] = [];
+        for (const sd of [1, -1])
+          for (const k of [2, 3]) {
+            const cx = gx + sd * k;
+            const px = gx + sd * (k + 1);
+            const ex2 = gx - sd;
+            if (!fits(gx, ry) || px < 1 || px > w - 2 || isRes(px, ry) || ex2 < 1 || ex2 > w - 2 || isRes(ex2, ry)) continue;
+            let ok = true;
+            for (let j = 1; j <= k; j++) if (!fits(gx + sd * j, ry)) ok = false;
+            if (turnLock && ry - 1 >= above.top && isRes(gx, ry - 1)) ok = false;
+            if (ok && cx >= 1 && cx <= w - 2) opts.push([sd, k]);
+          }
+        if (!opts.length) return null;
+        const [sd, k] = rng.pick(opts);
+        g[y][gx] = 'Z';
+        const away = -sd > 0 ? '}' : '{';
+        g[ry][gx] = turnLock ? rng.pick(['Y', away]) : 'y';
+        res(gx, ry);
+        for (let j = 1; j < k; j++) {
+          g[ry][gx + sd * j] = '=';
+          res(gx + sd * j, ry);
+        }
+        g[ry][gx + sd * k] = 'V';
+        res(gx + sd * k, ry);
+        const px = gx + sd * (k + 1);
+        if (g[ry][px] === '#') g[ry][px] = '.';
+        res(px, ry);
+        // Trilho de escape do outro lado, para tirar o vagonete de cima da agulha.
+        g[ry][gx - sd] = '=';
+        res(gx - sd, ry);
+        if (turnLock && ry - 1 >= above.top) {
+          g[ry - 1][gx] = '#';
+          res(gx, ry - 1);
+        }
+        below2(gx);
         break;
       }
       case 'obsidian': {
@@ -478,6 +546,37 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
           res(c[0], c[1]);
         }
         break;
+      case 'carts': {
+        // Um trecho de trilho com vagonete. Na outra ponta: terra segurando uma rocha
+        // (derrubar de longe), um rastejador no trilho (atropelar) ou nada.
+        for (let tries = 0; tries < 12; tries++) {
+          const yy = rng.int(z.top, z.bottom);
+          const len = rng.int(3, Math.min(5, w - 3));
+          const x0 = rng.int(1, w - 1 - len);
+          let ok = true;
+          for (let x = x0; x < x0 + len; x++) if (isRes(x, yy) || !'. '.includes(g[yy][x])) ok = false;
+          if (!ok) continue;
+          const left = rng.chance(0.5);
+          const cx = left ? x0 : x0 + len - 1;
+          const far = left ? x0 + len - 1 : x0;
+          for (let x = x0; x < x0 + len; x++) {
+            g[yy][x] = '=';
+            res(x, yy);
+          }
+          g[yy][cx] = 'V';
+          const kind = rng.pick(['drop', 'drop', 'crawler', 'plain']);
+          if (kind === 'drop' && yy - 1 >= z.top && !isRes(far, yy - 1)) {
+            g[yy][far] = '+';
+            g[yy - 1][far] = 'O';
+            res(far, yy - 1);
+          } else if (kind === 'crawler') {
+            const mx = Math.round((cx + far) / 2);
+            if (mx !== cx) g[yy][mx] = rng.pick(['x', 'z']);
+          }
+          break;
+        }
+        break;
+      }
     }
   }
 
@@ -546,7 +645,9 @@ export function generate(
     const ev = solutionEvents(start, path);
     // Cada trava precisa ter sido usada de fato.
     if (built.locks.some((l) => LOCK_PROOF[l] && !ev.has(LOCK_PROOF[l]!))) continue;
-    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn'].filter((m) =>
+    // Mina Abandonada: toda caverna usa o vagonete de verdade.
+    if (params.region === 'mine' && !ev.has('roll') && !ev.has('smash')) continue;
+    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate'].filter((m) =>
       ev.has(m as GameEvent['t']),
     );
     const score = Math.min(path.length, 70) + mech.length * 5 + (ev.has('squash') ? 6 : 0);

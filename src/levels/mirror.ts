@@ -3,7 +3,7 @@ import { settle } from '../core/rules.ts';
 import { decodePath, replay } from '../core/solver.ts';
 import type { Level } from '../core/types.ts';
 
-const SWAP: Record<string, string> = { '>': '<', '<': '>', c: 'q', q: 'c' };
+const SWAP: Record<string, string> = { '>': '<', '<': '>', c: 'q', q: 'c', '}': '{', '{': '}', x: 'z', z: 'x' };
 
 /**
  * Espelha a fase na horizontal (as regras são simétricas, a gravidade é vertical).

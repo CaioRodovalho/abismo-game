@@ -5,6 +5,7 @@ import fire from '../levels/baked/pool-fire.json';
 import forest from '../levels/baked/pool-forest.json';
 import fungi from '../levels/baked/pool-fungi.json';
 import ice from '../levels/baked/pool-ice.json';
+import mine from '../levels/baked/pool-mine.json';
 import { mirrorLevel } from '../levels/mirror.ts';
 import { caveName } from '../levels/progression.ts';
 import { REGION_ORDER } from './regions.ts';
@@ -21,6 +22,7 @@ const POOLS: Record<RegionId, PoolEntry[][]> = {
   fire: fire as PoolEntry[][],
   crystal: crystal as PoolEntry[][],
   fungi: fungi as PoolEntry[][],
+  mine: mine as PoolEntry[][],
 };
 
 const ROOMS_PER_TIER = 4;

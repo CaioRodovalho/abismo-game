@@ -22,6 +22,8 @@ export const MECHANICS: Record<string, { name: string; icon: string; desc: strin
   portal: { name: 'Portal', icon: '◎', desc: 'Entre em um portal para sair pelo outro.' },
   arrow: { name: 'Mão única', icon: '➜', desc: 'Só é possível entrar na direção da seta.' },
   mushroom: { name: 'Cogumelo-mola', icon: '🍄', desc: 'Pise nele para saltar duas casas na mesma direção, por cima de espinhos, lava, rochas e rastejadores. Parede segura o salto.' },
+  cart: { name: 'Vagonete', icon: '🛒', desc: 'Empurre e ele corre pelos trilhos até bater. Arrebenta tábuas e terra (e para ali) e atropela rastejadores sem parar.' },
+  junction: { name: 'Agulha', icon: '↪', desc: 'O vagonete que passa por ela sai na direção da seta. Pise nela para girar a seta.' },
   crate: { name: 'Caixote', icon: '📦', desc: 'Empurre em qualquer direção, até para cima. Não cai, aperta placas e pega fogo na lava.' },
 };
 
@@ -46,6 +48,8 @@ export function mechanicsIn(s: State): string[] {
     if (f >= Floor.ARROW_R && f <= Floor.ARROW_U) found.add('arrow');
     if (f === Floor.MUSHROOM) found.add('mushroom');
     if (o === Obj.CRATE) found.add('crate');
+    if (o === Obj.CART || o === Obj.PLANKS) found.add('cart');
+    if (f >= Floor.JUNC_R && f <= Floor.JUNC_U) found.add('junction');
   }
   return [...found];
 }

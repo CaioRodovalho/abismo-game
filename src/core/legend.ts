@@ -12,6 +12,9 @@ import { Floor, Obj, type Level, type State } from './types.ts';
  *  P  portal   S  interruptor  r  barreira vermelha  b  barreira azul
  *  g  gêiser   h  gêiser alternado
  *  m  cogumelo-mola        C  caixote
+ *  =  trilho   V  vagonete no trilho   Z  tábuas no trilho   +  terra no trilho
+ *  &  rocha no trilho      *  diamante no trilho   x  z  rastejador no trilho (→ ←)
+ *  }  {  y  Y  agulhas (direita, esquerda, baixo, cima)
  */
 export const LEGEND: Record<string, [number, number]> = {
   ' ': [Floor.NONE, Obj.NONE],
@@ -48,6 +51,18 @@ export const LEGEND: Record<string, [number, number]> = {
   h: [Floor.GEYSER2, Obj.NONE],
   m: [Floor.MUSHROOM, Obj.NONE],
   C: [Floor.NONE, Obj.CRATE],
+  '=': [Floor.RAIL, Obj.NONE],
+  V: [Floor.RAIL, Obj.CART],
+  Z: [Floor.RAIL, Obj.PLANKS],
+  '+': [Floor.RAIL, Obj.DIRT],
+  '&': [Floor.RAIL, Obj.ROCK],
+  '*': [Floor.RAIL, Obj.GEM],
+  x: [Floor.RAIL, Obj.CRAWLER_R],
+  z: [Floor.RAIL, Obj.CRAWLER_L],
+  '}': [Floor.JUNC_R, Obj.NONE],
+  '{': [Floor.JUNC_L, Obj.NONE],
+  y: [Floor.JUNC_D, Obj.NONE],
+  Y: [Floor.JUNC_U, Obj.NONE],
 };
 
 const REVERSE = new Map<string, string>();

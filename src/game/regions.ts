@@ -32,7 +32,7 @@ export interface RegionDef {
   rootName: string;
 }
 
-export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi'];
+export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine'];
 
 export const REGIONS: Record<RegionId, RegionDef> = {
   forest: {
@@ -173,6 +173,34 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       root: '#d66fb0',
       rootDark: '#8a3a72',
       glow: '#7dffd4',
+    },
+  },
+  mine: {
+    id: 'mine',
+    name: 'Mina Abandonada',
+    biome: 'Mina',
+    icon: '🛒',
+    accent: '#ffb347',
+    pitch: 'Vagonetes que correm pelos trilhos arrebentando tábuas e agulhas que mudam o caminho deles.',
+    unlockAfter: 10,
+    price: 1200,
+    rootName: 'Viga podre',
+    palette: {
+      bg: '#120e0b',
+      floor: '#1d1712',
+      floorSpeck: '#2a2119',
+      dirt: '#6b4a2e',
+      dirtDark: '#4a321e',
+      dirtSpeck: '#9a7048',
+      wall: '#4a4038',
+      wallDark: '#2a231e',
+      wallLight: '#6e6052',
+      rock: '#8c8276',
+      rockDark: '#5a5248',
+      rockLight: '#bdb2a4',
+      root: '#9a6a3a',
+      rootDark: '#5e3c1e',
+      glow: '#ffc870',
     },
   },
 };

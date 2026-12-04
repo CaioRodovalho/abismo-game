@@ -36,4 +36,4 @@ function bake(region: RegionId) {
 
 const arg = process.argv[2] as RegionId | undefined;
 if (arg) bake(arg);
-else for (const r of ['forest', 'ice', 'fire', 'crystal', 'fungi']) spawn(process.execPath, [fileURLToPath(import.meta.url), r], { stdio: 'inherit' });
+else for (const r of ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine']) spawn(process.execPath, [fileURLToPath(import.meta.url), r], { stdio: 'inherit' });

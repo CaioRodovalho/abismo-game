@@ -159,6 +159,35 @@ const fungi: Hand[] = [
   },
 ];
 
+const mine: Hand[] = [
+  {
+    id: 'mine-1',
+    name: 'Vagonete',
+    tip: 'Empurre o vagonete: ele corre pelo trilho até bater e arrebenta as tábuas. Você não passa por elas.',
+    intro: ['cart'],
+    rows: ['#######', '#D @ D#', '#  V  #', '#  =  #', '#  =  #', '###Z###', '#D = D#', '#  =  #', '#  =  #', '#E#####'],
+  },
+  {
+    id: 'mine-2',
+    name: 'Atropelo',
+    tip: 'O vagonete atropela rastejadores sem parar. Mande ele antes de passar pelo túnel.',
+    rows: ['#########', '#@     D#', '#.#######', '#.V==z==#', '####.####', '#D.....D#', '####E####'],
+  },
+  {
+    id: 'mine-3',
+    name: 'Agulha',
+    tip: 'Pise na agulha para girar a seta. O vagonete que passa por ela segue para onde a seta aponta.',
+    intro: ['junction'],
+    rows: ['#########', '#@V==}= #', '#    =  #', '#####Z###', '#D   = D#', '#    =  #', '####E####'],
+  },
+  {
+    id: 'mine-4',
+    name: 'Escora',
+    tip: 'Sem a terra embaixo, a rocha cai. Arrebente de longe com o vagonete e deixe a rocha cair na placa.',
+    rows: ['#########', '#######O#', '#@V====+#', '#####|#p#', '#D....D##', '#E#######'],
+  },
+];
+
 function finish(region: RegionId, list: Hand[]): Level[] {
   return list.map((l) => ({ ...l, region, w: l.rows[0].length, h: l.rows.length }));
 }
@@ -169,4 +198,5 @@ export const HANDMADE: Record<RegionId, Level[]> = {
   fire: finish('fire', fire),
   crystal: finish('crystal', crystal),
   fungi: finish('fungi', fungi),
+  mine: finish('mine', mine),
 };

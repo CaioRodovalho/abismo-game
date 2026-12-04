@@ -60,7 +60,7 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   special: { label: 'Desafio', icon: '🏆', color: '#ff7a7a' },
 };
 
-export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp' };
+export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp' };
 
 let scene: BoardScene;
 
