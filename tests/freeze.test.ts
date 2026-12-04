@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { applyCard, newRun } from '../src/core/cards.ts';
-import { Obj } from '../src/core/types.ts';
+import { Obj, type Level } from '../src/core/types.ts';
 import { Session } from '../src/game/session.ts';
 
 // Corredor com um rastejador: no jogo normal ele só anda no relógio; com o tempo congelado,
 // anda a cada passo do explorador (ou ao esperar).
-const level = { id: 't', name: 't', rows: ['#######', '#@....#', '#.....#', '#c   .#', '#E#####'] };
+const level: Level = { id: 't', region: 'forest', name: 't', w: 7, h: 5, rows: ['#######', '#@....#', '#.....#', '#c   .#', '#E#####'] };
 const crawlerAt = (s: Session) => s.state.obj.findIndex((o) => o === Obj.CRAWLER_R || o === Obj.CRAWLER_L);
 
 describe('Carta Visão do Guardião (tempo congelado)', () => {
