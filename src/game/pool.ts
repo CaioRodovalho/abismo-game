@@ -66,6 +66,24 @@ export function poolRoom(region: RegionId, room: number, seed: number): Level | 
 }
 
 /**
+ * Plano B instantâneo para as cavernas fundas: quando a caverna gerada em tempo real
+ * ainda não ficou pronta, usa uma da faixa mais difícil do banco. A cada volta pela faixa
+ * a ordem é embaralhada de novo (e o espelhamento muda), para não ficar óbvio.
+ */
+export function poolFallback(region: RegionId, room: number, seed: number): Level {
+  const tiers = POOLS[region];
+  let t = tiers.length - 1;
+  while (t > 0 && !tiers[t].length) t--;
+  const tier = tiers[t];
+  const lap = Math.floor(room / tier.length);
+  const order = new Rng(hashSeed(seed, region, 'lap', lap)).shuffle(tier.map((_, i) => i));
+  const e = tier[order[room % tier.length]];
+  const s = hashSeed(seed, room, 'b');
+  const level: Level = { id: `exp-${region}-${room}`, region, name: caveName(region, s), w: e.w, h: e.h, rows: e.rows, par: e.par, solution: e.solution };
+  return (lap + room) % 2 ? mirrorLevel(level) : level;
+}
+
+/**
  * Puzzle diário: uma caverna da faixa mais difícil, escolhida pela data
  * (a mesma para todos os jogadores no mesmo dia), com região rotativa.
  */

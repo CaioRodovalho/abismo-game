@@ -7,7 +7,7 @@ import { setMusicScene, sfx } from '../game/audio.ts';
 import { BoardScene } from '../game/BoardScene.ts';
 import { CAMPAIGN, refreshUnlocks, starsFor } from '../game/campaign.ts';
 import { REGION_ORDER } from '../game/regions.ts';
-import { generateRoom } from '../game/jobs.ts';
+import { generateRoom, roomReady } from '../game/jobs.ts';
 import {
   addRelic,
   addXp,
@@ -23,7 +23,7 @@ import {
   trackMission,
 } from '../game/meta.ts';
 import { setSpecialStatus, specialById, specialChambers, specialLimit, specialStatus, type SpecialDef } from '../game/events.ts';
-import { dailyLevel, poolRoom, roomRegion } from '../game/pool.ts';
+import { dailyLevel, poolFallback, poolRoom, roomRegion } from '../game/pool.ts';
 import { REGIONS } from '../game/regions.ts';
 import { haptic } from '../game/platform.ts';
 import { persist, save } from '../game/save.ts';
@@ -183,7 +183,28 @@ export function playExpedition() {
   const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
   region = roomRegion(seed, 1);
   run = newRun('mix', seed);
+  // Enquanto as primeiras cavernas vêm prontas do banco, o gerador já adianta as primeiras
+  // que vão precisar ser criadas (lá pela caverna 30). Quando chegar nelas, já estão prontas.
+  let first = 1;
+  while (first < 400 && poolRoom(roomRegion(seed, first), first, seed)) first++;
+  prefetch(seed, first);
   descend();
+}
+
+/** Quantas cavernas geradas ficam adiantadas na fila. */
+const AHEAD = 3;
+/** Quanto tempo esperar a caverna gerada antes de usar uma do banco (ms). */
+const WAIT_GENERATED = 1800;
+
+/** Gera em segundo plano as próximas cavernas que não vêm do banco, a partir de `from`. */
+function prefetch(seed: number, from: number) {
+  let queued = 0;
+  for (let r = from; r < from + 40 && queued < AHEAD; r++) {
+    const reg = roomRegion(seed, r);
+    if (poolRoom(reg, r, seed)) continue;
+    void generateRoom(reg, r, seed);
+    queued++;
+  }
 }
 
 /** Puzzle diário: paga a entrada e marca a tentativa do dia. */
@@ -237,10 +258,18 @@ async function descend() {
   );
   const seed = run.seed;
   const here = region;
-  const level = poolRoom(here, room, seed) ?? (await generateRoom(here, room, seed));
-  // Se a próxima caverna não vier do banco, gera em segundo plano enquanto o jogador pensa.
-  const after = roomRegion(seed, room + 1);
-  if (!poolRoom(after, room + 1, seed)) void generateRoom(after, room + 1, seed);
+  // 1) Banco pronto. 2) Caverna gerada em segundo plano (espera no máximo ~2 s).
+  // 3) Se ainda não ficou pronta, uma caverna difícil do banco na hora: ninguém fica esperando.
+  let level = poolRoom(here, room, seed);
+  if (!level) {
+    const gen = generateRoom(here, room, seed);
+    level = roomReady(here, room, seed)
+      ? await gen
+      : await Promise.race([gen, new Promise<null>((r) => setTimeout(() => r(null), WAIT_GENERATED))]);
+    level ??= poolFallback(here, room, seed);
+  }
+  // Mantém as próximas cavernas sendo geradas enquanto o jogador pensa nesta.
+  prefetch(seed, room + 1);
   if (!run || run.room !== room) return;
   await new Promise((r) => setTimeout(r, 450));
   closeModal();
