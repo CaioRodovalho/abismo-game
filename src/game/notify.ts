@@ -33,6 +33,21 @@ function nextAt(hour: number, skipToday = false) {
   return d;
 }
 
+/**
+ * Quando cada lembrete deve tocar: energia cheia (null se já está cheia), recompensa às 19h
+ * (hoje se ainda não pegou, senão amanhã) e Puzzle do dia novo às 9h de amanhã.
+ * Usado pelo app (lembretes locais) e pela versão instalada na tela inicial (push pelo servidor).
+ */
+export function reminderPlan(): { energy: Date | null; reward: Date; puzzle: Date } {
+  regenEnergy();
+  const full = energyFullIn();
+  return {
+    energy: save.energy < MAX_ENERGY && full > 0 ? new Date(Date.now() + full) : null,
+    reward: nextAt(19, !checkinReady()),
+    puzzle: nextAt(9, true),
+  };
+}
+
 /** Recalcula todos os lembretes (chamado quando o jogo vai para segundo plano). */
 export async function scheduleReminders() {
   if (!isNative) return;

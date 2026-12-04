@@ -16,6 +16,20 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Notificações na versão instalada (Web Push)
+
+Na versão da tela inicial (PWA), os avisos chegam com o jogo fechado: energia cheia, recompensa do dia (19h), Puzzle do dia novo (9h) e desafio de amigo. O jogo grava a inscrição do aparelho e os horários na tabela `push_subs`; a função `supabase/functions/send-push` roda a cada 5 minutos e manda o que venceu.
+
+Configurar uma vez:
+1. **Gere o par de chaves VAPID** no seu computador: `npx web-push generate-vapid-keys` (mostra uma chave pública e uma privada). A privada é secreta: só vai no Supabase.
+2. **Supabase → SQL Editor**: rode o `supabase/schema.sql` de novo (cria `push_subs` e a coluna `challenges.pushed`).
+3. **Supabase → Edge Functions → Secrets**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (ex.: `mailto:seu@email.com`).
+4. **Supabase → Edge Functions → Deploy a new function → Via editor**: nome `send-push`, cole `supabase/functions/send-push/index.ts`.
+5. **Supabase → Integrations → Cron → Create job**: tipo *Supabase Edge Function*, `send-push`, método POST, agenda `*/5 * * * *`.
+6. **Vercel → Settings → Environment Variables**: `VITE_VAPID_PUBLIC_KEY` = a chave pública, e faça um novo deploy (sem ela as notificações web ficam desligadas).
+
+No jogo: o convite aparece uma vez (versão instalada, depois de 3 fases) e o botão 🔔 Notificações em Ajustes liga/desliga.
+
 ## Novidades da v8.1: Ruínas Invertidas
 
 - Região nova depois do Covil das Sombras (10 fases lá ou 1.600 💎): 4 tutoriais, 12 fases geradas e banco do Infinito.

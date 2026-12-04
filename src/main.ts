@@ -6,6 +6,7 @@ import * as Phaser from 'phaser';
 import { configureAudio, suspendAudio, unlockAudio } from './game/audio.ts';
 import { BoardScene } from './game/BoardScene.ts';
 import { initNotifications, scheduleReminders } from './game/notify.ts';
+import { syncWebPush } from './game/webpush.ts';
 import { initPlatform, setHaptics } from './game/platform.ts';
 import { loadSave, save } from './game/save.ts';
 import { $, closeModal, modalOpen } from './ui/dom.ts';
@@ -127,6 +128,7 @@ async function boot() {
     else {
       void pushStats(true);
       void flushUpload();
+      void syncWebPush();
     }
   });
   document.addEventListener('pointerdown', unlockAudio, { passive: true });
@@ -140,6 +142,7 @@ async function boot() {
     () => {
       autoPause();
       void scheduleReminders();
+      void syncWebPush();
     },
   );
   void initNotifications();

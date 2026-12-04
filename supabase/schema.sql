@@ -168,3 +168,34 @@ revoke all on function public.cave_report(bigint) from public, anon;
 grant execute on function public.cave_play(bigint) to authenticated;
 grant execute on function public.cave_win(bigint, int) to authenticated;
 grant execute on function public.cave_report(bigint) to authenticated;
+
+
+-- =====================================================================
+-- Notificações da versão instalada na tela inicial (Web Push)
+-- Cada aparelho guarda a inscrição dele e quando tocar cada lembrete.
+-- A função send-push (supabase/functions/send-push) roda a cada 5 minutos e manda o que venceu.
+-- =====================================================================
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null references public.profiles on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  energy_at timestamptz,
+  reward_at timestamptz,
+  puzzle_at timestamptz,
+  active_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user on public.push_subs (user_id);
+alter table public.push_subs enable row level security;
+drop policy if exists "vê as próprias inscrições" on public.push_subs;
+create policy "vê as próprias inscrições" on public.push_subs for select to authenticated using (user_id = auth.uid());
+drop policy if exists "inscreve o aparelho" on public.push_subs;
+create policy "inscreve o aparelho" on public.push_subs for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "atualiza a inscrição" on public.push_subs;
+create policy "atualiza a inscrição" on public.push_subs for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "remove a inscrição" on public.push_subs;
+create policy "remove a inscrição" on public.push_subs for delete to authenticated using (user_id = auth.uid());
+
+-- Desafio já avisado por push (para não avisar duas vezes).
+alter table public.challenges add column if not exists pushed boolean not null default false;

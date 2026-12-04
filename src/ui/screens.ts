@@ -60,6 +60,7 @@ import {
 } from '../game/events.ts';
 import { MinerPuppet, type PuppetMode } from '../game/miner.ts';
 import { initNotifications, notifyChallenge, scheduleReminders } from '../game/notify.ts';
+import { disableWebPush, enableWebPush, webPushPermission, webPushSupported } from '../game/webpush.ts';
 import {
   addFriend,
   isFriend,
@@ -88,7 +89,7 @@ import { accountSlot, fillAccount } from './accountUi.ts';
 import { creativePage, fillFriendCaves } from './creative.ts';
 import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
-import { canInstall, installSheet, maybeOfferInstall } from './install.ts';
+import { canInstall, installSheet, isStandalone, maybeOfferInstall } from './install.ts';
 import { nav } from './nav.ts';
 import { walletHtml } from './wallet.ts';
 import { ROLE_ICON, ROLE_NAME, type Who } from '../core/coop.ts';
@@ -640,7 +641,10 @@ export function home(focus?: RegionId, atTrail = false) {
     sfx('dig');
     haptic('light');
   });
-  if (!announceRegions()) maybeOfferInstall();
+  if (!announceRegions()) {
+    if (canInstall()) maybeOfferInstall();
+    else maybeOfferPush();
+  }
   void fillFriendsStrip(el);
   // Ao abrir pelo menu, começa no topo. Voltando de uma fase, começa na trilha.
   if (focus && focus !== here.region) scrollToRegion(el, focus);
@@ -2354,6 +2358,57 @@ export function friendsPage(back: () => void = () => home()) {
   });
 }
 
+/** Liga o push e explica o que fazer se o navegador bloqueou. */
+async function turnOnWebPush(toggleBtn?: HTMLElement) {
+  const r = await enableWebPush();
+  save.pushAsked = true;
+  if (r === 'on') {
+    save.settings.notify = true;
+    toast('🔔 Notificações ligadas!');
+  } else {
+    if (r === 'denied') {
+      openModal(
+        `<h2>Notificações bloqueadas</h2>
+         <p>O navegador está bloqueando as notificações do Abismo. Para liberar: segure o ícone do Abismo na tela inicial → <b>Informações do app</b> → <b>Notificações</b> → ative.</p>
+         <button class="btn gold big" data-act="ok" style="width:100%">Entendi</button>`,
+        { ok: () => closeModal() },
+      );
+    } else toast('Não deu para ligar as notificações agora. Tente de novo com internet.');
+    save.settings.notify = false;
+    toggleBtn?.classList.remove('on');
+    toggleBtn?.setAttribute('aria-checked', 'false');
+  }
+  persist();
+}
+
+/**
+ * Convite (uma vez) para ligar as notificações na versão instalada na tela inicial,
+ * depois que o jogador já jogou um pouco. O pedido do navegador só aparece no toque do botão.
+ */
+function maybeOfferPush() {
+  if (save.pushAsked || !isStandalone() || webPushPermission() !== 'default' || completedIn('forest') < 3) return;
+  setTimeout(() => {
+    if (modalOpen() || document.querySelector('.dz.leaving')) return;
+    save.pushAsked = true;
+    persist();
+    openModal(
+      `<div class="reward-show"><span class="rays"></span><span class="rs-img" style="font-size:64px;display:grid;place-items:center">🔔</span></div>
+       <small class="eyebrow">Avisos do Abismo</small><h2>Quer receber lembretes?</h2>
+       <p>Avisamos quando a <b>energia encher</b>, quando a <b>recompensa do dia</b> estiver esperando, quando sair o <b>Puzzle do dia</b> e quando um <b>amigo te desafiar</b>.</p>
+       <button class="btn gold big" data-act="yes" style="width:100%">Ligar notificações</button>
+       <button class="btn stone" data-act="no" style="width:100%;margin-top:10px">Agora não</button>
+       <p class="muted small" style="margin:8px 0 0">Dá para mudar depois em Ajustes.</p>`,
+      {
+        yes: () => {
+          closeModal();
+          void turnOnWebPush();
+        },
+        no: () => closeModal(),
+      },
+    );
+  }, 900);
+}
+
 /** Confirma antes de desfazer a amizade (some da lista dos dois). */
 function unfriendModal(id: string, name: string, back: () => void) {
   openModal(
@@ -2448,7 +2503,13 @@ export function settings(back: () => void, inGame = false) {
          ${toggle('sound', 'Efeitos sonoros', '🔊')}
          ${toggle('music', 'Música', '🎵')}
          ${toggle('haptics', 'Vibração', '📳')}
-         ${toggle('notify', 'Notificações', '🔔')}
+         ${
+           // Na versão web, só aparece ligado se o navegador deu permissão de verdade.
+           webPushSupported() && st.notify && webPushPermission() !== 'granted'
+             ? toggle('notify', 'Notificações', '🔔').replace(' on"', '"').replace('aria-checked="true"', 'aria-checked="false"')
+             : toggle('notify', 'Notificações', '🔔')
+         }
+         ${!isNative && !webPushSupported() ? '<p class="muted small" style="margin:4px 4px 0">Notificações com o jogo fechado: instale o Abismo na tela inicial.</p>' : ''}
        </section>
        <section class="slab">
          <h2 class="slab-h">Como jogar</h2>
@@ -2477,11 +2538,25 @@ export function settings(back: () => void, inGame = false) {
     {
       toggle: (b) => {
         const k = b.dataset.k as keyof typeof st;
+        if (k === 'notify' && webPushSupported() && !b.classList.contains('on')) {
+          // Estava desligado na tela (sem permissão): o toque liga de verdade.
+          b.classList.add('on');
+          b.setAttribute('aria-checked', 'true');
+          void turnOnWebPush(b);
+          return;
+        }
         st[k] = !st[k];
         configureAudio(st.sound, st.music);
         setHaptics(st.haptics);
         persist();
-        if (k === 'notify') void (st.notify ? initNotifications().then(scheduleReminders) : scheduleReminders());
+        if (k === 'notify') {
+          void (st.notify ? initNotifications().then(scheduleReminders) : scheduleReminders());
+          // Versão instalada na tela inicial: notificações pelo servidor (Web Push).
+          if (webPushSupported()) {
+            if (st.notify) void turnOnWebPush(b);
+            else void disableWebPush();
+          }
+        }
         b.classList.toggle('on', st[k]);
         b.setAttribute('aria-checked', String(st[k]));
       },

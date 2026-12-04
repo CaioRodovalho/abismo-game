@@ -65,6 +65,8 @@ export interface SaveData {
   seenRegions: RegionId[];
   /** Regiões liberadas cuja comemoração ("Nova região liberada") já apareceu. */
   seenOpen: RegionId[];
+  /** Já perguntamos se quer notificações na versão instalada (só uma vez). */
+  pushAsked: boolean;
 }
 
 /** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
@@ -135,6 +137,7 @@ export const fresh = (): SaveData => ({
   lastPlayed: null,
   seenRegions: [...REGION_ORDER],
   seenOpen: ['forest'],
+  pushAsked: false,
 });
 
 export let save: SaveData = fresh();

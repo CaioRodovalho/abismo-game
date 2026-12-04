@@ -275,6 +275,33 @@ export async function addFriend(code: string): Promise<{ name?: string; error?: 
   return { name: row?.name };
 }
 
+/** Notificações da versão instalada (Web Push): inscrição do aparelho e horários dos lembretes. */
+export interface PushRow {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  energy_at: string | null;
+  reward_at: string | null;
+  puzzle_at: string | null;
+}
+
+/** Grava (ou atualiza) a inscrição deste aparelho com os próximos lembretes. */
+export async function savePushSub(row: PushRow): Promise<boolean> {
+  const p = await ensureProfile();
+  const c = client();
+  if (!p || !c) return false;
+  const { error } = await c.from('push_subs').upsert({ ...row, user_id: p.id, active_at: new Date().toISOString() }, { onConflict: 'endpoint' });
+  if (error) console.warn('[push]', error.message);
+  return !error;
+}
+
+/** Apaga a inscrição (desligou as notificações). */
+export async function deletePushSub(endpoint: string) {
+  const c = client();
+  if (!c || !(await ensureProfile())) return;
+  await c.from('push_subs').delete().eq('endpoint', endpoint);
+}
+
 /** Se a pessoa está na sua lista de amigos. */
 export async function isFriend(id: string): Promise<boolean> {
   const p = await ensureProfile();
