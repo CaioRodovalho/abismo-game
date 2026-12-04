@@ -443,33 +443,14 @@ function rewardModal(r: RewardShow, after: () => void) {
 // A Descida (início): a campanha como um corte vertical da terra
 // =====================================================================
 
-/** Primeira fase não concluída, na ordem das regiões (a partir de `from`). */
-function firstOpenLevel(from = 0): { region: RegionId; index: number } | null {
-  for (const r of REGION_ORDER.slice(from)) {
-    if (!save.unlocked.includes(r)) continue;
-    const i = CAMPAIGN[r].findIndex((l) => !save.stars[l.id]);
-    if (i >= 0) return { region: r, index: i };
-  }
-  return null;
-}
-
 /**
- * Onde o explorador está: a fase em que o jogador parou, na região em que ele está jogando.
- * Se essa fase já foi concluída, é a próxima não concluída da mesma região; se a região
- * acabou, a primeira não concluída das regiões seguintes.
+ * Onde o explorador está: a última fase em que o jogador entrou (mesmo repetindo uma já
+ * concluída). Ao vencer, ele já avança para a seguinte (play.ts). Sem registro, ou se a fase
+ * não está aberta, é a primeira não concluída.
  */
 function hereLevel(): { region: RegionId; index: number } {
   const lp = save.lastPlayed;
-  if (lp && save.unlocked.includes(lp.region) && CAMPAIGN[lp.region]?.[lp.index]) {
-    const list = CAMPAIGN[lp.region];
-    if (!save.stars[list[lp.index].id]) return lp;
-    const after = list.findIndex((l, i) => i > lp.index && !save.stars[l.id]);
-    if (after >= 0 && levelOpen(lp.region, after)) return { region: lp.region, index: after };
-    const before = list.findIndex((l) => !save.stars[l.id]);
-    if (before >= 0) return { region: lp.region, index: before };
-    const next = firstOpenLevel(REGION_ORDER.indexOf(lp.region) + 1);
-    if (next) return next;
-  }
+  if (lp && CAMPAIGN[lp.region]?.[lp.index] && levelOpen(lp.region, lp.index)) return lp;
   return nextLevel();
 }
 

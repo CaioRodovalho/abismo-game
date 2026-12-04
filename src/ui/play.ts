@@ -174,11 +174,9 @@ export function playCampaign(r: RegionId, index: number) {
   run = null;
   region = r;
   levelIndex = index;
-  // Fase nova (ainda não concluída): é ali que o explorador fica na Descida.
-  if (!save.stars[CAMPAIGN[r][index].id]) {
-    save.lastPlayed = { region: r, index };
-    persist();
-  }
+  // O explorador fica na trilha onde o jogador entrou (até repetindo fase já concluída).
+  save.lastPlayed = { region: r, index };
+  persist();
   start(CAMPAIGN[r][index]);
   if (cost) costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
 }
@@ -727,6 +725,12 @@ function win() {
   const xp = (before === 0 ? 20 : 6) + got * 5;
   const up = addXp(xp);
   const unlocked = refreshUnlocks();
+  // Venceu: o explorador avança para a fase seguinte (ou para o começo da próxima região).
+  if (levelIndex + 1 < CAMPAIGN[region].length) save.lastPlayed = { region, index: levelIndex + 1 };
+  else {
+    const nextR = REGION_ORDER[REGION_ORDER.indexOf(region) + 1];
+    if (nextR && save.unlocked.includes(nextR)) save.lastPlayed = { region: nextR, index: 0 };
+  }
   persist();
   const hasNext = levelIndex + 1 < CAMPAIGN[region].length;
   // Fim da camada ou camada nova liberada: o botão principal é "Continuar", que mostra o mapa novo.
