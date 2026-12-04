@@ -989,6 +989,7 @@ function death(why: DeathReason) {
          <div class="choices">
            ${choice('undo', '↶ Voltar um passo', undoNote, canUndo, !canUndo)}
            ${choice('retry', '↻ Recomeçar a caverna', last ? `Custa ❤ 1 · era sua última vida!` : `Custa ❤ 1 · restam ${run.lives - 1}`, !canUndo)}
+           ${choice('end', '⌂ Encerrar e voltar ao início', `Guarda os ${run.diamonds} 💎 e o recorde desta descida`)}
          </div>`,
         {
           undo: () => {
@@ -998,6 +999,10 @@ function death(why: DeathReason) {
           retry: () => {
             closeModal();
             loseLife();
+          },
+          end: () => {
+            closeModal();
+            gameOver();
           },
         },
       );
@@ -1058,7 +1063,7 @@ function offerRevive() {
      ${walletHtml(price)}
      <div class="choices">
        ${choice('revive', `Renascer · ${GEM} ${price}`, save.diamonds < price ? 'Diamantes insuficientes' : 'Volta com 1 vida', true, save.diamonds < price)}
-       ${choice('end', 'Encerrar a descida', `Fica com os ${run.diamonds} 💎 coletados`)}
+       ${choice('end', '⌂ Encerrar e voltar ao início', `Guarda os ${run.diamonds} 💎 e o recorde desta descida`)}
      </div>`,
     {
       end: () => gameOver(),
