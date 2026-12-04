@@ -3,7 +3,7 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import '@fontsource/nunito/900.css';
 import * as Phaser from 'phaser';
-import { configureAudio, suspendAudio, unlockAudio } from './game/audio.ts';
+import { audioRunning, configureAudio, suspendAudio, unlockAudio } from './game/audio.ts';
 import { BoardScene } from './game/BoardScene.ts';
 import { initNotifications, scheduleReminders } from './game/notify.ts';
 import { syncWebPush } from './game/webpush.ts';
@@ -131,8 +131,11 @@ async function boot() {
       void syncWebPush();
     }
   });
-  document.addEventListener('pointerdown', unlockAudio, { passive: true });
-  document.addEventListener('keydown', unlockAudio);
+  // Toque "completo" (soltar o dedo) é o que libera o áudio no celular; pointerdown sozinho não basta.
+  // Fica ligado sempre: ao voltar do segundo plano, o próximo toque religa o som se precisar.
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
+    document.addEventListener(ev, () => audioRunning() || unlockAudio(), { capture: true, passive: true });
+  }
   // Evita zoom/rolagem acidentais no WebView.
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('contextmenu', (e) => e.preventDefault());

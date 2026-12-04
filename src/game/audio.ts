@@ -31,7 +31,7 @@ function ready(): boolean {
     if (!ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AC) return false;
-      ctx = new AC();
+      ctx = new AC({ latencyHint: 'interactive' });
       fxBus = ctx.createGain();
       musicBus = ctx.createGain();
       const limiter = ctx.createDynamicsCompressor();
@@ -60,8 +60,35 @@ function levels() {
   musicBus.gain.setTargetAtTime(musicOn ? (scene === 'game' ? 0.26 : 0.36) : 0, t, 0.12);
 }
 
+let warmed = false;
+
+/**
+ * Liga o som no primeiro toque. No celular, o navegador só deixa o áudio tocar depois de um
+ * toque "completo" (ao soltar o dedo), então isto é chamado em vários eventos e para de agir
+ * quando o som já está rodando. Também toca um silêncio curtinho para "acordar" a saída de
+ * áudio do aparelho (no Android ela demora a ligar, e o primeiro som saía atrasado).
+ */
 export function unlockAudio() {
-  ready();
+  if (!ready() || !ctx) return;
+  if (ctx.state !== 'running') {
+    ctx
+      .resume()
+      .then(() => warm())
+      .catch(() => {});
+  } else warm();
+}
+
+export function audioRunning() {
+  return !!ctx && ctx.state === 'running';
+}
+
+function warm() {
+  if (warmed || !ctx || ctx.state !== 'running') return;
+  warmed = true;
+  const src = ctx.createBufferSource();
+  src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+  src.connect(ctx.destination);
+  src.start();
 }
 
 export function suspendAudio(hidden: boolean) {
