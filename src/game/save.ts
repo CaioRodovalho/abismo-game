@@ -1,5 +1,6 @@
 import type { CardId } from '../core/cards.ts';
 import type { RegionId } from '../core/types.ts';
+import { REGION_ORDER } from './regions.ts';
 import { storageGet, storageSet, storageSetNow } from './platform.ts';
 
 const KEY = 'abismo-v6';
@@ -58,7 +59,16 @@ export interface SaveData {
   savedAt: number;
   /** Modo Criativo: rascunhos, cavernas de outros já vencidas e prêmios do criador já pagos. */
   creative: CreativeSave;
+  /** Última fase ainda não concluída em que o jogador entrou (é onde o explorador fica na Descida). */
+  lastPlayed: { region: RegionId; index: number } | null;
+  /** Regiões que o jogador já viu anunciadas (as que chegam numa atualização ganham aviso). */
+  seenRegions: RegionId[];
+  /** Regiões liberadas cuja comemoração ("Nova região liberada") já apareceu. */
+  seenOpen: RegionId[];
 }
+
+/** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
+const NEWEST: RegionId[] = ['ruins'];
 
 export interface CaveDraft {
   id: string;
@@ -122,6 +132,9 @@ export const fresh = (): SaveData => ({
   installSnooze: 0,
   savedAt: 0,
   creative: { drafts: [], won: {}, paid: {}, payDay: '', paidToday: 0 },
+  lastPlayed: null,
+  seenRegions: [...REGION_ORDER],
+  seenOpen: ['forest'],
 });
 
 export let save: SaveData = fresh();
@@ -135,6 +148,9 @@ function hydrate(data: Partial<SaveData>): SaveData {
     settings: { ...fresh().settings, ...data.settings },
     coop: { stars: { ...data.coop?.stars } },
     creative: { ...fresh().creative, ...data.creative },
+    // Saves de antes destes campos: as regiões antigas já eram conhecidas e as liberadas já comemoradas.
+    seenRegions: data.seenRegions ?? REGION_ORDER.filter((r) => !NEWEST.includes(r)),
+    seenOpen: data.seenOpen ?? [...(data.unlocked ?? ['forest'])],
   } as SaveData;
 }
 

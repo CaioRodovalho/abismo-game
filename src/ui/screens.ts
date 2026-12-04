@@ -117,7 +117,8 @@ const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
 /** Metros de profundidade por fase (régua da Descida). */
 const METERS = 12;
 /** Distância vertical entre as fases na trilha (px). */
-const ROW = 96;
+/** Distância vertical entre duas fases na trilha (em onda, então dá para ser curta). */
+const ROW = 62;
 
 type Act = (el: HTMLElement) => void;
 type Actions = Record<string, Act>;
@@ -427,6 +428,36 @@ function rewardModal(r: RewardShow, after: () => void) {
 // A Descida (início): a campanha como um corte vertical da terra
 // =====================================================================
 
+/** Primeira fase não concluída, na ordem das regiões (a partir de `from`). */
+function firstOpenLevel(from = 0): { region: RegionId; index: number } | null {
+  for (const r of REGION_ORDER.slice(from)) {
+    if (!save.unlocked.includes(r)) continue;
+    const i = CAMPAIGN[r].findIndex((l) => !save.stars[l.id]);
+    if (i >= 0) return { region: r, index: i };
+  }
+  return null;
+}
+
+/**
+ * Onde o explorador está: a fase em que o jogador parou, na região em que ele está jogando.
+ * Se essa fase já foi concluída, é a próxima não concluída da mesma região; se a região
+ * acabou, a primeira não concluída das regiões seguintes.
+ */
+function hereLevel(): { region: RegionId; index: number } {
+  const lp = save.lastPlayed;
+  if (lp && save.unlocked.includes(lp.region) && CAMPAIGN[lp.region]?.[lp.index]) {
+    const list = CAMPAIGN[lp.region];
+    if (!save.stars[list[lp.index].id]) return lp;
+    const after = list.findIndex((l, i) => i > lp.index && !save.stars[l.id]);
+    if (after >= 0 && levelOpen(lp.region, after)) return { region: lp.region, index: after };
+    const before = list.findIndex((l) => !save.stars[l.id]);
+    if (before >= 0) return { region: lp.region, index: before };
+    const next = firstOpenLevel(REGION_ORDER.indexOf(lp.region) + 1);
+    if (next) return next;
+  }
+  return nextLevel();
+}
+
 function nextLevel(): { region: RegionId; index: number } {
   for (const r of REGION_ORDER) {
     if (!save.unlocked.includes(r)) continue;
@@ -447,7 +478,11 @@ function globalIndex(region: RegionId, index: number) {
   return g;
 }
 
-const nodeX = (g: number) => 50 + Math.sin(g * 0.92 + 0.6) * 27;
+/**
+ * A trilha é uma onda que atravessa a tela de um lado ao outro (uma volta a cada 6 fases).
+ * Assim as fases ficam mais juntas na vertical e se chega rápido onde o jogador parou.
+ */
+const nodeX = (g: number) => 50 + Math.sin((g * Math.PI) / 3 + Math.PI / 6) * 36;
 
 /** Caminho suave (SVG) entre as fases de uma camada. */
 function trailPath(g0: number, from: number, to: number) {
@@ -458,7 +493,7 @@ function trailPath(g0: number, from: number, to: number) {
     if (i === from) d += `M${x} ${y}`;
     else {
       const px = nodeX(g0 + i - 1).toFixed(2);
-      d += ` C${px} ${y - ROW * 0.55} ${x} ${y - ROW * 0.45} ${x} ${y}`;
+      d += ` C${px} ${y - ROW * 0.5} ${x} ${y - ROW * 0.5} ${x} ${y}`;
     }
   }
   return d;
@@ -484,7 +519,7 @@ const SURFACE_SVG = `<svg class="dz-land" viewBox="0 0 400 150" preserveAspectRa
 export function home(focus?: RegionId, atTrail = false) {
   refreshUnlocks();
   if (!save.name) return askName(() => home());
-  const here = nextLevel();
+  const here = hereLevel();
   const gHere = globalIndex(here.region, here.index);
   const ready = checkinReady();
   const pending = missionsPending();
@@ -528,7 +563,7 @@ export function home(focus?: RegionId, atTrail = false) {
         </div>`;
     const hereHtml =
       open && r === here.region
-        ? `<div class="dz-me" style="left:${nodeX(gHere)}%;top:${here.index * ROW + ROW / 2}px"><span class="dz-light"></span><canvas data-puppet data-size="84" data-frame="-4,-6,72"></canvas></div>`
+        ? `<div class="dz-me" style="left:${nodeX(gHere)}%;top:${here.index * ROW + ROW / 2}px"><span class="dz-light"></span><canvas data-puppet data-size="78" data-frame="-4,-6,72"></canvas></div>`
         : '';
     return `<section class="dz-layer dz-${r} ${open ? '' : 'sealed'}" data-region="${r}" style="--ac:${def.accent}">
       <header class="dz-head">
@@ -603,7 +638,7 @@ export function home(focus?: RegionId, atTrail = false) {
     sfx('dig');
     haptic('light');
   });
-  maybeOfferInstall();
+  if (!announceRegions()) maybeOfferInstall();
   void fillFriendsStrip(el);
   // Ao abrir pelo menu, começa no topo. Voltando de uma fase, começa na trilha.
   if (focus && focus !== here.region) scrollToRegion(el, focus);
@@ -619,8 +654,12 @@ function scrollToCurrent(smooth: boolean, root: ParentNode = document) {
   const sc = root.querySelector<HTMLElement>('.dz:not(.leaving) .mx-scroll');
   const me = sc?.querySelector('.dz-me');
   if (!sc) return;
-  const top = me ? yIn(sc, me) - sc.clientHeight * 0.55 : 0;
-  sc.scrollTo({ top: Math.max(0, top), behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
+  const top = Math.max(0, me ? yIn(sc, me) - sc.clientHeight * 0.55 : 0);
+  // Longe demais: pula quase até lá e só desliza o último pedaço (não fica rolando por segundos).
+  if (smooth && Math.abs(top - sc.scrollTop) > sc.clientHeight * 1.5) {
+    sc.scrollTo({ top: top + (top > sc.scrollTop ? -1 : 1) * sc.clientHeight * 0.6, behavior: 'auto' });
+  }
+  sc.scrollTo({ top, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
 }
 
 function scrollToRegion(root: HTMLElement, r: RegionId, smooth = false) {
@@ -630,19 +669,41 @@ function scrollToRegion(root: HTMLElement, r: RegionId, smooth = false) {
   if (sc && layer) sc.scrollTo({ top: yIn(sc, layer) - topBar + 6, behavior: smooth && !reduceMotion() ? 'smooth' : 'auto' });
 }
 
+/** Mecânicas que a região ensina (as fichas dos tutoriais dela). */
+function regionMechanics(r: RegionId) {
+  const ids = [...new Set(CAMPAIGN[r].flatMap((l) => l.intro ?? []))];
+  return ids.map((id) => MECHANICS[id as keyof typeof MECHANICS]).filter(Boolean);
+}
+
+function mechChips(r: RegionId) {
+  const list = regionMechanics(r);
+  return list.length
+    ? `<div class="rn-mechs">${list.map((m) => `<span class="rn-mech"><i>${m.icon}</i>${m.name}</span>`).join('')}</div>`
+    : '';
+}
+
+function markRegionSeen(r: RegionId, open: boolean) {
+  if (!save.seenRegions.includes(r)) save.seenRegions.push(r);
+  if (open && !save.seenOpen.includes(r)) save.seenOpen.push(r);
+  persist();
+}
+
 /**
- * Depois de concluir uma camada: volta à Descida, comemora a camada nova
+ * Região liberada (por fases ou comprada): volta à Descida, comemora com um aviso bem claro
  * e desce até ela, que se abre com as fases aparecendo uma a uma.
  */
 export function revealRegion(r: RegionId) {
+  markRegionSeen(r, true);
   home();
   const def = REGIONS[r];
   sfx('win');
   haptic('success');
   openModal(
     `<div class="reward-show"><span class="rays"></span><img class="rs-img medal" src="${UI(`medal-${r}.webp`)}" alt=""></div>
-     <small class="eyebrow">Nova camada liberada</small><h2>${def.name}</h2>
+     <small class="eyebrow rn-eyebrow" style="--ac:${def.accent}">🔓 Nova região liberada</small><h2>${def.icon} ${def.name}</h2>
      <p>${def.pitch}</p>
+     ${mechChips(r)}
+     <p class="muted small">${CAMPAIGN[r].length} fases novas te esperam lá embaixo.</p>
      <button class="btn gold big" data-act="go" style="width:100%">Descer até lá</button>`,
     {
       go: () => {
@@ -658,6 +719,56 @@ export function revealRegion(r: RegionId) {
     },
     { cls: 'celebrate blocking' },
   );
+}
+
+/** Região que chegou numa atualização (ainda lacrada): avisa que existe e como liberar. */
+function newRegionModal(r: RegionId) {
+  markRegionSeen(r, false);
+  const def = REGIONS[r];
+  const prev = previousRegion(r);
+  const have = prev ? completedIn(prev) : 0;
+  sfx('key');
+  haptic('success');
+  openModal(
+    `<div class="reward-show"><span class="rays"></span><img class="rs-img medal" src="${UI(`medal-${r}.webp`)}" alt=""></div>
+     <small class="eyebrow rn-eyebrow" style="--ac:${def.accent}">✨ Região nova no Abismo</small><h2>${def.icon} ${def.name}</h2>
+     <p>${def.pitch}</p>
+     ${mechChips(r)}
+     ${
+       prev
+         ? `<div class="unlock-req"><span>Para liberar: conclua <b>${def.unlockAfter} fases</b> em ${REGIONS[prev].name} ou use 💎 ${def.price}</span>
+            ${save.unlocked.includes(prev) ? `<div class="bar"><i style="width:${Math.min(100, (have / def.unlockAfter) * 100)}%"></i><span>${have}/${def.unlockAfter}</span></div>` : ''}</div>`
+         : ''
+     }
+     <button class="btn gold big" data-act="go" style="width:100%">Ver no mapa</button>`,
+    {
+      go: () => {
+        closeModal();
+        const page = document.querySelector<HTMLElement>('.dz:not(.leaving)');
+        if (page) scrollToRegion(page, r, true);
+      },
+    },
+    { cls: 'celebrate' },
+  );
+}
+
+/**
+ * Na Descida: se alguma região foi liberada sem a comemoração aparecer, ou chegou uma região
+ * nova numa atualização, mostra o aviso (uma por vez). Retorna true se mostrou.
+ */
+function announceRegions(): boolean {
+  if (modalOpen()) return false;
+  const opened = save.unlocked.find((r) => !save.seenOpen.includes(r));
+  if (opened) {
+    setTimeout(() => !modalOpen() && revealRegion(opened), 350);
+    return true;
+  }
+  const added = REGION_ORDER.find((r) => !save.seenRegions.includes(r));
+  if (added) {
+    setTimeout(() => !modalOpen() && newRegionModal(added), 350);
+    return true;
+  }
+  return false;
 }
 
 /** Régua de profundidade: mostra quantos metros abaixo está o centro da tela. */
@@ -721,7 +832,7 @@ export function mapPage(focus?: RegionId) {
 }
 
 export function levels(region: RegionId = 'forest') {
-  home(region === nextLevel().region ? undefined : region, true);
+  home(region === hereLevel().region ? undefined : region, true);
 }
 
 function unlockModal(r: RegionId) {
@@ -751,10 +862,7 @@ function unlockModal(r: RegionId) {
         save.unlocked.push(r);
         persist();
         closeModal();
-        sfx('win');
-        haptic('success');
-        toast(`${def.name} liberada!`);
-        home(r);
+        revealRegion(r);
       },
     },
   );
@@ -867,6 +975,12 @@ function rewardsPage() {
          <ul class="ms-list">${missions}</ul>
        </section>
 
+       <button class="slab mode-card ${regionsClaimable() ? 'lit' : ''}" data-act="regions">
+         <img src="${UI(REGION_THUMB[hereLevel().region])}" alt="" style="object-fit:cover;border-radius:50%">
+         <span><b>Medalhas das regiões</b><small>${regionsClaimable() ? `${regionsClaimable()} prêmio${regionsClaimable() > 1 ? 's' : ''} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas · veja o que falta`}</small></span>
+         ${regionsClaimable() ? `<span class="badge-dot">${regionsClaimable()}</span>` : ''}
+       </button>
+
        <button class="slab mode-card ${achReady ? 'lit' : ''}" data-act="ach">
          <img src="${UI('ins-1.png')}" alt="" style="object-fit:contain">
          <span><b>Conquistas</b><small>${achReady ? `${achReady} prêmio${achReady > 1 ? 's' : ''} para resgatar` : 'Metas de longo prazo com diamantes de prêmio.'}</small></span>
@@ -876,6 +990,7 @@ function rewardsPage() {
     {
       checkin: () => dailyRewardsPage(),
       ach: () => collectionPage('ach', rewardsPage),
+      regions: () => collectionPage('regions', rewardsPage),
       claim: (el) => {
         const from = centerOf(el);
         const got = claimMission(el.dataset.id as (typeof MISSIONS)[number]['id']);
@@ -1387,7 +1502,7 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
 // Perfil: explorador, conquistas e coleção
 // =====================================================================
 
-type ProfileTab = 'ach' | 'relics' | 'cards' | 'guide';
+type ProfileTab = 'ach' | 'regions' | 'relics' | 'cards' | 'guide';
 
 const relicArt = new Map<string, string>();
 function relicImg(id: string) {
@@ -1441,6 +1556,65 @@ function achievementsBody() {
            <div class="ach-list">${done.map(achRow).join('')}</div></details>`
         : ''
     }`;
+}
+
+/** Situação de cada região para a coleção de medalhas. */
+function regionStatus(r: RegionId) {
+  const list = CAMPAIGN[r];
+  const done = completedIn(r);
+  const ach = ACHIEVEMENTS.find((a) => a.id === `region-${r}`);
+  return {
+    open: save.unlocked.includes(r),
+    done,
+    total: list.length,
+    finished: done >= list.length,
+    stars: starsIn(r),
+    ach,
+    claimed: !!ach && save.achievements.includes(ach.id),
+    claimable: !!ach && achievementClaimable(ach),
+  };
+}
+const regionsFinished = () => REGION_ORDER.filter((r) => regionStatus(r).finished).length;
+const regionsClaimable = () => REGION_ORDER.filter((r) => regionStatus(r).claimable).length;
+
+/**
+ * Medalhas das regiões: as concluídas em cor (com o prêmio para pegar ou já pego) e as que
+ * faltam em cinza, mostrando quantas fases faltam ou o que libera a região.
+ */
+function regionsBody() {
+  const fin = regionsFinished();
+  const card = (r: RegionId) => {
+    const def = REGIONS[r];
+    const st = regionStatus(r);
+    const prev = previousRegion(r);
+    const left = st.total - st.done;
+    const status = st.finished
+      ? '<span class="rg-tag ok">✔ Concluída</span>'
+      : st.open
+        ? `<span class="rg-tag going">Faltam ${left} fase${left === 1 ? '' : 's'}</span>`
+        : '<span class="rg-tag sealed">🔒 Lacrada</span>';
+    const action = st.claimable
+      ? `<button class="btn gold small glow" data-act="claim" data-id="${st.ach!.id}">Pegar o prêmio · 💎 +${st.ach!.reward}</button>`
+      : st.claimed
+        ? `<span class="rg-got">Prêmio pego ✔</span>`
+        : st.open
+          ? `<button class="btn stone small" data-act="goto" data-r="${r}">Ir para a fase ${st.done + 1}</button>`
+          : `<small class="muted">${prev ? `Libera com ${def.unlockAfter} fases em ${REGIONS[prev].name}` : ''}</small>`;
+    return `<div class="rg ${st.finished ? 'fin' : st.open ? 'going' : 'sealed'}" style="--ac:${def.accent}">
+      <div class="rg-medal"><img src="${UI(REGION_THUMB[r])}" alt="">${st.finished ? '<i class="rg-check">✔</i>' : st.open ? '' : '<i class="lock"></i>'}</div>
+      <div class="rg-text">
+        <b>${def.name}</b>${status}
+        <div class="bar ${st.finished ? 'green' : ''}"><i style="width:${(st.done / st.total) * 100}%"></i><span>${st.done}/${st.total} fases · ★ ${st.stars}/${st.total * 3}</span></div>
+        ${st.claimed || st.claimable ? '' : `<small class="muted">Prêmio ao concluir: 💎 ${st.ach?.reward ?? 0}</small>`}
+      </div>
+      <div class="rg-side">${action}</div>
+    </div>`;
+  };
+  const finished = REGION_ORDER.filter((r) => regionStatus(r).finished);
+  const missing = REGION_ORDER.filter((r) => !regionStatus(r).finished);
+  return `<div class="points-row slab"><img src="${UI(REGION_THUMB[hereLevel().region])}" alt="" style="border-radius:50%"><div class="grow"><small>Regiões concluídas</small><b>${fin}/${REGION_ORDER.length}</b></div></div>
+    ${missing.length ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Falta concluir <small>${missing.length}</small></h2></div><div class="rg-list">${missing.map(card).join('')}</div></section>` : '<p class="center gold">Você concluiu todas as regiões do Abismo!</p>'}
+    ${finished.length ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Concluídas <small>${finished.length}</small></h2></div><div class="rg-list">${finished.map(card).join('')}</div></section>` : ''}`;
 }
 
 function relicsBody() {
@@ -1514,6 +1688,7 @@ function profilePage() {
        <h2 class="mx-sec">Coleção</h2>
        <div class="pf-tiles">
          ${tile('ach', '🏅', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).length}/${ACHIEVEMENTS.length}`, pending)}
+         ${tile('regions', '🏅', 'Regiões', regionsClaimable() ? `${regionsClaimable()} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas`, regionsClaimable())}
          ${tile('relics', '🏺', 'Relíquias', `${relicsFound()}/${RELICS.length}`)}
          ${tile('cards', '🃏', 'Cartas', `${save.cardsFound.length}/${CARDS.length}`)}
          ${tile('guide', '📖', 'Guia', `${seen} mecânica${seen === 1 ? '' : 's'}`)}
@@ -1536,6 +1711,7 @@ function profilePage() {
 
 const COLLECTION_TITLE: Record<ProfileTab, [string, string]> = {
   ach: ['Conquistas', 'Resgate os prêmios das metas que você já cumpriu.'],
+  regions: ['Medalhas das regiões', 'Conclua todas as fases de uma região para ganhar a medalha e o prêmio.'],
   relics: ['Relíquias', 'Encontradas nas cavernas do Modo Infinito.'],
   cards: ['Cartas de poder', 'Escolhidas a cada 3 cavernas do Modo Infinito.'],
   guide: ['Guia', 'As mecânicas que você já encontrou.'],
@@ -1544,7 +1720,7 @@ const COLLECTION_TITLE: Record<ProfileTab, [string, string]> = {
 /** Uma parte da coleção em tela própria (com voltar para o Perfil). */
 function collectionPage(tab: ProfileTab, back: () => void = () => profilePage()) {
   const [title, sub] = COLLECTION_TITLE[tab];
-  const body = tab === 'ach' ? achievementsBody() : tab === 'relics' ? relicsBody() : tab === 'cards' ? cardsBody() : guideBody();
+  const body = tab === 'ach' ? achievementsBody() : tab === 'regions' ? regionsBody() : tab === 'relics' ? relicsBody() : tab === 'cards' ? cardsBody() : guideBody();
   page(
     { tab: current?.tab === 'rewards' ? 'rewards' : 'profile', key: `col-${tab}`, back, title, sub },
     `<div class="mx-col">${body}</div>`,
@@ -1554,9 +1730,17 @@ function collectionPage(tab: ProfileTab, back: () => void = () => profilePage())
         const from = centerOf(b);
         const got = claimAchievement(a);
         if (got) {
-          collectionPage('ach', back);
+          collectionPage(tab, back);
           void gemBurst(got, from);
         }
+      },
+      goto: (b) => {
+        const r = b.dataset.r as RegionId;
+        const h = hereLevel();
+        if (h.region === r) return levels(r);
+        const i = CAMPAIGN[r].findIndex((l) => !save.stars[l.id]);
+        if (i >= 0) levelSheet(r, i);
+        else levels(r);
       },
       'claim-all': (b) => {
         const from = centerOf(b);

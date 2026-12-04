@@ -172,6 +172,11 @@ export function playCampaign(r: RegionId, index: number) {
   run = null;
   region = r;
   levelIndex = index;
+  // Fase nova (ainda não concluída): é ali que o explorador fica na Descida.
+  if (!save.stars[CAMPAIGN[r][index].id]) {
+    save.lastPlayed = { region: r, index };
+    persist();
+  }
   start(CAMPAIGN[r][index]);
   if (cost) costPop(document.querySelector('#hud-chips .chip.energy'), `${BOLT} −1`);
 }
@@ -747,7 +752,8 @@ function win() {
         levels: () => leave(() => nav.levels(region)),
         again: () => guard(() => playCampaign(region, levelIndex), 0),
         next: () => guard(() => playCampaign(region, levelIndex + 1), campaignCost(region, levelIndex + 1)),
-        continue: () => leave(() => (opened ? nav.unlocked(opened) : nav.levels(region))),
+        // Só comemora região que ainda não teve o aviso; senão vai direto até ela na trilha.
+        continue: () => leave(() => (opened && !save.seenOpen.includes(opened) ? nav.unlocked(opened) : nav.levels(opened ?? region))),
       },
     );
     popStars(m);
