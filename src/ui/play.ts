@@ -330,7 +330,7 @@ function start(level: Level) {
       : mode === 'special'
         ? `Câmara ${chamber + 1}/3 · ${special!.rule}. ${special!.undo ? 'Dá para desfazer até depois de morrer.' : 'Morrer encerra o desafio.'}`
         : mode === 'creative' && creative?.kind === 'test'
-          ? 'Vença a sua caverna para poder publicar. Seus movimentos viram o recorde a bater.'
+          ? 'Vença a sua caverna para poder publicar. Sem desfazer, igual para quem for jogar. Seus movimentos viram o recorde a bater.'
           : level.tip;
   tip.hidden = !tipText;
   tip.innerHTML = tipText ? `<b>${mode === 'daily' ? 'Desafio' : mode === 'special' ? 'Regra' : 'Lembrete'}</b> ${esc(tipText)}` : '';
@@ -456,7 +456,7 @@ function hud() {
   bar.querySelector('[data-act-cards]')?.addEventListener('click', showRunCards);
 
   const undoBtn = $('[data-act=undo]');
-  undoBtn.hidden = daily || (sp && !special!.undo);
+  undoBtn.hidden = daily || (sp && !special!.undo) || mode === 'creative';
   const charges = undoCharges();
   undoBtn.toggleAttribute('disabled', !session.canUndo() || charges === 0);
   $('em', undoBtn).textContent = charges === Infinity ? '' : String(charges);
@@ -500,7 +500,8 @@ function depthHud() {
 
 /** Cargas de desfazer disponíveis agora (Infinity = sem limite). */
 function undoCharges() {
-  if (mode === 'creative') return Infinity;
+  // Criativo: cavernas de jogadores não têm desfazer (senão fica fácil demais). Só recomeçar.
+  if (mode === 'creative') return 0;
   if (mode === 'daily') return 0;
   if (mode === 'special') return special?.undo ? Infinity : 0;
   if (run) return run.unlimitedUndo ? Infinity : run.undos;
@@ -579,7 +580,7 @@ async function input(d: Dir, repeat = false) {
 }
 
 function undo() {
-  if (!session || scene.busy || !session.canUndo() || mode === 'daily') return;
+  if (!session || scene.busy || !session.canUndo() || mode === 'daily' || mode === 'creative') return;
   if (mode === 'special' && !special?.undo) return;
   if (!spendUndo()) return;
   const s = session.undo();
@@ -994,8 +995,8 @@ function death(why: DeathReason) {
       `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
        ${costList([freeEnergy()])}
        <div class="choices">
-         ${choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
-         ${choice('retry', '↻ Recomeçar', mode === 'creative' ? 'Grátis' : `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
+         ${mode === 'creative' ? '' : choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
+         ${choice('retry', '↻ Recomeçar', mode === 'creative' ? 'Grátis · aqui não dá para desfazer' : `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
          ${choice('menu', mode === 'creative' ? (creative?.kind === 'test' ? '✎ Voltar ao editor' : '⌂ Sair da caverna') : '⌂ Voltar ao menu', 'Sai sem gastar nada')}
        </div>`,
       {

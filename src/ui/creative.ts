@@ -377,7 +377,7 @@ export async function fillFriendCaves(box: HTMLElement, ownerId: string, ownerNa
 export function playCave(c: PublishedCave, back: () => void) {
   const mine = c.owner === myProfile()?.id;
   if (!mine) void countPlay(c.id);
-  const level = { ...draftLevel({ id: String(c.id), name: c.name, region: c.region, rows: c.rows }, `Caverna de ${c.ownerName}. Recorde do criador: ${c.par} movimentos.`), par: c.par };
+  const level = { ...draftLevel({ id: String(c.id), name: c.name, region: c.region, rows: c.rows }, `Caverna de ${c.ownerName}. Recorde do criador: ${c.par} movimentos. Aqui não dá para desfazer: errou, recomeça.`), par: c.par };
   playCreative(level, {
     kind: 'play',
     onLeave: back,
