@@ -21,9 +21,14 @@ interface ObjSprite {
 }
 
 const DEPTH = { floor: 0, obj: 10, player: 20, fx: 30, top: 40 };
+/** Tempos das animações (ms): passo, deslize contínuo, quadro em que só o mundo se mexe e salto do cogumelo. */
+const STEP_MS = 120;
+const SLIDE_MS = 62;
+const FALL_MS = 74;
+const HOP_MS = 330;
 
 /** O que o explorador está fazendo (define o quadro mostrado a cada frame). */
-type Act = 'idle' | 'walk' | 'dig' | 'push' | 'hurt' | 'cheer';
+type Act = 'idle' | 'walk' | 'dig' | 'push' | 'hurt' | 'cheer' | 'jump';
 
 /**
  * Cena principal: desenha o tabuleiro e anima as transições entre estados.
@@ -407,6 +412,22 @@ export class BoardScene extends Phaser.Scene {
         if (prog >= 1) this.setAct('idle');
         break;
       }
+      case 'jump': {
+        // Salto do cogumelo: arco de parábola, estica subindo, inclina para a frente e achata ao pousar.
+        const prog = Math.min(1, t / Math.max(1, this.actDur));
+        key = prog < 0.5 ? `miner:${v}:walk1` : `miner:${v}:walk3`;
+        this.pl.hop = 4 * this.jumpH * prog * (1 - prog);
+        this.pl.squash = prog < 0.45 ? -0.13 * (1 - prog / 0.45) : prog > 0.8 ? -0.06 : 0;
+        this.player.setAngle(v === 'side' ? this.facing * 9 * Math.sin(prog * Math.PI) : 0);
+        if (prog >= 1) {
+          this.player.setAngle(0);
+          this.pl.hop = 0;
+          this.pl.squash = 0.24;
+          this.puff(this.state.p, 4);
+          this.setAct('idle');
+        }
+        break;
+      }
       case 'dig':
         key = t < this.actDur * 0.4 ? `miner:${v}:dig0` : `miner:${v}:dig1`;
         if (t > this.actDur + 110) this.setAct('idle');
@@ -457,6 +478,18 @@ export class BoardScene extends Phaser.Scene {
         key = `mate:${v}:walk${Math.floor(phase * 4) % 4}`;
         this.m.hop = Math.sin(prog * Math.PI) * this.cs * 0.07;
         if (prog >= 1) this.mAct = 'idle';
+        break;
+      }
+      case 'jump': {
+        const prog = Math.min(1, t / Math.max(1, this.mDur));
+        key = prog < 0.5 ? `mate:${v}:walk1` : `mate:${v}:walk3`;
+        this.m.hop = 4 * this.jumpH * prog * (1 - prog);
+        this.m.squash = prog < 0.45 ? -0.13 * (1 - prog / 0.45) : 0;
+        if (prog >= 1) {
+          this.m.hop = 0;
+          this.m.squash = 0.24;
+          this.mAct = 'idle';
+        }
         break;
       }
       case 'dig':
@@ -635,14 +668,18 @@ export class BoardScene extends Phaser.Scene {
     this.turn = { dig: events.some((e) => e.t === 'dig'), push: events.some((e) => e.t === 'push') };
     this.soundsFor(events);
     let prev = this.state;
+    this.fallingIds.clear();
+    const isHop = (f: State) => events.some((e) => e.t === 'bounce' && (e.b === f.p || e.b === f.p2));
     for (let k = 0; k < frames.length; k++) {
       const f = frames[k];
       const moved = f.p !== prev.p || f.p2 !== prev.p2;
       const tele = events.some((e) => e.t === 'teleport' && (e.b === f.p || e.b === f.p2)) && moved;
-      const hop = events.some((e) => e.t === 'bounce' && (e.b === f.p || e.b === f.p2));
-      const dur = hop ? 210 : k === 0 ? 105 : moved ? 55 : 70;
+      const hop = moved && isHop(f);
+      // Passo que termina num cogumelo: chega embalado (sem frear) para o salto emendar.
+      const leadIn = moved && !hop && k + 1 < frames.length && isHop(frames[k + 1]);
+      const dur = hop ? HOP_MS : k === 0 ? STEP_MS : moved ? SLIDE_MS : FALL_MS;
       if (hop) this.hopArc(prev, f, dur);
-      await this.sync(prev, f, dur, tele);
+      await this.sync(prev, f, dur, tele, hop ? 'Linear' : leadIn ? 'Sine.easeIn' : undefined);
       prev = f;
     }
     await this.sync(prev, final, 0, false);
@@ -652,8 +689,14 @@ export class BoardScene extends Phaser.Scene {
     this.busy = false;
   }
 
-  private sync(prev: State, next: State, dur: number, teleport: boolean): Promise<void> {
+  /** Objetos que já vinham caindo no quadro anterior (seguem em velocidade constante). */
+  private fallingIds = new Set<number>();
+  /** Altura do salto do cogumelo (em pixels; definida a cada salto). */
+  private jumpH = 0;
+
+  private sync(prev: State, next: State, dur: number, teleport: boolean, playerEase?: string): Promise<void> {
     this.state = next;
+    const stillFalling = new Set<number>();
     this.drawFog(next);
     this.drawGravity(next);
     const tasks: Promise<void>[] = [];
@@ -702,7 +745,10 @@ export class BoardScene extends Phaser.Scene {
         const fs = fallSign(next, type);
         const falling = fs !== 0 && i === o.cell + fs * next.w;
         o.cell = i;
-        tasks.push(tween({ targets: o.img, x: p.x, y: p.y, ease: falling ? 'Quad.easeIn' : type === Obj.CART ? 'Linear' : 'Sine.easeInOut' }));
+        // Queda de várias casas: acelera só na primeira e depois segue reto (sem "soluço" a cada casa).
+        const cont = falling && this.fallingIds.has(id);
+        if (falling) stillFalling.add(id);
+        tasks.push(tween({ targets: o.img, x: p.x, y: p.y, ease: cont ? 'Linear' : falling ? 'Quad.easeIn' : type === Obj.CART ? 'Linear' : 'Sine.easeInOut' }));
         if (falling) this.time.delayedCall(Math.max(0, dur - 10), () => this.landCheck(next, i, fs));
       }
     }
@@ -711,6 +757,7 @@ export class BoardScene extends Phaser.Scene {
       this.objs.delete(id);
       this.removeObj(o, next);
     }
+    if (dur > 0) this.fallingIds = stillFalling;
 
     // Explorador.
     if (next.p !== prev.p) {
@@ -742,14 +789,16 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.explode(14, p.x, p.y);
       } else {
         const sliding = prev.floor[next.p] === Floor.ICE || next.floor[next.p] === Floor.ICE;
-        if (this.turn.push) this.setAct('push', dur);
+        if (this.act === 'jump') {
+          /* o salto já cuida do quadro e da altura */
+        } else if (this.turn.push) this.setAct('push', dur);
         else if (this.turn.dig && !sliding) this.setAct('dig', dur);
         else if (!sliding) {
           this.steps++;
           this.setAct('walk', dur);
           this.puff(prev.p, 1);
         }
-        tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease: sliding ? 'Linear' : 'Sine.easeOut' }));
+        tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease: playerEase ?? (sliding ? 'Linear' : 'Sine.easeOut') }));
       }
     }
 
@@ -770,26 +819,45 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.explode(14, q.x, q.y);
       } else {
         const sliding = prev.floor[next.p2] === Floor.ICE && next.role2 !== ROLE.FROST;
-        if (!sliding) {
+        if (!sliding && this.mAct !== 'jump') {
           this.mSteps++;
           this.mAct = this.turn.dig ? 'dig' : this.turn.push ? 'push' : 'walk';
           this.mT0 = this.time.now;
           this.mDur = dur;
           this.puff(prev.p2, 1);
         }
-        tasks.push(tween({ targets: this.m, x: q.x, y: q.y, ease: sliding ? 'Linear' : 'Sine.easeOut' }));
+        tasks.push(tween({ targets: this.m, x: q.x, y: q.y, ease: playerEase ?? (sliding ? 'Linear' : 'Sine.easeOut') }));
       }
     }
     return Promise.all(tasks).then(() => undefined);
   }
 
-  /** Salto do cogumelo: o explorador sobe em arco enquanto avança duas casas. */
+  /**
+   * Salto do cogumelo: o cogumelo afunda e devolve (mola), o explorador sobe num arco de verdade
+   * (parábola, enquanto anda em linha reta as duas casas), estica na subida e achata ao pousar.
+   */
   private hopArc(prev: State, next: State, dur: number) {
     const mate = next.p2 !== undefined && prev.p2 !== next.p2;
-    const t = mate ? this.m : this.pl;
     const from = mate ? prev.p2! : prev.p;
-    this.tweens.add({ targets: t, hop: this.cs * 0.95, duration: dur / 2, yoyo: true, ease: 'Quad.easeOut', onComplete: () => void (t.squash = 0.2) });
-    this.burst(from, 0x7dffd4, 10);
+    this.jumpH = this.cs * 1.05;
+    if (mate) {
+      this.mAct = 'jump';
+      this.mT0 = this.time.now;
+      this.mDur = dur;
+    } else this.setAct('jump', dur);
+    // O cogumelo: afunda e volta como mola.
+    const img = this.floorImgs[from];
+    if (img) {
+      // Volta ao tamanho/posição de base antes (um salto anterior pode ter sido interrompido no meio).
+      this.tweens.killTweensOf(img);
+      this.place(img, from, 1.002);
+      const sy = img.scaleY;
+      const y0 = img.y;
+      img.setScale(img.scaleX, sy * 0.72).setY(y0 + this.cs * 0.12);
+      this.tweens.add({ targets: img, scaleY: sy, y: y0, duration: 420, ease: 'Elastic.easeOut', easeParams: [1.1, 0.5] });
+    }
+    this.burst(from, 0x7dffd4, 12);
+    this.puff(from, 3);
   }
 
   private landCheck(s: State, i: number, sign = 1) {
