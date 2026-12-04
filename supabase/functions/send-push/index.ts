@@ -71,9 +71,20 @@ async function testFor(req: Request): Promise<Response> {
   return Response.json({ subs: subs?.length ?? 0, sent });
 }
 
+/** O jogo chama a função direto do navegador: sem estes cabeçalhos (CORS) o navegador bloqueia. */
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const body = await req.json().catch(() => ({}));
-  if (body?.test) return testFor(req);
+  if (body?.test) {
+    const r = await testFor(req);
+    return new Response(r.body, { status: r.status, headers: { ...CORS, 'content-type': 'application/json' } });
+  }
   const now = new Date();
   let sent = 0;
 

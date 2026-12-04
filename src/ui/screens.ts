@@ -2482,7 +2482,9 @@ async function pushTest(btn: HTMLButtonElement) {
       body =
         r.why === 'missing'
           ? 'No Supabase, a função precisa existir com o nome exato <b>send-push</b> (Edge Functions → Deploy).'
-          : `A função send-push deu erro. Veja em Supabase → Edge Functions → send-push → <b>Logs</b>. <small class="muted">(${esc(r.detail ?? '')})</small>`;
+          : /Failed to send/i.test(r.detail ?? '')
+            ? 'O navegador não conseguiu chamar a função send-push. Confira se a versão publicada é a mais nova (com os cabeçalhos <b>CORS</b>) e se a opção de verificar JWT não está bloqueando.'
+            : `A função send-push deu erro. Veja em Supabase → Edge Functions → send-push → <b>Logs</b>. <small class="muted">(${esc(r.detail ?? '')})</small>`;
     } else if (!r.sent) {
       title = 'Aparelho inscrito, mas o envio falhou';
       body = `Há ${r.subs} aparelho(s) inscrito(s). O envio costuma falhar quando as <b>chaves VAPID</b> nos Secrets do Supabase estão erradas ou faltando. Veja os Logs da função.`;
