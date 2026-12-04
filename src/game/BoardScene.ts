@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { barrierUp, doorsOpen, exitOpen, geyserPhase, isCrawler, isRail } from '../core/rules.ts';
+import { barrierUp, doorsOpen, exitOpen, geyserPhase, isCrawler, isRail, lightMap } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
 import { sfx } from './audio.ts';
@@ -153,6 +153,60 @@ export class BoardScene extends Phaser.Scene {
     if (this.state) this.layout();
   }
 
+  // ---------- Covil das Sombras: escuridão ----------
+
+  private fog?: Phaser.GameObjects.Graphics;
+  private fogOn = true;
+
+  /** Liga/desliga a escuridão (o editor do Criativo desliga para enxergar o que está montando). */
+  setFog(on: boolean) {
+    this.fogOn = on;
+    if (this.state) this.drawFog(this.state);
+  }
+
+  /**
+   * Só enxerga até 2 casas da lanterna (a 3ª fica na penumbra) e tudo que as tochas acesas
+   * iluminam. Diamantes, saída e tochas apagadas brilham de leve no escuro para dar rumo.
+   */
+  private drawFog(s: State) {
+    if (this.region !== 'shadow' || !this.fogOn) {
+      this.fog?.clear();
+      return;
+    }
+    this.fog ??= this.add.graphics().setDepth(DEPTH.player - 3);
+    const g = this.fog;
+    g.clear();
+    const light = lightMap(s);
+    const cs = this.cs;
+    const px = [s.p, ...(s.p2 !== undefined ? [s.p2] : [])].map((p) => [p % s.w, Math.floor(p / s.w)]);
+    for (let i = 0; i < s.obj.length; i++) {
+      const x = i % s.w;
+      const y = Math.floor(i / s.w);
+      const d = Math.min(...px.map(([a, b]) => Math.abs(a - x) + Math.abs(b - y)));
+      const seen = light[i] ? 1 : d <= 2 ? 1 : d === 3 ? 0.45 : 0;
+      if (seen >= 1) continue;
+      const cx = this.ox + x * cs;
+      const cy = this.oy + y * cs;
+      g.fillStyle(0x05040a, (1 - seen) * 0.94);
+      g.fillRect(cx, cy, cs, cs);
+      if (seen > 0) continue;
+      const o = s.obj[i];
+      const glint = o === Obj.GEM ? 0x7fe6ff : o === Obj.TORCH ? 0xffb45a : s.floor[i] === Floor.EXIT ? 0x7fffb0 : 0;
+      if (o === Obj.SHADE) {
+        // Olhos do vulto brilham no escuro: dá para ver o perigo chegando.
+        g.fillStyle(0xd8c8ff, 0.8);
+        g.fillCircle(cx + cs * 0.38, cy + cs * 0.44, Math.max(1.5, cs * 0.05));
+        g.fillCircle(cx + cs * 0.62, cy + cs * 0.44, Math.max(1.5, cs * 0.05));
+      }
+      if (glint) {
+        g.fillStyle(glint, 0.55);
+        g.fillCircle(cx + cs / 2, cy + cs / 2, Math.max(2, cs * 0.09));
+        g.fillStyle(glint, 0.15);
+        g.fillCircle(cx + cs / 2, cy + cs / 2, cs * 0.24);
+      }
+    }
+  }
+
   private layout() {
     const { w, h } = this.state;
     const r = this.rect;
@@ -168,6 +222,7 @@ export class BoardScene extends Phaser.Scene {
       this.m.y = q.y;
     }
     this.drawFrame();
+    this.drawFog(this.state);
     this.vignette.setPosition(0, 0);
     this.vignette.setDisplaySize(this.scale.width, this.scale.height);
   }
@@ -190,7 +245,7 @@ export class BoardScene extends Phaser.Scene {
 
   // ---------- Construção ----------
 
-  loadBoard(state: State, region: RegionId) {
+  loadBoard(state: State, region: RegionId, animate = true) {
     this.region = region;
     this.state = state;
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
@@ -209,6 +264,11 @@ export class BoardScene extends Phaser.Scene {
     this.resetMate();
     this.vignette.setVisible(true);
     this.layout();
+    if (!animate) {
+      // Editor do Criativo: redesenha a cada pincelada, sem a animação de entrada.
+      this.drawFog(state);
+      return;
+    }
     // Entrada suave do tabuleiro.
     const all = [...this.floorImgs, ...[...this.objs.values()].map((o) => o.img)];
     for (const img of all) {
@@ -499,6 +559,12 @@ export class BoardScene extends Phaser.Scene {
         return 'crate';
       case Obj.CART:
         return 'cart';
+      case Obj.TORCH:
+        return 'torch';
+      case Obj.TORCH_LIT:
+        return 'torchLit';
+      case Obj.SHADE:
+        return 'shade';
       case Obj.PLANKS:
         return 'planks';
       default:
@@ -510,6 +576,8 @@ export class BoardScene extends Phaser.Scene {
     const type = s.obj[i];
     const img = this.add.image(0, 0, this.objKey(s, i)).setDepth(DEPTH.obj + (type === Obj.ROCK ? 1 : 0));
     if (type === Obj.CRAWLER_L) img.setFlipX(true);
+    // Vulto: respira (some e volta um pouco) o tempo todo.
+    if (type === Obj.SHADE) this.tweens.add({ targets: img, alpha: 0.72, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const o: ObjSprite = { img, cell: i, type };
     this.objs.set(s.oid[i], o);
     this.place(img, i, this.objScale(type));
@@ -549,6 +617,7 @@ export class BoardScene extends Phaser.Scene {
 
   private sync(prev: State, next: State, dur: number, teleport: boolean): Promise<void> {
     this.state = next;
+    this.drawFog(next);
     const tasks: Promise<void>[] = [];
     const tween = (cfg: Phaser.Types.Tweens.TweenBuilderConfig) =>
       new Promise<void>((resolve) => {
@@ -833,6 +902,13 @@ export class BoardScene extends Phaser.Scene {
         case 'rotate':
           sfx('switch');
           break;
+        case 'light':
+          sfx('lit');
+          haptic('light');
+          break;
+        case 'dissolve':
+          sfx('gem', 2);
+          break;
         case 'slide':
           sfx('slide');
           break;
@@ -870,6 +946,8 @@ export class BoardScene extends Phaser.Scene {
         this.cameras.main.shake(110, 0.006);
       }
       if (e.t === 'rotate') this.burst(e.a, 0xffc24a, 8);
+      if (e.t === 'light') this.burst(e.a, 0xffb45a, 14);
+      if (e.t === 'dissolve') this.burst(e.a, 0xb892ff, 18);
       if (e.t === 'door') {
         sfx(e.open ? 'key' : 'push');
         this.cameras.main.shake(120, 0.004);

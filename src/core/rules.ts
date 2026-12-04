@@ -29,6 +29,29 @@ export function clone(s: State): State {
 }
 
 export const isCrawler = (o: number) => o === Obj.CRAWLER_R || o === Obj.CRAWLER_L;
+/** Bichos que matam ao encostar e podem ser esmagados (rastejadores e vultos). */
+export const isCreature = (o: number) => isCrawler(o) || o === Obj.SHADE;
+
+/** Alcance da luz de uma tocha acesa (casas, contando na horizontal + vertical). */
+export const TORCH_RADIUS = 2;
+
+/** Casas iluminadas pelas tochas acesas (1 = luz). */
+export function lightMap(s: State): Uint8Array {
+  const out = new Uint8Array(s.obj.length);
+  for (let i = 0; i < s.obj.length; i++) {
+    if (s.obj[i] !== Obj.TORCH_LIT) continue;
+    const x = i % s.w;
+    const y = Math.floor(i / s.w);
+    for (let dy = -TORCH_RADIUS; dy <= TORCH_RADIUS; dy++)
+      for (let dx = -TORCH_RADIUS; dx <= TORCH_RADIUS; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > TORCH_RADIUS) continue;
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < s.w && yy < s.h) out[yy * s.w + xx] = 1;
+      }
+  }
+  return out;
+}
 export const isGeyser = (f: number) => f === Floor.GEYSER || f === Floor.GEYSER2;
 export const exitOpen = (s: State) => s.gems >= s.need;
 
@@ -61,7 +84,7 @@ export const bothOnExit = (s: State) => s.p2 !== undefined && s.floor[s.p] === F
 /** O nível tem algo que muda com o tempo (esperar faz sentido)? */
 export function isTimed(s: State): boolean {
   for (let i = 0; i < s.floor.length; i++) {
-    if (isGeyser(s.floor[i]) || isCrawler(s.obj[i]) || s.obj[i] === Obj.BOMB) return true;
+    if (isGeyser(s.floor[i]) || isCreature(s.obj[i]) || s.obj[i] === Obj.BOMB) return true;
   }
   return false;
 }
@@ -203,7 +226,7 @@ function playerCanEnter(s: State, i: number, d: Dir): boolean {
 
 /** Caixote: aceita qualquer direção; entra onde uma rocha entraria. */
 function crateCanEnter(s: State, i: number): boolean {
-  return rockCanEnter(s, i) && !isCrawler(s.obj[i]);
+  return rockCanEnter(s, i) && !isCreature(s.obj[i]);
 }
 
 /** Caixote empurrado para a lava pega fogo e some (a lava continua). */
@@ -252,7 +275,7 @@ function rollCart(s: State, at: number, d: Dir, rec?: Recorder): { moved: boolea
       acted = true;
       break;
     }
-    if (isCrawler(o)) {
+    if (isCreature(o)) {
       // Atropela o rastejador e segue em frente.
       clearObj(s, nx);
       rec?.events.push({ t: 'squash', a: nx });
@@ -303,10 +326,19 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
   const o = s.obj[t];
 
   if (o === Obj.WALL || o === Obj.OBSIDIAN || o === Obj.PLANKS) return false;
-  if (isCrawler(o)) {
+  if (isCreature(o)) {
     if (!playerCanEnter(s, t, d)) return false;
     s.p = t;
-    die(s, 'crawler', rec);
+    die(s, o === Obj.SHADE ? 'shade' : 'crawler', rec);
+    return true;
+  }
+  if (o === Obj.TORCH_LIT) return false;
+  if (o === Obj.TORCH) {
+    // Acende a tocha (o explorador fica onde está). Vultos que ficarem na luz se desfazem.
+    s.obj[t] = Obj.TORCH_LIT;
+    rec?.events.push({ t: 'light', a: t });
+    dissolveShades(s, rec);
+    snap(s, rec);
     return true;
   }
   if (o === Obj.ROOT || o === Obj.ROOT1) {
@@ -350,7 +382,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
   } else if (o === Obj.ROCK) {
     if (d !== 1 && d !== 3) return false;
     const dest = neighbor(s, t, d);
-    if (!rockCanEnter(s, dest) || isCrawler(s.obj[dest])) return false;
+    if (!rockCanEnter(s, dest) || isCreature(s.obj[dest])) return false;
     moveObj(s, t, dest);
     rec?.events.push({ t: 'push', a: t, b: dest });
     const end = slideRock(s, dest, d, rec);
@@ -383,9 +415,9 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     if (nx === s.p2 || !playerCanEnter(s, nx, d)) break;
     const no = s.obj[nx];
     if (no !== Obj.NONE && no !== Obj.GEM && no !== Obj.KEY) {
-      if (isCrawler(no)) {
+      if (isCreature(no)) {
         s.p = nx;
-        die(s, 'crawler', rec);
+        die(s, no === Obj.SHADE ? 'shade' : 'crawler', rec);
         return true;
       }
       break;
@@ -437,7 +469,7 @@ function gravity(s: State, rec?: Recorder) {
           falling[i] = 0;
           continue;
         }
-        if (isCrawler(s.obj[d])) {
+        if (isCreature(s.obj[d])) {
           if (falling[i]) {
             clearObj(s, d);
             spawn(s, d, Obj.GEM);
@@ -491,6 +523,57 @@ function moveCrawlers(s: State, rec?: Recorder) {
   if (moved) snap(s, rec);
 }
 
+/** Vultos dentro da luz se desfazem e deixam um diamante. */
+function dissolveShades(s: State, rec?: Recorder) {
+  const light = lightMap(s);
+  for (let i = 0; i < s.obj.length; i++) {
+    if (s.obj[i] !== Obj.SHADE || !light[i]) continue;
+    clearObj(s, i);
+    spawn(s, i, Obj.GEM);
+    rec?.events.push({ t: 'dissolve', a: i });
+  }
+}
+
+/**
+ * Covil das Sombras: cada vulto dá um passo em direção ao explorador mais perto, pelo eixo
+ * mais longo primeiro (empate: horizontal). Só anda em casa vazia e escura; não cava, não
+ * empurra. Se o passo cair no explorador (fora da luz), ele morre.
+ */
+function moveShades(s: State, rec?: Recorder) {
+  const list: number[] = [];
+  for (let i = 0; i < s.obj.length; i++) if (s.obj[i] === Obj.SHADE) list.push(i);
+  if (!list.length) return;
+  const light = lightMap(s);
+  let moved = false;
+  for (const i of list) {
+    if (s.obj[i] !== Obj.SHADE) continue;
+    const x = i % s.w;
+    const y = Math.floor(i / s.w);
+    const dist = (p: number) => Math.abs((p % s.w) - x) + Math.abs(Math.floor(p / s.w) - y);
+    const target = s.p2 !== undefined && dist(s.p2) < dist(s.p) ? s.p2 : s.p;
+    const dx = (target % s.w) - x;
+    const dy = Math.floor(target / s.w) - y;
+    const h: Dir | null = dx > 0 ? 1 : dx < 0 ? 3 : null;
+    const v: Dir | null = dy > 0 ? 2 : dy < 0 ? 0 : null;
+    const order = (Math.abs(dx) >= Math.abs(dy) ? [h, v] : [v, h]).filter((d) => d !== null) as Dir[];
+    for (const d of order) {
+      const t = neighbor(s, i, d);
+      if (t < 0 || light[t] || barrierUp(s, t)) continue;
+      if (t === s.p || t === s.p2) {
+        moveObj(s, i, t);
+        die(s, 'shade', rec, t);
+        snap(s, rec);
+        return;
+      }
+      if (s.obj[t] !== Obj.NONE) continue;
+      moveObj(s, i, t);
+      moved = true;
+      break;
+    }
+  }
+  if (moved) snap(s, rec);
+}
+
 const DESTRUCTIBLE = new Set<number>([Obj.DIRT, Obj.ROCK, Obj.ROOT, Obj.ROOT1, Obj.OBSIDIAN, Obj.CRATE, Obj.CART, Obj.PLANKS]);
 
 export function explode(s: State, at: number, rec?: Recorder, hurtsPlayer = true) {
@@ -507,7 +590,7 @@ export function explode(s: State, at: number, rec?: Recorder, hurtsPlayer = true
       const o = s.obj[k];
       if (DESTRUCTIBLE.has(o)) clearObj(s, k);
       else if (o === Obj.BOMB && s.aux[k] !== 1) s.aux[k] = 1;
-      else if (isCrawler(o)) {
+      else if (isCreature(o)) {
         clearObj(s, k);
         spawn(s, k, Obj.GEM);
         rec?.events.push({ t: 'squash', a: k });
@@ -557,6 +640,8 @@ export function step(src: State, d: Dir, rec?: Recorder, realtime = false): Stat
   gravity(s, rec);
   if (s.dead) return s;
   moveCrawlers(s, rec);
+  if (s.dead) return s;
+  moveShades(s, rec);
   if (s.dead) return s;
   gravity(s, rec);
   if (s.dead) return s;
@@ -614,6 +699,6 @@ export function signature(s: State, timed: boolean): string {
 
 export function remainingGems(s: State): number {
   let n = 0;
-  for (let i = 0; i < s.obj.length; i++) if (s.obj[i] === Obj.GEM || isCrawler(s.obj[i])) n++;
+  for (let i = 0; i < s.obj.length; i++) if (s.obj[i] === Obj.GEM || isCreature(s.obj[i])) n++;
   return n;
 }

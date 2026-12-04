@@ -48,6 +48,7 @@ const DEATH_TEXT: Record<DeathReason, string> = {
   geyser: 'Atingido pelo gêiser!',
   crawler: 'Pego pelo rastejador!',
   blast: 'Pego pela explosão!',
+  shade: 'Pego por um vulto no escuro!',
 };
 
 type Mode = 'campaign' | 'expedition' | 'daily' | 'special' | 'creative';
@@ -61,7 +62,7 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
 };
 
-export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp' };
+export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp' };
 
 let scene: BoardScene;
 

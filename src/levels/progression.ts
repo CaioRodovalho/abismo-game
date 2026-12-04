@@ -58,6 +58,14 @@ const STAGES: Record<RegionId, Stage[]> = {
     { from: 0.6, locks: ['switchTrack', 'cart', 'door'], extras: ['carts', 'spikes', 'crawler'] },
     { from: 0.8, locks: ['cart', 'switchTrack', 'gate', 'lava'], extras: ['carts', 'crawler', 'rockDrop', 'spikes'] },
   ],
+  shadow: [
+    { from: 0, locks: ['torch'], extras: ['torches'] },
+    { from: 0.15, locks: ['torch', 'open'], extras: ['torches', 'shades'] },
+    { from: 0.3, locks: ['torch', 'gate'], extras: ['shades', 'rockDrop'] },
+    { from: 0.45, locks: ['torch', 'door'], extras: ['shades', 'torches', 'crawler'] },
+    { from: 0.6, locks: ['torch', 'gate', 'root'], extras: ['shades', 'spikes', 'rockDrop'] },
+    { from: 0.8, locks: ['torch', 'door', 'gate', 'lava'], extras: ['shades', 'torches', 'crawler', 'spikes'] },
+  ],
 };
 
 const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
@@ -67,6 +75,7 @@ const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
   crystal: { w: [8, 9], h: [10, 12] },
   fungi: { w: [8, 9], h: [10, 12] },
   mine: { w: [8, 9], h: [10, 12] },
+  shadow: { w: [8, 9], h: [10, 12] },
 };
 
 const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
@@ -101,6 +110,7 @@ const NOUNS: Record<RegionId, [string, 'm' | 'f'][]> = {
   fire: [['Forja', 'f'], ['Caldeira', 'f'], ['Fornalha', 'f'], ['Câmara', 'f'], ['Veio', 'm'], ['Cratera', 'f'], ['Poço', 'm'], ['Fosso', 'm']],
   crystal: [['Prisma', 'm'], ['Santuário', 'm'], ['Espelho', 'm'], ['Câmara', 'f'], ['Portal', 'm'], ['Labirinto', 'm'], ['Relicário', 'm'], ['Nave', 'f']],
   fungi: [['Gruta', 'f'], ['Toca', 'f'], ['Estufa', 'f'], ['Câmara', 'f'], ['Viveiro', 'm'], ['Jardim', 'm'], ['Poço', 'm'], ['Canteiro', 'm']],
+  shadow: [['Toca', 'f'], ['Cripta', 'f'], ['Passagem', 'f'], ['Câmara', 'f'], ['Covil', 'm'], ['Breu', 'm'], ['Labirinto', 'm'], ['Abrigo', 'm']],
   mine: [['Galeria', 'f'], ['Mina', 'f'], ['Poço', 'm'], ['Túnel', 'm'], ['Veio', 'm'], ['Rampa', 'f'], ['Estação', 'f'], ['Desvio', 'm']],
 };
 const ADJ: Record<RegionId, [string, string][]> = {
@@ -109,6 +119,7 @@ const ADJ: Record<RegionId, [string, string][]> = {
   fire: [['de Basalto', 'de Basalto'], ['Rubro', 'Rubra'], ['das Brasas', 'das Brasas'], ['Sulfuroso', 'Sulfurosa'], ['do Dragão', 'do Dragão'], ['Incandescente', 'Incandescente'], ['de Cinzas', 'de Cinzas'], ['do Magma', 'do Magma']],
   crystal: [['Lunar', 'Lunar'], ['Arcano', 'Arcana'], ['Refratado', 'Refratada'], ['dos Ecos', 'dos Ecos'], ['Violeta', 'Violeta'], ['Estelar', 'Estelar'], ['Sem Fim', 'Sem Fim'], ['dos Guardiões', 'dos Guardiões']],
   fungi: [['dos Esporos', 'dos Esporos'], ['Luminoso', 'Luminosa'], ['Úmido', 'Úmida'], ['do Micélio', 'do Micélio'], ['Fosforescente', 'Fosforescente'], ['das Sombras', 'das Sombras'], ['Encantado', 'Encantada'], ['do Orvalho', 'do Orvalho']],
+  shadow: [['Silencioso', 'Silenciosa'], ['dos Sussurros', 'dos Sussurros'], ['Sem Luz', 'Sem Luz'], ['Esquecido', 'Esquecida'], ['da Vela', 'da Vela'], ['Noturno', 'Noturna'], ['dos Vultos', 'dos Vultos'], ['Gelado', 'Gelada']],
   mine: [['do Ouro Perdido', 'do Ouro Perdido'], ['Esquecido', 'Esquecida'], ['dos Trilhos', 'dos Trilhos'], ['Desabado', 'Desabada'], ['do Capataz', 'do Capataz'], ['Profundo', 'Profunda'], ['do Carvão', 'do Carvão'], ['Assombrado', 'Assombrada']],
 };
 

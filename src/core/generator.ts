@@ -13,7 +13,7 @@ import type { Dir, GameEvent, Level, RegionId, State } from './types.ts';
  * da região. Cada candidata é validada pelo solver e pontuada; fica a mais interessante.
  */
 
-export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack';
+export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack' | 'torch';
 export type Extra =
   | 'roots'
   | 'walls'
@@ -29,7 +29,9 @@ export type Extra =
   | 'rockDrop'
   | 'mushrooms'
   | 'crates'
-  | 'carts';
+  | 'carts'
+  | 'torches'
+  | 'shades';
 
 export interface GenParams {
   region: RegionId;
@@ -56,6 +58,7 @@ const LOCK_PROOF: Partial<Record<Lock, GameEvent['t']>> = {
   crate: 'door',
   cart: 'smash',
   switchTrack: 'rotate',
+  torch: 'dissolve',
 };
 
 type Grid = string[][];
@@ -263,6 +266,15 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
           if (placed) break;
         }
         if (!placed) return null;
+        break;
+      }
+      case 'torch': {
+        // Um vulto vigia a passagem; a tocha ao lado (na parede) desfaz ele quando acesa.
+        const side = rng.pick([1, -1].filter((sd) => gx + sd >= 1 && gx + sd <= w - 2 && !isRes(gx + sd, y)));
+        if (side === undefined) return null;
+        g[y][gx] = 'w';
+        g[y][gx + side] = 'T';
+        res(gx + side, y);
         break;
       }
       case 'cart':
@@ -546,6 +558,29 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
           res(c[0], c[1]);
         }
         break;
+      case 'torches':
+        // Tochas apagadas espalhadas: luz para enxergar no escuro e abrigo contra vultos.
+        for (const c of free(z).slice(0, rng.int(1, 2))) {
+          g[c[1]][c[0]] = 'T';
+          res(c[0], c[1]);
+        }
+        break;
+      case 'shades': {
+        // Um vulto preso na terra (só sai quando o explorador abrir caminho até ele),
+        // às vezes com uma tocha perto para desfazê-lo.
+        const c = free(z)[0];
+        if (!c) break;
+        g[c[1]][c[0]] = 'w';
+        res(c[0], c[1]);
+        if (rng.chance(0.6)) {
+          const near = free(z).find(([x, yy]) => Math.abs(x - c[0]) + Math.abs(yy - c[1]) === 2);
+          if (near) {
+            g[near[1]][near[0]] = 'T';
+            res(near[0], near[1]);
+          }
+        }
+        break;
+      }
       case 'carts': {
         // Um trecho de trilho com vagonete. Na outra ponta: terra segurando uma rocha
         // (derrubar de longe), um rastejador no trilho (atropelar) ou nada.
@@ -647,7 +682,9 @@ export function generate(
     if (built.locks.some((l) => LOCK_PROOF[l] && !ev.has(LOCK_PROOF[l]!))) continue;
     // Mina Abandonada: toda caverna usa o vagonete de verdade.
     if (params.region === 'mine' && !ev.has('roll') && !ev.has('smash')) continue;
-    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate'].filter((m) =>
+    // Covil das Sombras: toda caverna faz acender pelo menos uma tocha.
+    if (params.region === 'shadow' && !ev.has('light')) continue;
+    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate', 'light', 'dissolve'].filter((m) =>
       ev.has(m as GameEvent['t']),
     );
     const score = Math.min(path.length, 70) + mech.length * 5 + (ev.has('squash') ? 6 : 0);

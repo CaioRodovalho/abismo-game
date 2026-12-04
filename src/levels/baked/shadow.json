@@ -1,0 +1,262 @@
+[
+ {
+  "id": "shadow-g1",
+  "region": "shadow",
+  "name": "Câmara Sem Luz",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#.....@#",
+   "#D.TT..#",
+   "#..D.O.#",
+   "#wT#####",
+   "#...O  #",
+   "#..D...#",
+   "#......#",
+   "#......#",
+   "#####E##"
+  ],
+  "par": 20,
+  "solution": "LLLLDLRDDLDDRRDRRDDD"
+ },
+ {
+  "id": "shadow-g2",
+  "region": "shadow",
+  "name": "Covil Silencioso",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "# ..@..#",
+   "#......#",
+   "#DTO...#",
+   "#D.....#",
+   "###wT###",
+   "#.D....#",
+   "#..OD. #",
+   "#..... #",
+   "###E####"
+  ],
+  "par": 18,
+  "solution": "DDDDLLLRRDDLRRDDLD"
+ },
+ {
+  "id": "shadow-g3",
+  "region": "shadow",
+  "name": "Labirinto dos Vultos",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#@.....#",
+   "#D   ..#",
+   "#......#",
+   "#....O.#",
+   "#####wT#",
+   "#DT....#",
+   "#. OT.D#",
+   "#..D...#",
+   "#E######"
+  ],
+  "par": 23,
+  "solution": "DRDRRDURRDDLDDDRDLLLLLD"
+ },
+ {
+  "id": "shadow-g4",
+  "region": "shadow",
+  "name": "Cripta Sem Luz",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#O@DK..#",
+   "#O.   .#",
+   "#D...OD#",
+   "#####G##",
+   "#...OO.#",
+   "#T. D  #",
+   "#.w..D.#",
+   "#....D.#",
+   "##E#####"
+  ],
+  "par": 29,
+  "solution": "RRDDURRDLDDRDDDLULULULLDRDDDD"
+ },
+ {
+  "id": "shadow-g5",
+  "region": "shadow",
+  "name": "Breu Esquecido",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "# .T@. #",
+   "#.DT.DO#",
+   "#...w..#",
+   "####wT##",
+   "# .DDO.#",
+   "#......#",
+   "####.###",
+   "#.. .OD#",
+   "#    ..#",
+   "#####E##"
+  ],
+  "par": 17,
+  "solution": "LDLRDDLDDLRDDDDRD"
+ },
+ {
+  "id": "shadow-g6",
+  "region": "shadow",
+  "name": "Cripta da Vela",
+  "w": 8,
+  "h": 11,
+  "rows": [
+   "########",
+   "#@T..T.#",
+   "#..OD .#",
+   "#. Oq  #",
+   "#Tw#####",
+   "#..D.  #",
+   "# OpO..#",
+   "####|###",
+   "#OT.   #",
+   "#wD.D.D#",
+   "###E####"
+  ],
+  "par": 23,
+  "solution": "WRDDRDDRRRDLDDDLULDLLRRD"
+ },
+ {
+  "id": "shadow-g7",
+  "region": "shadow",
+  "name": "Passagem Noturna",
+  "w": 9,
+  "h": 10,
+  "rows": [
+   "#########",
+   "#D w  .@#",
+   "#.....T.#",
+   "#OD OpO.#",
+   "##|######",
+   "#.DO..O.#",
+   "#. OD...#",
+   "#  c....#",
+   "#D......#",
+   "#####E###"
+  ],
+  "par": 23,
+  "solution": "LWDLLLLLDRDRRLLDDRRDRDDD"
+ },
+ {
+  "id": "shadow-g8",
+  "region": "shadow",
+  "name": "Passagem dos Vultos",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#K...@DD#",
+   "#OT^w   #",
+   "####G####",
+   "#... . .#",
+   "#..O...D#",
+   "#..DDO..#",
+   "##Tw#####",
+   "#.O D..O#",
+   "#.D   .D#",
+   "#E#######"
+  ],
+  "par": 31,
+  "solution": "RWRLLLLLDLRRRDDDLLDDDRRLDDRDLLLD"
+ },
+ {
+  "id": "shadow-g9",
+  "region": "shadow",
+  "name": "Covil dos Sussurros",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#@O.. ..#",
+   "# DO.DO.#",
+   "#D......#",
+   "####Tw###",
+   "#.T.OD.O#",
+   "#..w.D.O#",
+   "#D..D..D#",
+   "#..  .O^#",
+   "#..  ...#",
+   "#E#######"
+  ],
+  "par": 24,
+  "solution": "DRLDRRRDURDDDDDLDLLLUDDD"
+ },
+ {
+  "id": "shadow-g10",
+  "region": "shadow",
+  "name": "Toca Gelada",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#^w.DT.@#",
+   "#.     .#",
+   "#.OpO...#",
+   "#|#######",
+   "#..   DO#",
+   "#D... . #",
+   "#...O .D#",
+   "#####L###",
+   "#O .D.O #",
+   "#  .cD .#",
+   "###E#####"
+  ],
+  "par": 33,
+  "solution": "DLLULULDLLDRLDDDDRRRRRRLLDDDULLWDD"
+ },
+ {
+  "id": "shadow-g11",
+  "region": "shadow",
+  "name": "Breu dos Sussurros",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#. OO@^O#",
+   "#pO. DcD#",
+   "###|#####",
+   "#ODD....#",
+   "#. ...O.#",
+   "#D....D #",
+   "###wT####",
+   "#wOO TD.#",
+   "#   .  T#",
+   "####E####"
+  ],
+  "par": 29,
+  "solution": "DULLDLRDDLDDLRURRDDRRLLLDDRDD"
+ },
+ {
+  "id": "shadow-g12",
+  "region": "shadow",
+  "name": "Abrigo Gelado",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#  .@.D #",
+   "#D..O..D#",
+   "#.w.TO..#",
+   "##wT#####",
+   "#..O...D#",
+   "#...T.D.#",
+   "#.^.O...#",
+   "#  .DO.^#",
+   "#c   D  #",
+   "#E#######"
+  ],
+  "par": 38,
+  "solution": "RRDRLLULLDRDLDDLLRDDLDDDRRRLDRRLLULLDD"
+ }
+]

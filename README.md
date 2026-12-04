@@ -16,6 +16,14 @@ A versão 5.41 (arquivo único de 477 KB) continua disponível em [`legacy/index
 | 3 cartas sem raridade | 14 cartas em **Comum, Rara, Épica e Lendária**, com garantia contra azar e coleção |
 | Geração no thread principal | Banco de 288 cavernas pré-geradas + gerador em Web Worker (sem travar a tela) |
 
+## Novidades da v8.0: Covil das Sombras
+
+- Região nova depois da Mina (10 fases lá ou 1.400 💎): 4 tutoriais, 12 fases geradas e banco do Infinito.
+- **Escuridão**: só se enxerga até 2 casas da lanterna (a 3ª fica na penumbra) e o que as tochas acesas iluminam. Diamantes, saída, tochas e os olhos dos vultos brilham de leve no escuro. O editor do Criativo desliga a escuridão para montar.
+- **Tocha** (`T`, acesa `t`): encoste para acender; ilumina 2 casas em volta para sempre.
+- **Vulto** (`w`): a cada tique anda uma casa em direção ao explorador mais perto (eixo mais longo primeiro). Não cava, não empurra e não entra na luz; se uma tocha acende perto dele, vira diamante. Rocha, bomba e vagonete também acabam com ele.
+- Gerador: trava `torch` (vulto na passagem e tocha na parede ao lado), extras `torches` e `shades`; toda caverna das Sombras faz acender pelo menos uma tocha.
+
 ## Novidades da v7.9: Modo Criativo
 
 - Desafios → **Modo Criativo**: editor de cavernas com todas as peças (5 grupos), pincel de arrastar, tema visual, tamanho de 7×7 a 11×14, desfazer e limpar. Rascunhos ficam no save (e na nuvem, com Google).

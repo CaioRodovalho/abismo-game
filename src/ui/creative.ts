@@ -99,6 +99,15 @@ const GROUPS: { id: string; name: string; pieces: Piece[] }[] = [
       { ch: 'Y', name: 'Agulha ↑', keys: () => ['junc3'] },
     ],
   },
+  {
+    id: 'shadow',
+    name: 'Sombras',
+    pieces: [
+      { ch: 'T', name: 'Tocha', keys: (r) => [F(r), 'torch'] },
+      { ch: 't', name: 'Tocha acesa', keys: (r) => [F(r), 'torchLit'] },
+      { ch: 'w', name: 'Vulto', keys: (r) => [F(r), 'shade'] },
+    ],
+  },
 ];
 
 const MIN_W = 7;
@@ -470,7 +479,7 @@ function render() {
     // O retângulo vem antes: o tabuleiro já nasce no lugar certo (a animação de entrada usa ele).
     fitBoard();
     try {
-      scene.loadBoard(parseLevel({ rows: currentRows(), need: 0 }), ed.draft.region);
+      scene.loadBoard(parseLevel({ rows: currentRows(), need: 0 }), ed.draft.region, false);
     } catch {
       /* sem início: não desenha */
     }
@@ -620,6 +629,8 @@ export function openEditor(d: CaveDraft) {
   $('#hud').hidden = true;
   const scene = boardScene();
   scene.setOutfit(save.skin, save.pick);
+  // No editor a escuridão do Covil fica desligada: precisa enxergar o que está montando.
+  scene.setFog(false);
   scene.setRendering(true);
   setBackground();
 
@@ -706,6 +717,7 @@ function closeEditor(then: () => void = creativePage) {
   cancelAnimationFrame(raf);
   window.removeEventListener('resize', onResize);
   document.getElementById('editor')?.remove();
+  boardScene().setFog(true);
   boardScene().setRendering(false);
   then();
 }

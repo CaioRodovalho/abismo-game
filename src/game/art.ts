@@ -163,6 +163,113 @@ function hardFungus(cracked: boolean) {
   };
 }
 
+// ---------- Covil das Sombras ----------
+
+/** Tocha de pé: haste de ferro com cesto de lenha (apagada) ou chama viva (acesa). */
+function torch(lit: boolean) {
+  return () => {
+    if (lit) {
+      const c = A.ctx_();
+      const glow = c.createRadialGradient(32, 20, 2, 32, 20, 30);
+      glow.addColorStop(0, '#ffcf6a77');
+      glow.addColorStop(1, '#ffcf6a00');
+      A.ellipse(32, 22, 30, 30, glow);
+    }
+    A.ellipse(32, 58, 14, 4, '#0007');
+    A.rr(29, 30, 6, 28, 2, '#4a4458', '#16121e');
+    A.rr(22, 54, 20, 5, 2, '#3a3448', '#16121e');
+    A.path([[18, 22], [46, 22], [41, 34], [23, 34]], A.artGrad(0, 22, 0, 34, [
+      [0, '#6e6880'],
+      [1, '#2e2a3a'],
+    ]));
+    A.line([[18, 22], [46, 22], [41, 34], [23, 34], [18, 22]], '#0e0b14', 2);
+    for (const [x1, y1, x2, y2] of [
+      [24, 21, 40, 15],
+      [26, 15, 39, 21],
+    ] as const)
+      A.line([[x1, y1], [x2, y2]], '#6b4a2e', 4);
+    if (lit) {
+      A.path([[22, 20], [27, 8], [31, 14], [33, 1], [38, 12], [41, 7], [43, 20]], A.artGrad(0, 0, 0, 22, [
+        [0, '#fff6c8'],
+        [0.4, '#ffc24a'],
+        [1, '#ff6a1a'],
+      ]));
+      A.path([[28, 20], [31, 11], [34, 15], [36, 20]], '#fffbe6');
+      A.artSpark(44, 6, 2.2);
+    } else {
+      A.ellipse(32, 18, 7, 2.5, '#2a1f18');
+      A.line([[30, 14], [28, 8]], '#8a849a55', 1.5);
+    }
+  };
+}
+
+/** Vulto: fantasma de fumaça roxa com olhos brilhando. */
+function shade() {
+  A.ellipse(32, 58, 16, 3.5, '#0006');
+  A.path(
+    [
+      [12, 56],
+      [10, 30],
+      [16, 14],
+      [32, 6],
+      [48, 14],
+      [54, 30],
+      [52, 56],
+      [45, 50],
+      [38, 57],
+      [32, 50],
+      [26, 57],
+      [19, 50],
+    ],
+    A.artGrad(0, 6, 0, 58, [
+      [0, '#6e52b8'],
+      [0.6, '#3a2a70'],
+      [1, '#1a1238cc'],
+    ]),
+  );
+  A.line([[16, 16], [28, 9]], '#b8a0ff88', 2);
+  A.ellipse(24, 28, 5, 6.5, '#0b0716');
+  A.ellipse(40, 28, 5, 6.5, '#0b0716');
+  A.ellipse(24, 28, 2.6, 3.2, '#e6f4ff');
+  A.ellipse(40, 28, 2.6, 3.2, '#e6f4ff');
+  A.ellipse(24, 28, 6, 7, '#9ad8ff33');
+  A.ellipse(40, 28, 6, 7, '#9ad8ff33');
+  A.path([[26, 40], [32, 44], [38, 40], [32, 42]], '#0b0716');
+}
+
+/** "Teia" (as raízes desta região): teia grossa de aranha presa na pedra. */
+function web(cracked: boolean) {
+  return () => {
+    A.artWall(6);
+    const c = A.ctx_();
+    c.save();
+    c.strokeStyle = '#e6e0f6';
+    c.lineWidth = 1.6;
+    c.globalAlpha = 0.9;
+    for (let k = 0; k < 8; k++) {
+      if (cracked && k % 3 === 0) continue;
+      const a = (k * Math.PI) / 4 + 0.2;
+      c.beginPath();
+      c.moveTo(32, 32);
+      c.lineTo(32 + Math.cos(a) * 30, 32 + Math.sin(a) * 30);
+      c.stroke();
+    }
+    for (let r = 8; r <= 26; r += 6) {
+      c.beginPath();
+      for (let k = 0; k <= 8; k++) {
+        const a = (k * Math.PI) / 4 + 0.2;
+        const x = 32 + Math.cos(a) * r;
+        const y = 32 + Math.sin(a) * r;
+        if (k === 0) c.moveTo(x, y);
+        else c.quadraticCurveTo(32 + Math.cos(a - 0.4) * (r - 2.5), 32 + Math.sin(a - 0.4) * (r - 2.5), x, y);
+      }
+      c.stroke();
+    }
+    c.restore();
+    if (!cracked) A.ellipse(40, 40, 4, 3.4, '#1a1426');
+  };
+}
+
 // ---------- Mina Abandonada ----------
 
 const RAIL_UP = 1;
@@ -407,8 +514,8 @@ function lava(frame: number) {
 }
 
 function crawler(region: RegionId, frame: number): Painter {
-  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : '#9bd46a';
-  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : '#4f7d2c';
+  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : region === 'shadow' ? '#b8a8d8' : '#9bd46a';
+  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : region === 'shadow' ? '#4e4270' : '#4f7d2c';
   return (c) => {
     c.fillStyle = 'rgba(0,0,0,.4)';
     c.beginPath();
@@ -485,7 +592,7 @@ const vignette =
     c.fillRect(0, 0, w, h);
   };
 
-const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine'];
+const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow'];
 
 /** Gera todas as texturas do tabuleiro (menos o explorador, que depende da skin). */
 export function buildTextures(sink: TextureSink) {
@@ -507,6 +614,7 @@ export function buildTextures(sink: TextureSink) {
       else if (r === 'fire') A.artMagmaCrust(5, cracked);
       else if (r === 'fungi') hardFungus(cracked)();
       else if (r === 'mine') rottenBeam(cracked)();
+      else if (r === 'shadow') web(cracked)();
       else A.artQuartz(6, cracked);
     };
     classic(sink, `${r}:root`, r, root(false));
@@ -546,6 +654,9 @@ export function buildTextures(sink: TextureSink) {
   classic(sink, 'mushroom', 'fungi', mushroom);
   classic(sink, 'crate', 'fungi', crate);
   classic(sink, 'cart', 'mine', cart);
+  classic(sink, 'torch', 'shadow', torch(false));
+  classic(sink, 'torchLit', 'shadow', torch(true));
+  classic(sink, 'shade', 'shadow', shade);
   classic(sink, 'planks', 'mine', planks);
   for (let m = 0; m < 16; m++) classic(sink, `rail${m}`, 'mine', railTile(m));
   for (let d = 0; d < 4; d++) classic(sink, `junc${d}`, 'mine', junctionTile(d));

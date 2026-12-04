@@ -32,7 +32,7 @@ export interface RegionDef {
   rootName: string;
 }
 
-export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine'];
+export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow'];
 
 export const REGIONS: Record<RegionId, RegionDef> = {
   forest: {
@@ -201,6 +201,34 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       root: '#9a6a3a',
       rootDark: '#5e3c1e',
       glow: '#ffc870',
+    },
+  },
+  shadow: {
+    id: 'shadow',
+    name: 'Covil das Sombras',
+    biome: 'Sombras',
+    icon: '🕯',
+    accent: '#b892ff',
+    pitch: 'Escuridão total: só a sua lanterna e as tochas que você acende. Vultos caçam no escuro.',
+    unlockAfter: 10,
+    price: 1400,
+    rootName: 'Teia',
+    palette: {
+      bg: '#07060d',
+      floor: '#100e1a',
+      floorSpeck: '#1a1628',
+      dirt: '#3e3552',
+      dirtDark: '#2a2338',
+      dirtSpeck: '#5a4e74',
+      wall: '#2e2a3e',
+      wallDark: '#1a1726',
+      wallLight: '#4a4462',
+      rock: '#6e6884',
+      rockDark: '#45405a',
+      rockLight: '#a39cbc',
+      root: '#cfc8e6',
+      rootDark: '#6e6884',
+      glow: '#c9a8ff',
     },
   },
 };

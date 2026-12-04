@@ -27,6 +27,7 @@ export const PALETTES: Record<RegionId, [string, string, string, string]> = {
   crystal: ['#73549a', '#bd9cde', '#493568', '#201a3a'],
   fungi: ['#5a4566', '#9a7fb2', '#3a2e48', '#0f1c1c'],
   mine: ['#6b4a2e', '#a37a4c', '#4a321e', '#16110d'],
+  shadow: ['#3e3552', '#5a4e74', '#2a2338', '#0c0a14'],
 };
 
 export function rr(x: number, y: number, w: number, h: number, r: number, c: Fill, stroke?: string) {
@@ -137,6 +138,7 @@ const STONE: Record<RegionId, [string, string, string]> = {
   crystal: ['#aa94c5', '#706184', '#382e50'],
   fungi: ['#8ea2a6', '#586c70', '#2c383c'],
   mine: ['#9a8c7a', '#625648', '#33291f'],
+  shadow: ['#5e5878', '#3a3550', '#1e1a2c'],
 };
 const ROCK: Record<RegionId, [string, string, string]> = {
   forest: ['#b0baa4', '#65776c', '#2d4547'],
@@ -145,6 +147,7 @@ const ROCK: Record<RegionId, [string, string, string]> = {
   crystal: ['#b6a5cc', '#76668e', '#40344f'],
   fungi: ['#b0a4bc', '#6e6280', '#3a3248'],
   mine: ['#b8ab98', '#7a6c5a', '#3e3428'],
+  shadow: ['#8a84a6', '#56506e', '#2a2638'],
 };
 
 export function artStone(x: number, y: number, w: number, h: number, seed = 0, kind: 'wall' | 'rock' | 'obsidian' = 'wall') {

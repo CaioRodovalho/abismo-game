@@ -58,6 +58,12 @@ export const Obj = {
   CART: 15,
   /** Barricada de tábuas: o explorador não passa; só o vagonete (ou uma bomba) quebra. */
   PLANKS: 16,
+  /** Covil das Sombras: tocha apagada (o explorador acende com um toque). */
+  TORCH: 17,
+  /** Tocha acesa: ilumina em volta (até 2 casas) para sempre. */
+  TORCH_LIT: 18,
+  /** Vulto: persegue o explorador pelos túneis, não entra na luz e se desfaz em diamante quando ela chega nele. */
+  SHADE: 19,
 } as const;
 export type ObjT = (typeof Obj)[keyof typeof Obj];
 
@@ -66,7 +72,7 @@ export const DX = [0, 1, 0, -1, 0] as const;
 export const DY = [-1, 0, 1, 0, 0] as const;
 export const WAIT: Dir = 4;
 
-export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine';
+export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine' | 'shadow';
 
 export interface State {
   w: number;
@@ -105,7 +111,7 @@ export interface State {
 /** Papéis do Modo Juntos. */
 export const ROLE = { NONE: 0, FIRE: 1, FROST: 2 } as const;
 
-export type DeathReason = 'crush' | 'lava' | 'spikes' | 'geyser' | 'crawler' | 'blast';
+export type DeathReason = 'crush' | 'lava' | 'spikes' | 'geyser' | 'crawler' | 'blast' | 'shade';
 
 export type GameEvent =
   | { t: 'move'; a: number; b: number }
@@ -137,6 +143,10 @@ export type GameEvent =
   | { t: 'turn'; a: number }
   /** Agulha em a girou (o explorador pisou). */
   | { t: 'rotate'; a: number }
+  /** Tocha em a acesa. */
+  | { t: 'light'; a: number }
+  /** Vulto em a se desfez na luz (vira diamante). */
+  | { t: 'dissolve'; a: number }
   | { t: 'win'; a: number }
   | { t: 'death'; a: number; why: DeathReason }
   /** Modo Juntos: um explorador chegou à saída e espera o outro. */

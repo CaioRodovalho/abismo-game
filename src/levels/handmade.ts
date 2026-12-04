@@ -188,6 +188,35 @@ const mine: Hand[] = [
   },
 ];
 
+const shadow: Hand[] = [
+  {
+    id: 'shadow-1',
+    name: 'Escuridão',
+    tip: 'Aqui é escuro: você só enxerga perto da lanterna. Encoste numa tocha para acender. A luz dela fica para sempre.',
+    intro: ['torch'],
+    rows: ['#########', '#@  T   #', '#.......#', '#.D...D.#', '#.......#', '####E####'],
+  },
+  {
+    id: 'shadow-2',
+    name: 'Vulto',
+    tip: 'Vultos perseguem você no escuro. Acenda uma tocha perto de um deles: a luz desfaz o vulto em diamante.',
+    intro: ['shade'],
+    rows: ['#########', '#@  T   #', '#       #', '#   w   #', '#T     T#', '#   D   #', '####E####'],
+  },
+  {
+    id: 'shadow-3',
+    name: 'Guardião',
+    tip: 'O vulto guarda a passagem e não cava terra. Chegue até a tocha sem abrir caminho até ele.',
+    rows: ['#########', '#@......#', '#.......#', '######wT#', '#D......#', '#......D#', '####E####'],
+  },
+  {
+    id: 'shadow-4',
+    name: 'Isca',
+    tip: 'Às vezes é melhor esperar: deixe o vulto chegar perto da tocha e só então acenda.',
+    rows: ['#########', '#@ T    #', '#       #', '#       #', '#   w   #', '#      T#', '#D     D#', '####E####'],
+  },
+];
+
 function finish(region: RegionId, list: Hand[]): Level[] {
   return list.map((l) => ({ ...l, region, w: l.rows[0].length, h: l.rows.length }));
 }
@@ -199,4 +228,5 @@ export const HANDMADE: Record<RegionId, Level[]> = {
   crystal: finish('crystal', crystal),
   fungi: finish('fungi', fungi),
   mine: finish('mine', mine),
+  shadow: finish('shadow', shadow),
 };

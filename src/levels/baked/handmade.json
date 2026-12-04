@@ -94,5 +94,21 @@
  "mine-4": {
   "par": 13,
   "solution": "RRRRDDRLLLLLD"
+ },
+ "shadow-1": {
+  "par": 11,
+  "solution": "DRDRRRRDLLD"
+ },
+ "shadow-2": {
+  "par": 9,
+  "solution": "RRRDRDDDD"
+ },
+ "shadow-3": {
+  "par": 17,
+  "solution": "RRRRRRDDLDDDRLLLD"
+ },
+ "shadow-4": {
+  "par": 14,
+  "solution": "WRRDRDDDDLLRRRD"
  }
 }
