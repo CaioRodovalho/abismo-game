@@ -2595,6 +2595,13 @@ export function backFromMenus(): boolean {
 export function quitPrompt() {
   openModal(
     `<h2>Sair do jogo?</h2><div class="row"><button class="btn stone" data-act="no">Ficar</button><button class="btn gold" data-act="yes">Sair</button></div>`,
-    { no: () => closeModal(), yes: () => exitApp() },
+    {
+      no: () => closeModal(),
+      yes: () => {
+        closeModal();
+        // Na versão web/instalada o jogo não consegue se fechar sozinho: o próximo voltar fecha.
+        if (!exitApp()) toast('Toque em voltar mais uma vez para sair.');
+      },
+    },
   );
 }

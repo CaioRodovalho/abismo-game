@@ -61,9 +61,35 @@ export async function storageSetNow(key: string, value: string) {
   if (isNative) await Preferences.set({ key, value }).catch(() => {});
 }
 
+/*
+ * Botão "voltar" do celular na versão web/instalada.
+ * O navegador não tem um evento de "voltar" como o app: ele simplesmente volta uma página no
+ * histórico e, como o jogo é uma página só, sai do jogo. Para segurar isso, deixamos sempre uma
+ * "página falsa" a mais no histórico: o voltar consome essa página (evento popstate), o jogo
+ * faz o voltar dele (fecha janela, volta uma tela, pergunta se quer sair) e põe outra no lugar.
+ * O Chrome ignora páginas criadas sem toque do jogador, por isso a primeira é criada no 1º toque.
+ */
+let trapped = false;
+let leavingAt = 0;
+function trapBack() {
+  if (trapped || isNative) return;
+  if (leavingAt && Date.now() - leavingAt < 2500) return;
+  leavingAt = 0;
+  history.pushState({ abismo: true }, '');
+  trapped = true;
+}
+
 export async function initPlatform(onBack: () => void, onPause: () => void) {
   if (!isNative) {
     document.addEventListener('visibilitychange', () => document.hidden && onPause());
+    document.addEventListener('pointerdown', trapBack, { capture: true, passive: true });
+    window.addEventListener('popstate', () => {
+      // Confirmou "Sair": deixa o próximo voltar fechar de verdade.
+      if (leavingAt) return;
+      trapped = false;
+      onBack();
+      trapBack();
+    });
     return;
   }
   StatusBar.hide().catch(() => {});
@@ -72,6 +98,21 @@ export async function initPlatform(onBack: () => void, onPause: () => void) {
   SplashScreen.hide().catch(() => {});
 }
 
-export function exitApp() {
-  if (isNative) App.exitApp();
+/**
+ * Sair do jogo. No app, fecha. Na web não dá para fechar a aba/app por código:
+ * tira a "página falsa" do histórico para o próximo voltar sair de verdade.
+ * Retorna false quando o jogador ainda precisa tocar em voltar mais uma vez.
+ */
+export function exitApp(): boolean {
+  if (isNative) {
+    App.exitApp();
+    return true;
+  }
+  leavingAt = Date.now();
+  if (trapped) {
+    trapped = false;
+    history.back();
+  }
+  window.close();
+  return false;
 }
