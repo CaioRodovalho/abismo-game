@@ -134,16 +134,11 @@ revoke all on function public.daily_rank(date) from public, anon;
 grant execute on function public.daily_rank(date) to authenticated;
 
 -- Progresso na nuvem (v7.7): um save por conta Google. Contas anônimas não usam.
-create table if not exists public.saves (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  data jsonb not null,
-  saved_at bigint not null default 0,
-  updated_at timestamptz not null default now()
-);
+create table if not exists public.saves (user_id uuid primary key references auth.users (id) on delete cascade, data jsonb not null, saved_at bigint not null default 0, updated_at timestamptz not null default now());
 alter table public.saves enable row level security;
-drop policy if exists "saves: dono le" on public.saves;
-drop policy if exists "saves: dono cria" on public.saves;
-drop policy if exists "saves: dono atualiza" on public.saves;
-create policy "saves: dono le" on public.saves for select to authenticated using (auth.uid() = user_id);
-create policy "saves: dono cria" on public.saves for insert to authenticated with check (auth.uid() = user_id);
-create policy "saves: dono atualiza" on public.saves for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists saves_select on public.saves;
+drop policy if exists saves_insert on public.saves;
+drop policy if exists saves_update on public.saves;
+create policy saves_select on public.saves for select to authenticated using (auth.uid() = user_id);
+create policy saves_insert on public.saves for insert to authenticated with check (auth.uid() = user_id);
+create policy saves_update on public.saves for update to authenticated using (auth.uid() = user_id);
