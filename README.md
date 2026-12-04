@@ -28,6 +28,8 @@ Configurar uma vez:
 5. **Supabase → Integrations → Cron → Create job**: tipo *Supabase Edge Function*, `send-push`, método POST, agenda `*/5 * * * *`.
 6. A chave pública já está em `src/game/webpush.ts`. Se gerar um par novo, troque lá (ou use `VITE_VAPID_PUBLIC_KEY` na Vercel) junto com os segredos do Supabase.
 
+Guia completo (para iniciantes): [`docs/notificacoes.md`](docs/notificacoes.md). Cron em SQL, se a tela falhar: `supabase/push-cron.sql`.
+
 No jogo: o convite aparece uma vez (versão instalada, depois de 3 fases) e o botão 🔔 Notificações em Ajustes liga/desliga.
 
 ## Novidades da v8.1: Ruínas Invertidas
