@@ -55,7 +55,7 @@ type Mode = 'campaign' | 'expedition' | 'daily' | 'special' | 'creative';
 
 /** Como cada modo se apresenta durante a partida (etiqueta, ícone e cor). */
 const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = {
-  campaign: { label: 'Descida', icon: '⛏', color: '#ffc35a' },
+  campaign: { label: 'Fases', icon: '⛏', color: '#ffc35a' },
   expedition: { label: 'Infinito', icon: '∞', color: '#59e0ff' },
   daily: { label: 'Puzzle do dia', icon: '🧩', color: '#c890ff' },
   special: { label: 'Desafio', icon: '🏆', color: '#ff7a7a' },
@@ -448,6 +448,8 @@ function hud() {
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
   $('#hud-moves b').textContent = String(daily ? gestures : session.moves);
+  // No Puzzle do dia conta gesto (até os bloqueados), não movimento: o rótulo diz isso.
+  $('#hud-moves small').textContent = daily ? 'GESTOS' : 'MOV';
   $('#hud-par').textContent = daily ? `/${gestureLimit}` : moveLimit && sp ? `/${moveLimit}` : lvl.par ? `/${lvl.par}` : '';
   $('#hud-moves').classList.toggle('over', daily ? gestureLimit - gestures <= 3 : sp && moveLimit ? moveLimit - session.moves <= 3 : !!lvl.par && session.moves > lvl.par);
   const chips: string[] = [];
@@ -740,7 +742,7 @@ function win() {
        ${got < 3 && lvl.par ? `<p class="muted small">Complete em ${lvl.par} movimentos para 3 estrelas.</p>` : ''}
        ${reward ? `<span class="reward gem-reward" data-gems-reward="${reward}">${GEM} +<b>${reward}</b></span>` : ''}<span class="reward">⭐ +${xp} XP</span>
        ${levelUpNote(up)}
-       ${unlocked.map((r) => `<div class="unlock">🔓 Nova camada: ${REGIONS[r].name}!</div>`).join('')}
+       ${unlocked.map((r) => `<div class="unlock">🔓 Nova região: ${REGIONS[r].name}!</div>`).join('')}
        ${
          reveal
            ? `<button class="btn gold big" data-act="continue" style="width:100%;margin-top:16px">Continuar</button>
@@ -1174,7 +1176,7 @@ export function pause() {
       <button class="btn gold" data-act="resume">Continuar</button>
       ${mode === 'daily' || (mode === 'special' && !special?.undo) ? '' : '<button class="btn stone" data-act="restart">↻ Recomeçar</button>'}
       <button class="btn stone" data-act="settings">⚙ Ajustes</button>
-      <button class="btn danger" data-act="quit">${quitLabel}</button>
+      <button class="btn ${mode === 'campaign' ? 'stone' : 'danger'}" data-act="quit">${quitLabel}</button>
      </div>`,
     {
       resume: () => closeModal(),

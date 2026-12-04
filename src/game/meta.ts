@@ -21,7 +21,8 @@ export function fmtTime(ms: number) {
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   if (h >= 24) return `${Math.floor(h / 24)}d ${h % 24}h`;
-  return h ? `${h}h ${String(m).padStart(2, '0')}min` : `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  // Menos de 1 hora: "14 min" (o antigo "14:55" parecia horário do relógio).
+  return h ? `${h}h ${String(m).padStart(2, '0')}min` : m ? `${m} min` : `${sec} s`;
 }
 
 // ---------- Energia ----------
@@ -290,7 +291,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: `stars-${n}`,
     group: 'campanha' as const,
     title: `${n} estrelas`,
-    desc: `Junte ${n} estrelas na campanha.`,
+    desc: `Junte ${n} estrelas nas Fases.`,
     goal: n,
     reward,
     badge: 'assets/ui/ins-1.png',
@@ -364,7 +365,7 @@ export const COSMETIC_GOALS: Record<string, CosmeticGoal> = {
   'skin:ranger': { text: 'Ganhe 3 estrelas em todas as fases do Bosque Perdido', goal: CAMPAIGN.forest.length * 3, progress: () => starsIn('forest') },
   'skin:frost': { text: 'Conclua todas as fases dos Picos Congelados', goal: CAMPAIGN.ice.length, progress: () => CAMPAIGN.ice.filter((l) => save.stars[l.id]).length },
   'skin:legend': { text: 'Alcance a caverna 25 no Modo Infinito', goal: 25, progress: () => save.infiniteBest },
-  'pick:master': { text: 'Junte 150 estrelas na campanha', goal: 150, progress: totalStars },
+  'pick:master': { text: 'Junte 150 estrelas nas Fases', goal: 150, progress: totalStars },
 };
 
 export const goalReached = (key: string) => {

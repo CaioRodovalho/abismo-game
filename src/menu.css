@@ -1048,6 +1048,18 @@ img.bolt {
 .dz-go:active {
   transform: translateY(4px);
 }
+.dz-go {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.dz-go.scrolling {
+  opacity: 0.2;
+  pointer-events: none;
+}
+.dz-go.tucked {
+  opacity: 0;
+  transform: translateY(30px) scale(0.9);
+  pointer-events: none;
+}
 .dz-go-icon {
   display: grid;
   place-items: center;

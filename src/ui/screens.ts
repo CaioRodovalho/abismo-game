@@ -113,7 +113,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '7.0';
+const VERSION = '8.2';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
@@ -177,9 +177,9 @@ function frameHtml() {
     <nav class="mx-dock" aria-label="Navegação">
       <span class="mx-lamp" aria-hidden="true"></span>
       <button data-act="tab" data-tab="home"><img src="${UI('nav-home.png')}" alt=""><span>Início</span></button>
-      <button data-act="tab" data-tab="modes"><img src="${UI('mode-puzzle.png')}" alt=""><span>Desafios</span></button>
+      <button data-act="tab" data-tab="modes"><img src="${UI('mode-puzzle.png')}" alt=""><span>Modos</span></button>
       <button data-act="tab" data-tab="rewards"><img src="${UI('nav-trophy.png')}" alt=""><span>Recompensas</span></button>
-      <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Skin</span></button>
+      <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Visual</span></button>
     </nav>
   </div>`;
 }
@@ -629,7 +629,7 @@ export function home(focus?: RegionId, atTrail = false) {
      </section>
      <div class="dz-depth" aria-hidden="true"><b data-depth>0</b> m</div>
      ${layers}
-     <footer class="dz-floor"><p>O fundo do Abismo guarda mais segredos. Novas camadas chegam em breve.</p></footer>`,
+     <footer class="dz-floor"><p>O fundo do Abismo guarda mais segredos. Novas regiões chegam em breve.</p></footer>`,
     {
       lv: (b) => levelSheet(b.dataset.r as RegionId, Number(b.dataset.i)),
       fases: () => scrollToCurrent(true),
@@ -794,7 +794,13 @@ function wireDepth(root: HTMLElement) {
   const box = root.querySelector<HTMLElement>('.dz-depth');
   if (!sc || !out || !box) return;
   const marks = $$('.dz-node', root).map((n) => ({ y: yIn(sc, n), depth: Number(n.dataset.depth) }));
+  const heads = $$('.dz-head', root).map((h) => yIn(sc, h));
+  const me = root.querySelector('.dz-me');
+  const meY = me ? yIn(sc, me) : -1;
+  const go = root.querySelector<HTMLElement>('.dz-go');
+  const topH = document.querySelector<HTMLElement>('.mx-top')?.offsetHeight ?? 74;
   let raf = 0;
+  let idle = 0;
   const update = () => {
     raf = 0;
     const mid = sc.scrollTop + sc.clientHeight * 0.5;
@@ -804,9 +810,25 @@ function wireDepth(root: HTMLElement) {
       depth = m.depth;
     }
     out.textContent = String(depth);
-    box.classList.toggle('show', sc.scrollTop > 160);
+    // A régua some quando o título de uma região passa por baixo dela (não cobre o nome).
+    const band = sc.scrollTop + topH;
+    const overHead = heads.some((y) => y > band - 120 && y < band + 60);
+    box.classList.toggle('show', sc.scrollTop > 160 && !overHead);
+    // "Continuar" sai da frente quando o explorador já está na tela (dá para tocar nele direto).
+    const meVisible = meY > sc.scrollTop + topH && meY < sc.scrollTop + sc.clientHeight - 120;
+    go?.classList.toggle('tucked', meVisible);
   };
-  sc.addEventListener('scroll', () => (raf ||= requestAnimationFrame(update)), { passive: true });
+  sc.addEventListener(
+    'scroll',
+    () => {
+      raf ||= requestAnimationFrame(update);
+      // Enquanto rola, o botão fica transparente para não esconder as fases de baixo.
+      go?.classList.add('scrolling');
+      clearTimeout(idle);
+      idle = window.setTimeout(() => go?.classList.remove('scrolling'), 450);
+    },
+    { passive: true },
+  );
   requestAnimationFrame(update);
 }
 
@@ -900,7 +922,7 @@ export function modesPage() {
   const dailyLine = daily === 'none' ? 'Você tem 1 tentativa hoje' : daily === 'won' ? 'Vencido hoje ✔' : 'Volte amanhã para outro';
   const dailyCta = daily === 'none' ? 'Jogar ›' : '🔒 Ver ›';
   page(
-    { tab: 'modes', key: 'modes', title: 'Desafios', sub: 'Um puzzle novo todo dia e desafios que mudam toda semana.' },
+    { tab: 'modes', key: 'modes', title: 'Modos', sub: 'Puzzle do dia, desafios da semana, jogar com amigos e criar cavernas.' },
     `<div class="mx-col">
        ${pendingChallenges
          .map(
@@ -915,7 +937,7 @@ export function modesPage() {
        </button>
        <button class="chal c-week" data-act="specials">
          <img src="${UI('event-guardian.png')}" alt="">
-         <span class="chal-text"><small class="chal-tag">Toda semana</small><b>Desafios da semana</b><small>${specials ? `${specials} disponíve${specials > 1 ? 'is' : 'l'} hoje` : 'Todos jogados hoje'}</small><em>3 câmaras com regras especiais</em></span>
+         <span class="chal-text"><small class="chal-tag">Toda semana</small><b>Desafios da semana</b><small>${specials ? `${specials} disponíve${specials > 1 ? 'is' : 'l'} hoje` : 'Todos jogados hoje'}</small><em>Cada um: 3 câmaras com regras especiais</em></span>
          <span class="chal-cta">${specials ? 'Jogar ›' : 'Ver ›'}</span>
          ${specials ? `<span class="badge-dot">${specials}</span>` : ''}
        </button>
@@ -956,7 +978,7 @@ function rewardsPage() {
   const ready = checkinReady();
   const done = checkinDone();
   const idx = checkinIndex();
-  const achReady = achievementsPending();
+  const achReady = achPending();
   const missions = MISSIONS.map((m) => {
     const p = Math.min(m.goal, missionProgress(m.id));
     const claimed = save.missions.claimed.includes(m.id);
@@ -992,7 +1014,7 @@ function rewardsPage() {
 
        <button class="slab mode-card ${achReady ? 'lit' : ''}" data-act="ach">
          <img src="${UI('ins-1.png')}" alt="" style="object-fit:contain">
-         <span><b>Conquistas</b><small>${achReady ? `${achReady} prêmio${achReady > 1 ? 's' : ''} para resgatar` : 'Metas de longo prazo com diamantes de prêmio.'}</small></span>
+         <span><b>Conquistas</b><small>${achReady ? `${achReady} prêmio${achReady > 1 ? 's' : ''} para pegar` : 'Metas de longo prazo com diamantes de prêmio.'}</small></span>
          ${achReady ? `<span class="badge-dot">${achReady}</span>` : ''}
        </button>
      </div>`,
@@ -1047,7 +1069,7 @@ function dailyRewardsPage() {
          ${
            ready
              ? `<button class="btn gold big glow" data-act="claim" style="margin-top:14px;width:100%">Pegar prêmio do dia ${idx + 1}</button>`
-             : `<div class="ci-wait">✔ Prêmio de hoje resgatado. Próximo em <b data-midnight>${fmtTime(msToMidnight())}</b></div>`
+             : `<div class="ci-wait">✔ Prêmio de hoje pego. Próximo em <b data-midnight>${fmtTime(msToMidnight())}</b></div>`
          }
          <p class="muted small center" style="margin:10px 0 0">Se perder um dia, a sequência volta para o dia 1.</p>
        </section>
@@ -1111,14 +1133,14 @@ function dailyRewardsPage() {
 
 function infinitePage() {
   page(
-    { tab: 'home', key: 'infinite', back: () => home(), title: 'Modo Infinito', sub: 'Todas as camadas e mecânicas misturadas. Até onde você consegue descer?' },
+    { tab: 'home', key: 'infinite', back: () => home(), title: 'Modo Infinito', sub: 'Todas as regiões e mecânicas misturadas. Até onde você consegue descer?' },
     `<div class="mx-col">
        <div class="slab inf-best">
          <img src="${UI('exp-ruins.webp')}" alt="">
          <span><small>Seu recorde</small><b>${save.infiniteBest ? `Caverna ${save.infiniteBest}` : 'Nenhum ainda'}</b></span>
        </div>
        <ul class="facts">
-         <li><span>🌀</span><p>Cada caverna cai numa <b>camada diferente</b>: Bosque, Picos, Forja ou Cristal.</p></li>
+         <li><span>🌀</span><p>Cada caverna sai de <b>uma das ${REGION_ORDER.length} regiões</b>, com as mecânicas de todas misturadas.</p></li>
          <li><span>⚡</span><p>Cada descida gasta <b>1 de energia</b> ao começar.</p></li>
          <li><span>❤</span><p><b>3 vidas</b> por descida. Recomeçar uma caverna custa 1 vida.</p></li>
          <li><span>🃏</span><p>Escolha uma <b>carta de poder</b> a cada 3 cavernas.</p></li>
@@ -1252,7 +1274,7 @@ function bars(n: number) {
 function specialsPage() {
   const week = weekInfo();
   page(
-    { tab: 'modes', key: 'specials', back: modesPage, title: 'Desafios da semana', sub: `3 câmaras seguidas com regras especiais. Novos desafios em ${fmtTime(week.endsIn)}.` },
+    { tab: 'modes', key: 'specials', back: modesPage, title: 'Desafios da semana', sub: `Cada desafio tem 3 câmaras seguidas com regras especiais. Novos desafios em ${fmtTime(week.endsIn)}.` },
     `<div class="mx-col">
        ${SPECIALS.map((sp) => {
          const open = save.unlocked.includes(sp.region);
@@ -1319,7 +1341,7 @@ const PACKS: [number, string, number, string][] = [
 
 export function shopPage() {
   page(
-    { tab: 'shop', key: 'shop', title: 'Loja', sub: 'Diamantes liberam camadas, roupas e recargas de energia.' },
+    { tab: 'shop', key: 'shop', title: 'Loja', sub: 'Diamantes liberam regiões, roupas e recargas de energia.' },
     `<div class="mx-col">
        <div class="packs">${PACKS.map(
          ([n, price, s, flag]) => `<div class="pack ${flag ? 'flagged' : ''}">${flag ? `<span class="flag">${flag}</span>` : ''}
@@ -1421,7 +1443,7 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
   const pickId = isSkin ? save.pick : sel.id;
   const rc = RARITY[sel.rarity].color;
   const el = page(
-    { tab: 'forge', key: 'forge', title: 'Skin', sub: 'Roupas e picaretas aparecem no explorador dentro das cavernas.' },
+    { tab: 'forge', key: 'forge', title: 'Visual', sub: 'Roupas e picaretas aparecem no explorador dentro das cavernas.' },
     `<div class="mx-col">
        <section class="forge-stage" style="--rc:${rc}">
          <button class="stage" data-act="poke" aria-label="Fazer o explorador cavar">
@@ -1487,7 +1509,7 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
         sfx('win');
         haptic('success');
         forgePage(tab, sel.id, anim, true);
-        toast(`${sel.name}: conquista resgatada!`);
+        toast(`${sel.name}: prêmio pego!`);
       },
       buy: () => {
         if (save.diamonds < sel.price) return notEnoughGems();
@@ -1532,6 +1554,10 @@ const REGION_THUMB: Record<RegionId, string> = {
   ruins: 'medal-ruins.webp',
 };
 
+/** Conquistas sem as medalhas das regiões (essas ficam só em "Medalhas das regiões", para não contar duas vezes). */
+const ACH_LIST = ACHIEVEMENTS.filter((a) => !a.id.startsWith('region-'));
+const achPending = () => ACH_LIST.filter((a) => achievementClaimable(a)).length;
+
 function achRow(a: Achievement) {
   const p = Math.min(a.goal, a.progress());
   const claimed = save.achievements.includes(a.id);
@@ -1545,16 +1571,16 @@ function achRow(a: Achievement) {
 
 /** Conquistas em 3 grupos: para resgatar, em andamento e já resgatadas (recolhidas). */
 function achievementsBody() {
-  const ready = ACHIEVEMENTS.filter((a) => achievementClaimable(a));
-  const going = ACHIEVEMENTS.filter((a) => !save.achievements.includes(a.id) && !achievementClaimable(a)).sort(
+  const ready = ACH_LIST.filter((a) => achievementClaimable(a));
+  const going = ACH_LIST.filter((a) => !save.achievements.includes(a.id) && !achievementClaimable(a)).sort(
     (a, b) => b.progress() / b.goal - a.progress() / a.goal,
   );
-  const done = ACHIEVEMENTS.filter((a) => save.achievements.includes(a.id));
+  const done = ACH_LIST.filter((a) => save.achievements.includes(a.id));
   const total = ready.reduce((n, a) => n + a.reward, 0);
-  return `<div class="points-row slab"><img src="${UI('ins-1.png')}" alt=""><div class="grow"><small>Pontos de conquista</small><b>${achievementPoints().toLocaleString('pt-BR')}</b></div><span class="ach-count">${done.length}/${ACHIEVEMENTS.length}</span></div>
+  return `<div class="points-row slab"><img src="${UI('ins-1.png')}" alt=""><div class="grow"><small>Pontos de conquista</small><b>${achievementPoints().toLocaleString('pt-BR')}</b>${ready.length ? `<small class="gold">+ ${ready.length} prêmio${ready.length > 1 ? 's' : ''} pronto${ready.length > 1 ? 's' : ''} para pegar</small>` : ''}</div><span class="ach-count">${done.length}/${ACH_LIST.length}</span></div>
     ${
       ready.length
-        ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Para resgatar <small>${ready.length}</small></h2>${ready.length > 1 ? `<button class="btn gold small glow" data-act="claim-all">Pegar tudo · ${GEM}${total}</button>` : ''}</div>
+        ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Para pegar <small>${ready.length}</small></h2>${ready.length > 1 ? `<button class="btn gold small glow" data-act="claim-all">Pegar tudo · ${GEM}${total}</button>` : ''}</div>
            <div class="ach-list">${ready.map(achRow).join('')}</div></section>`
         : ''
     }
@@ -1562,7 +1588,7 @@ function achievementsBody() {
       <div class="ach-list">${going.map(achRow).join('') || '<p class="muted center">Você completou todas!</p>'}</div></section>
     ${
       done.length
-        ? `<details class="ach-sec ach-done"><summary><h2>Já resgatadas <small>${done.length}</small></h2><span class="chev">›</span></summary>
+        ? `<details class="ach-sec ach-done"><summary><h2>Já pegas <small>${done.length}</small></h2><span class="chev">›</span></summary>
            <div class="ach-list">${done.map(achRow).join('')}</div></details>`
         : ''
     }`;
@@ -1628,7 +1654,7 @@ function regionsBody() {
 }
 
 function relicsBody() {
-  return `<p class="muted center" style="margin:0">Relíquias aparecem no Modo Infinito. Completar a coleção de uma camada dá ${RELIC_SET_GEMS} 💎; repetidas dão ${RELIC_DUP_GEMS} 💎.</p>
+  return `<p class="muted center" style="margin:0">Relíquias aparecem no Modo Infinito. Completar a coleção de uma região dá ${RELIC_SET_GEMS} 💎; repetidas dão ${RELIC_DUP_GEMS} 💎.</p>
     <div class="points-row slab"><img src="${UI('badge-crystal.png')}" alt=""><div class="grow"><small>Relíquias encontradas</small><b>${relicsFound()}/${RELICS.length}</b></div></div>
     ${REGION_ORDER.map((r) => {
       const list = RELICS.filter((x) => x.region === r);
@@ -1669,14 +1695,14 @@ function cardsBody() {
 
 function guideBody() {
   const seen = Object.entries(MECHANICS).filter(([k]) => save.seenMechanics.includes(k));
-  return `<section class="slab">${seen.map(([, m]) => `<div class="mech"><span class="mech-icon">${m.icon}</span><div><b>${m.name}</b><p>${m.desc}</p></div></div>`).join('') || '<p class="center muted">Cada mecânica nova que você encontrar na Descida fica anotada aqui.</p>'}</section>`;
+  return `<section class="slab">${seen.map(([, m]) => `<div class="mech"><span class="mech-icon">${m.icon}</span><div><b>${m.name}</b><p>${m.desc}</p></div></div>`).join('') || '<p class="center muted">Cada mecânica nova que você encontrar nas Fases fica anotada aqui.</p>'}</section>`;
 }
 
 /** Aba Perfil: só o seu perfil (explorador, números, amigos) e atalhos para a coleção. */
 function profilePage() {
   const x = levelInfo();
   const total = REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
-  const pending = achievementsPending();
+  const pending = achPending();
   const seen = Object.keys(MECHANICS).filter((k) => save.seenMechanics.includes(k)).length;
   const tile = (t: ProfileTab, icon: string, name: string, info: string, badge = 0) =>
     `<button class="pf-tile ${badge ? 'lit' : ''}" data-act="open" data-t="${t}"><span class="pf-tile-ic">${icon}</span><b>${name}</b><small>${info}</small>${badge ? `<span class="badge-dot">${badge}</span>` : ''}</button>`;
@@ -1697,8 +1723,8 @@ function profilePage() {
        ${onlineEnabled() ? '<button class="big3d b-sky" data-act="friends"><span class="b3-ic">👥</span><span><b>Amigos</b><small>Ranking do Infinito e perfil dos amigos</small></span><i class="go">›</i></button>' : ''}
        <h2 class="mx-sec">Coleção</h2>
        <div class="pf-tiles">
-         ${tile('ach', '🏅', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).length}/${ACHIEVEMENTS.length}`, pending)}
-         ${tile('regions', '🏅', 'Regiões', regionsClaimable() ? `${regionsClaimable()} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas`, regionsClaimable())}
+         ${tile('ach', '🏅', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACH_LIST.some((a) => a.id === id)).length}/${ACH_LIST.length}`, pending)}
+         ${tile('regions', '🏅', 'Medalhas', regionsClaimable() ? `${regionsClaimable()} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas`, regionsClaimable())}
          ${tile('relics', '🏺', 'Relíquias', `${relicsFound()}/${RELICS.length}`)}
          ${tile('cards', '🃏', 'Cartas', `${save.cardsFound.length}/${CARDS.length}`)}
          ${tile('guide', '📖', 'Guia', `${seen} mecânica${seen === 1 ? '' : 's'}`)}
@@ -1720,7 +1746,7 @@ function profilePage() {
 }
 
 const COLLECTION_TITLE: Record<ProfileTab, [string, string]> = {
-  ach: ['Conquistas', 'Resgate os prêmios das metas que você já cumpriu.'],
+  ach: ['Conquistas', 'Pegue os prêmios das metas que você já cumpriu.'],
   regions: ['Medalhas das regiões', 'Conclua todas as fases de uma região para ganhar a medalha e o prêmio.'],
   relics: ['Relíquias', 'Encontradas nas cavernas do Modo Infinito.'],
   cards: ['Cartas de poder', 'Escolhidas a cada 3 cavernas do Modo Infinito.'],
@@ -1754,7 +1780,7 @@ function collectionPage(tab: ProfileTab, back: () => void = () => profilePage())
       },
       'claim-all': (b) => {
         const from = centerOf(b);
-        const got = ACHIEVEMENTS.filter((a) => achievementClaimable(a)).reduce((n, a) => n + claimAchievement(a), 0);
+        const got = ACH_LIST.filter((a) => achievementClaimable(a)).reduce((n, a) => n + claimAchievement(a), 0);
         if (got) {
           collectionPage('ach', back);
           void gemBurst(got, from);
@@ -2521,7 +2547,7 @@ export function settings(back: () => void, inGame = false) {
            <li><b>Deslize</b> no tabuleiro para mover o explorador. Continue arrastando para andar mais.</li>
            <li><b>Toque</b> numa célula vizinha para andar até ela.</li>
            <li>Onde há criaturas, bombas ou gêiseres, <b>o tempo corre sozinho</b>: o anel ⏳ no topo mostra o próximo passo do mundo.</li>
-           <li>Na campanha você tem <b>3 desfazer</b> por tentativa. Recomeçar devolve as cargas.</li>
+           <li>Nas Fases você tem <b>3 desfazer</b> por tentativa. Recomeçar devolve as cargas.</li>
            <li>Uma rocha sozinha não machuca. <b>Duas empilhadas esmagam!</b></li>
            <li><b>3 estrelas</b>: termine dentro da meta de movimentos.</li>
          </ul>
@@ -2529,10 +2555,11 @@ export function settings(back: () => void, inGame = false) {
        <section class="slab">
          <h2 class="slab-h">Onde fica cada coisa</h2>
          <ul class="howto">
-           <li><b>Descer</b>: as Fases (uma mecânica nova por vez) e o Modo Infinito.</li>
-           <li><b>Desafios</b>: Puzzle do dia, Desafios da semana, placar e amigos.</li>
-           <li><b>Recompensas</b>: prêmio do dia, missões e conquistas.</li>
-           <li><b>Skin</b>: roupas e picaretas. Toque no seu personagem (no alto) para ver o Perfil; nos diamantes, a Loja.</li>
+           <li><b>Início</b>: as Fases (uma mecânica nova por vez) e o Modo Infinito.</li>
+           <li><b>Modos</b>: Puzzle do dia (com o placar), Desafios da semana, Jogar junto e Modo Criativo.</li>
+           <li><b>Recompensas</b>: prêmio do dia, missões, medalhas das regiões e conquistas.</li>
+           <li><b>Visual</b>: roupas e picaretas.</li>
+           <li><b>No alto</b>: seu personagem abre o Perfil; ⚡ a energia; 💎 a Loja; 👥 os amigos; ⚙ estes ajustes.</li>
          </ul>
        </section>
        ${!inGame && canInstall() ? '<button class="btn gold" data-act="install">📲 Instalar na tela inicial</button>' : ''}
@@ -2567,7 +2594,7 @@ export function settings(back: () => void, inGame = false) {
       install: () => installSheet(),
       reset: () =>
         openModal(
-          `<h2>Apagar progresso?</h2><p>Estrelas, diamantes, roupas e camadas liberadas serão perdidos.</p>
+          `<h2>Apagar progresso?</h2><p>Estrelas, diamantes, roupas e regiões liberadas serão perdidos.</p>
            <div class="row"><button class="btn stone" data-act="no">Cancelar</button><button class="btn danger" data-act="yes">Apagar</button></div>`,
           {
             no: () => closeModal(),
