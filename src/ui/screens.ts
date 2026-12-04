@@ -831,6 +831,8 @@ function levelSheet(r: RegionId, i: number) {
     },
     { cls: 'sheet' },
   );
+  // As estrelas que você já tem acendem uma a uma (sem o "pop" elas ficavam apagadas).
+  $$('.modal .big-stars .star.on').forEach((s, k) => setTimeout(() => s.classList.add('pop'), 180 + k * 120));
 }
 
 export function mapPage(focus?: RegionId) {

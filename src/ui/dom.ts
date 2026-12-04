@@ -52,8 +52,43 @@ export function openModal(html: string, actions: Record<string, (el: HTMLElement
   el.replaceWith(fresh);
   bind(fresh, actions);
   modalCloseHook = opts.onClose ?? null;
+  if (fresh.classList.contains('sheet')) dismissableSheet(fresh);
   requestAnimationFrame(() => fresh.classList.add('in'));
   return fresh;
+}
+
+/**
+ * Fichas que sobem de baixo (ex.: ficha da fase) sempre dão para fechar sem escolher nada:
+ * botão ✕, tocar fora da ficha ou arrastar a ficha para baixo.
+ */
+function dismissableSheet(modal: HTMLElement) {
+  const card = modal.querySelector<HTMLElement>('.modal-card')!;
+  card.insertAdjacentHTML('afterbegin', '<button class="sheet-x" aria-label="Fechar">✕</button>');
+  card.querySelector('.sheet-x')!.addEventListener('click', () => closeModal());
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  let y0 = 0;
+  let dy = 0;
+  card.addEventListener('pointerdown', (e) => {
+    y0 = e.clientY;
+    dy = 0;
+    card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', (e) => {
+    if (!y0) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (dy > 6) card.style.transform = `translateY(${dy}px)`;
+  });
+  const end = () => {
+    if (!y0) return;
+    y0 = 0;
+    card.style.transition = '';
+    card.style.transform = '';
+    if (dy > 90) closeModal();
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
 }
 
 export function closeModal() {

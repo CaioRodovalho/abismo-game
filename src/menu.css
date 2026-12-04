@@ -1070,6 +1070,27 @@ img.bolt {
 .modal.sheet.in .modal-card {
   transform: none;
 }
+.modal.sheet .modal-card {
+  position: relative;
+  touch-action: pan-x;
+}
+.sheet-x {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c9d5e3;
+  font-size: 17px;
+  font-weight: 900;
+}
+.sheet-x:active {
+  background: rgba(255, 255, 255, 0.16);
+}
 .sh-grip {
   display: block;
   width: 42px;
