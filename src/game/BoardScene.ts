@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, lightMap } from '../core/rules.ts';
+import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
 import { sfx } from './audio.ts';
@@ -243,6 +243,47 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
+  // ---------- Cogumelo: prévia do salto ----------
+
+  private jumpGfx?: Phaser.GameObjects.Graphics;
+
+  /**
+   * Com o explorador ao lado de um cogumelo, mostra para onde ele seria jogado se pisasse nele
+   * vindo dali: um arco pontilhado e um anel na casa de pouso (só se o salto der certo).
+   */
+  private drawJumpHints(s: State) {
+    this.jumpGfx ??= this.add.graphics().setDepth(DEPTH.fx - 3);
+    const g = this.jumpGfx;
+    g.clear();
+    if (s.dead || s.won || this.coop) return;
+    const x0 = s.p % s.w;
+    const y0 = Math.floor(s.p / s.w);
+    for (let d = 0 as Dir; d < 4; d = (d + 1) as Dir) {
+      const mx = x0 + DX[d];
+      const my = y0 + DY[d];
+      if (mx < 0 || my < 0 || mx >= s.w || my >= s.h) continue;
+      const m = my * s.w + mx;
+      if (s.floor[m] !== Floor.MUSHROOM) continue;
+      const rec: Recorder = { events: [], frames: [] };
+      const next = ruleStep(s, d, rec, true);
+      const hop = rec.events.find((e) => e.t === 'bounce');
+      if (!next || !hop || hop.t !== 'bounce') continue;
+      const a = this.pos(m);
+      const b = this.pos(hop.b);
+      const cx = (a.x + b.x) / 2;
+      const cy = (a.y + b.y) / 2 - this.cs * 0.9;
+      g.fillStyle(0x7dffd4, 0.75);
+      for (let k = 1; k < 12; k++) {
+        const t = k / 12;
+        const x = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cx + t * t * b.x;
+        const y = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cy + t * t * b.y;
+        g.fillCircle(x, y, this.cs * 0.035);
+      }
+      g.lineStyle(Math.max(2, this.cs * 0.04), 0x7dffd4, 0.8);
+      g.strokeCircle(b.x, b.y, this.cs * 0.3);
+    }
+  }
+
   private layout() {
     const { w, h } = this.state;
     const r = this.rect;
@@ -260,6 +301,7 @@ export class BoardScene extends Phaser.Scene {
     this.drawFrame();
     this.drawFog(this.state);
     this.drawGravity(this.state);
+    this.drawJumpHints(this.state);
     this.vignette.setPosition(0, 0);
     this.vignette.setDisplaySize(this.scale.width, this.scale.height);
   }
@@ -665,6 +707,7 @@ export class BoardScene extends Phaser.Scene {
   /** Anima a sequência de quadros de um turno e termina no estado final. */
   async play(frames: State[], final: State, events: GameEvent[]) {
     this.busy = true;
+    this.jumpGfx?.clear();
     this.turn = { dig: events.some((e) => e.t === 'dig'), push: events.some((e) => e.t === 'push') };
     this.soundsFor(events);
     let prev = this.state;
@@ -686,6 +729,7 @@ export class BoardScene extends Phaser.Scene {
     // Parou depois de deslizar ou cair vários passos: achatamento de pouso.
     if (frames.length > 2 && final.p !== frames[0].p) this.pl.squash = 0.14;
     this.effectsAfter(events, final);
+    this.drawJumpHints(final);
     this.busy = false;
   }
 
@@ -1144,6 +1188,7 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.pl);
     this.placePlayer(state.p);
     this.pl.squash = -0.1;
+    this.drawJumpHints(state);
   }
 
   /** Pausa o loop de renderização enquanto menus cobrem a tela (economiza bateria). */

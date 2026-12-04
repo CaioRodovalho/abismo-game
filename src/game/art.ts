@@ -102,9 +102,17 @@ function mushroom() {
   ] as const)
     A.ellipse(x, y, r, r * 0.85, '#fff4fb');
   A.line([[14, 26], [22, 16]], '#ffffffaa', 2.5);
-  // Molas (setas para cima, sinal do salto).
-  A.line([[32, 6], [28, 9]], '#7dffd4', 2);
-  A.line([[32, 6], [36, 9]], '#7dffd4', 2);
+  // Setinhas nos 4 lados: o cogumelo joga para qualquer lado (na direção em que você pisou nele).
+  for (const [x, y, dx, dy] of [
+    [32, 4, 0, -1],
+    [32, 61, 0, 1],
+    [3, 32, -1, 0],
+    [61, 32, 1, 0],
+  ] as const) {
+    const px = -dy * 3.5;
+    const py = dx * 3.5;
+    A.line([[x - dx * 3 + px, y - dy * 3 + py], [x, y], [x - dx * 3 - px, y - dy * 3 - py]], '#7dffd4', 2);
+  }
 }
 
 function ctxFill(path: () => void, fill: string | CanvasGradient) {
