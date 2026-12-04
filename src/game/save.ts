@@ -67,6 +67,8 @@ export interface SaveData {
   seenOpen: RegionId[];
   /** Já perguntamos se quer notificações na versão instalada (só uma vez). */
   pushAsked: boolean;
+  /** Já mostramos a dica do modo escuro da Internet Samsung (só uma vez). */
+  samsungTip: boolean;
 }
 
 /** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
@@ -138,6 +140,7 @@ export const fresh = (): SaveData => ({
   seenRegions: [...REGION_ORDER],
   seenOpen: ['forest'],
   pushAsked: false,
+  samsungTip: false,
 });
 
 export let save: SaveData = fresh();

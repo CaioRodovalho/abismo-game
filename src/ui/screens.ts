@@ -121,7 +121,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '8.4';
+const VERSION = '8.5';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
@@ -641,7 +641,7 @@ export function home(focus?: RegionId, atTrail = false) {
     sfx('dig');
     haptic('light');
   });
-  if (!announceRegions()) {
+  if (!maybeSamsungTip() && !announceRegions()) {
     if (canInstall()) maybeOfferInstall();
     else maybeOfferPush();
   }
@@ -2526,6 +2526,30 @@ async function turnOnWebPush(toggleBtn?: HTMLElement) {
  * Convite (uma vez) para ligar as notificações na versão instalada na tela inicial,
  * depois que o jogador já jogou um pouco. O pedido do navegador só aparece no toque do botão.
  */
+/**
+ * A Internet Samsung aplica o próprio "modo escuro" por cima do jogo (inverte cores, deixa a
+ * trilha preta e as montanhas brancas) e ignora o aviso de que o jogo já é escuro. Não há como
+ * desligar isso pelo site, então explicamos uma vez como resolver.
+ */
+function maybeSamsungTip(): boolean {
+  if (save.samsungTip || !/SamsungBrowser/i.test(navigator.userAgent)) return false;
+  save.samsungTip = true;
+  persist();
+  setTimeout(() => {
+    if (modalOpen()) return;
+    openModal(
+      `<div class="reward-show"><span class="rays"></span><span class="rs-img" style="font-size:64px;display:grid;place-items:center">🎨</span></div>
+       <small class="eyebrow">Internet Samsung</small><h2>Cores estranhas?</h2>
+       <p>O navegador da Samsung pinta o jogo com o modo escuro dele e troca as cores. Para ver o Abismo do jeito certo:</p>
+       <p style="text-align:left"><b>1.</b> Abra a <b>Internet Samsung</b> → <b>☰</b> → <b>Configurações</b> → <b>Labs</b> → ligue <b>Usar tema escuro do site</b>.</p>
+       <p style="text-align:left"><b>2.</b> Ou instale o jogo pelo <b>Chrome</b> (seu progresso volta ao entrar com o mesmo Google).</p>
+       <button class="btn gold big" data-act="ok" style="width:100%">Entendi</button>`,
+      { ok: () => closeModal() },
+    );
+  }, 700);
+  return true;
+}
+
 function maybeOfferPush() {
   if (save.pushAsked || !isStandalone() || webPushPermission() !== 'default' || completedIn('forest') < 3) return;
   setTimeout(() => {
