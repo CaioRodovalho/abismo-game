@@ -229,9 +229,15 @@ function openTab(t: Tab) {
 const backToTab = () => openTab(current?.tab ?? 'home');
 
 const shellActions: Actions = {
-  profile: () => profilePage(),
+  profile: () => {
+    const t = current?.tab ?? 'home';
+    if (current?.key !== 'profile') profilePage(t === 'profile' ? undefined : () => openTab(t));
+  },
   energy: () => energyPage(),
-  gems: () => shopPage(),
+  gems: () => {
+    const t = current?.tab ?? 'home';
+    if (current?.key !== 'shop') shopPage(t === 'shop' ? undefined : () => openTab(t));
+  },
   gear: () => {
     const t = current?.tab ?? 'home';
     settings(() => openTab(t));
@@ -264,7 +270,8 @@ function ensureFrame(): HTMLElement {
   el.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!t || !el.contains(t) || t.hasAttribute('disabled') || t.closest('.leaving')) return;
-    const fn = actions[t.dataset.act!];
+    // A barra fixa não herda ações com o mesmo nome de uma página (ex.: abas do Criativo).
+    const fn = t.closest('.mx-top, .mx-dock') ? shellActions[t.dataset.act!] : actions[t.dataset.act!];
     if (fn) {
       sfx('tap');
       fn(t);
@@ -344,11 +351,22 @@ export function page(o: PageOpts, body: string, acts: Actions): HTMLElement {
   const head = o.title
     ? `<header class="mx-head">${o.back ? `<button class="mx-back" data-act="back" aria-label="Voltar">${actionIcon('back')}</button>` : ''}<div><h1>${o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ''}</div></header>`
     : '';
+  // Controles de escolha funcionam como botões nativos, inclusive com Tab e Enter.
+  // Mantém o foco na escolha ativa depois de trocar o filtro (a página é reconstruída).
+  const focused = old?.querySelector<HTMLButtonElement>('.seg button:focus-visible');
+  const focusAct = focused?.dataset.act;
   const fresh = document.createElement('section');
   fresh.className = `mx-page ${o.cls ?? ''}`;
   fresh.innerHTML = `<div class="mx-scroll">${head}${body}</div>`;
   for (const img of fresh.querySelectorAll('img')) img.decoding = 'async';
+  for (const group of $$<HTMLElement>('.seg', fresh)) {
+    group.setAttribute('role', 'group');
+    for (const button of $$<HTMLButtonElement>('button', group)) button.setAttribute('aria-pressed', String(button.classList.contains('on')));
+  }
   stage.appendChild(fresh);
+  if (focusAct) {
+    $$<HTMLButtonElement>('.seg button.on', fresh).find((b) => b.dataset.act === focusAct)?.focus({ preventScroll: true });
+  }
   if (same) {
     fresh.dataset.same = '1';
     fresh.querySelector('.mx-scroll')!.scrollTop = keep;
@@ -946,10 +964,10 @@ function findLevel(id: string): { r: RegionId; i: number } | null {
 function fillHardest(box: HTMLElement) {
   void hardestLevels(15).then((list) => {
     if (!box.isConnected) return;
-    if (!list) return void (box.innerHTML = offlineNote());
+    if (!list) return void (box.innerHTML = offlineNote('Ranking indisponível', true));
     const rows = list.map((st) => ({ st, at: findLevel(st.level_id) })).filter((x) => x.at);
     if (!rows.length) {
-      box.innerHTML = `<section class="slab center hard-empty">${artIcon('icon-feared.webp')}<p class="muted" style="margin:6px 0 0">Ainda não há jogadas suficientes. Quando pelo menos 2 pessoas jogarem a mesma fase, ela aparece aqui.</p></section>`;
+      box.innerHTML = menuNotice('map', 'Sem fases no ranking', 'Quando pelo menos duas pessoas jogarem a mesma fase, ela pode aparecer aqui.');
       return;
     }
     const me = myProfile()?.id;
@@ -1316,7 +1334,7 @@ function dailyLockedPage() {
          </div>
        </section>
        <button class="btn gold big" data-act="share" style="width:100%">📤 Compartilhar resultado</button>
-       <button class="big3d b-sky" data-act="board"><span class="b3-ic">🏆</span><span><b>Placar de hoje</b><small>${won ? 'Veja sua posição e desafie amigos' : 'Veja quem conseguiu e com quantos gestos'}</small></span><i class="go">›</i></button>
+       <button class="big3d b-sky" data-act="board"><span class="b3-ic">${artIcon('nav-trophy.png')}</span><span><b>Placar de hoje</b><small>${won ? 'Veja sua posição e desafie amigos' : 'Veja quem conseguiu e com quantos gestos'}</small></span><i class="go">›</i></button>
        <p class="muted center small" style="margin:4px 0 0">1 tentativa por dia · aposta 💎${DAILY_ENTRY} · prêmio 💎${DAILY_REWARD.toLocaleString('pt-BR')}</p>
      </div>`,
     { board: () => boardPage(), share: () => void shareText(dailyShareText()) },
@@ -1368,7 +1386,7 @@ function dailyPage() {
          </ul>
        </section>
        ${status === 'none' ? `<button class="btn gold big" data-act="start">Começar · ${GEM} ${DAILY_ENTRY}</button>` : ''}
-       <button class="big3d b-sky" data-act="board"><span class="b3-ic">🏆</span><span><b>Placar de hoje</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span><i class="go">›</i></button>
+       <button class="big3d b-sky" data-act="board"><span class="b3-ic">${artIcon('nav-trophy.png')}</span><span><b>Placar de hoje</b><small>Quem resolveu com menos gestos? Desafie seus amigos.</small></span><i class="go">›</i></button>
      </div>`,
     {
       board: () => boardPage(),
@@ -1464,9 +1482,9 @@ const PACKS: [number, string, string, string][] = [
   [800, 'R$ 39,90', 'chest-open', 'Melhor valor'],
 ];
 
-export function shopPage() {
+export function shopPage(back: () => void = () => home()) {
   page(
-    { tab: 'shop', key: 'shop', title: 'Loja', sub: 'Diamantes liberam regiões, roupas e recargas de energia.' },
+    { tab: 'shop', key: 'shop', back, title: 'Loja', sub: 'Diamantes liberam regiões, roupas e recargas de energia.' },
     `<div class="mx-col polished-shop">
        <p class="dev-note shop-test-note">${actionIcon('badge')} <span><b>Loja de teste</b><br>Os pacotes são gratuitos. Nenhuma cobrança é feita.</span></p>
        <div class="packs">${PACKS.map(
@@ -1607,7 +1625,10 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
       anim: (b) => {
         anim = b.dataset.m as PuppetMode;
         hero.mode = anim;
-        for (const x of $$('[data-act="anim"]', el)) x.classList.toggle('on', x === b);
+        for (const x of $$('[data-act="anim"]', el)) {
+          x.classList.toggle('on', x === b);
+          x.setAttribute('aria-pressed', String(x === b));
+        }
       },
       poke: (b) => {
         hero.dig();
@@ -1818,7 +1839,7 @@ function guideBody() {
 }
 
 /** Aba Perfil: só o seu perfil (explorador, números, amigos) e atalhos para a coleção. */
-function profilePage() {
+function profilePage(back: () => void = () => home()) {
   const x = levelInfo();
   const total = REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
   const pending = achPending();
@@ -1826,7 +1847,7 @@ function profilePage() {
   const tile = (t: ProfileTab, art: string, name: string, info: string, badge = 0) =>
     `<button class="pf-tile ${badge ? 'lit' : ''}" data-act="open" data-t="${t}">${artIcon(art)}<b>${name}</b><small>${info}</small>${badge ? `<span class="badge-dot">${badge}</span>` : ''}</button>`;
   const el = page(
-    { tab: 'profile', key: 'profile', cls: 'pf' },
+    { tab: 'profile', key: 'profile', cls: 'pf', title: 'Perfil', back },
     `<section class="pf-hero">
        <canvas data-puppet data-size="132" data-frame="-2,-2,68"></canvas>
        <div class="pf-id">
@@ -1840,7 +1861,7 @@ function profilePage() {
      ${statsGrid({ ...myStats(), stars: total })}
      <div class="mx-col">
        ${accountSlot()}
-       ${onlineEnabled() ? '<button class="big3d b-sky" data-act="friends"><span class="b3-ic">👥</span><span><b>Amigos</b><small>Ranking do Infinito e perfil dos amigos</small></span><i class="go">›</i></button>' : ''}
+       ${onlineEnabled() ? '<button class="big3d b-sky" data-act="friends"><span class="b3-ic"><img src="assets/ui/ico-friends-abismo.svg" alt=""></span><span><b>Amigos</b><small>Ranking do Infinito e perfil dos amigos</small></span><i class="go">›</i></button>' : ''}
        <h2 class="mx-sec">Coleção</h2>
        <div class="pf-tiles">
           ${tile('ach', 'nav-trophy.png', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACH_LIST.some((a) => a.id === id)).length}/${ACH_LIST.length}`, pending)}
@@ -1851,10 +1872,10 @@ function profilePage() {
        </div>
      </div>`,
     {
-      open: (b) => collectionPage(b.dataset.t as ProfileTab),
+      open: (b) => collectionPage(b.dataset.t as ProfileTab, () => profilePage(back)),
       rename: () => renameModal(),
       titles: () => titlesModal(),
-      friends: () => friendsPage(() => profilePage()),
+      friends: () => friendsPage(() => profilePage(back)),
     },
   );
   void fillAccount(el);
@@ -2061,10 +2082,17 @@ function inviteText(code: string) {
 }
 
 
-export const offlineNote = () =>
-  `<section class="slab center"><b class="verdict">Placar indisponível</b><p class="muted small" style="margin:6px 0 0">${
-    onlineEnabled() ? 'Sem conexão com o servidor agora. Tente de novo em instantes.' : 'O placar online ainda não foi configurado neste jogo.'
-  }</p></section>`;
+export function menuNotice(icon: ActionIcon, title: string, detail: string, action = '') {
+  return `<section class="menu-notice"><span class="menu-notice-icon">${actionIcon(icon)}</span><div><h2>${title}</h2><p>${detail}</p></div>${action}</section>`;
+}
+
+const retryMenu = '<button class="btn stone" data-act="retry">Tentar novamente</button>';
+const loadingMenu = '<p class="menu-loading" role="status">Carregando…</p>';
+
+export const offlineNote = (title = 'Conexão indisponível', retry = false) =>
+  menuNotice('alert', title, onlineEnabled()
+    ? 'Não foi possível conectar agora. Seu progresso neste aparelho não muda.'
+    : 'Os recursos online não estão disponíveis nesta versão.', retry ? retryMenu : '');
 
 export function boardPage(tab: 'all' | 'friends' = 'all') {
   const day = dayKey();
@@ -2076,15 +2104,16 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
       ? `<div class="my-res"><span>🧩</span><div><b>Você ainda não jogou hoje</b><small>Menos gestos vence; empate, o menor tempo.</small></div></div><button class="btn gold" data-act="play" style="width:100%;margin-top:10px">Jogar o Puzzle do dia</button>`
       : `<div class="my-res"><span>🧩</span><div><b>Resultado de hoje registrado</b><small>Novo puzzle em <span data-midnight>${fmtTime(msToMidnight())}</span></small></div></div>`;
   const el = page(
-    { tab: 'modes', key: 'board', back: modesPage, title: 'Placar do Puzzle do dia', sub: 'A mesma caverna para todos. Menos gestos vence; no empate, o menor tempo.' },
+    { tab: 'modes', key: 'board', back: dailyPage, cls: 'menu-board', title: 'Placar do Puzzle do dia', sub: 'A mesma caverna para todos. Menos gestos vence; no empate, o menor tempo.' },
     `<div class="mx-col">
        <section class="slab">${mine}</section>
-       <div class="seg" role="tablist"><button class="${tab === 'all' ? 'on' : ''}" data-act="btab" data-t="all">Geral</button><button class="${tab === 'friends' ? 'on' : ''}" data-act="btab" data-t="friends">Amigos</button></div>
-       <div data-board><p class="muted center">Carregando…</p></div>
+       <div class="seg" aria-label="Placar do dia"><button class="${tab === 'all' ? 'on' : ''}" data-act="btab" data-t="all">Geral</button><button class="${tab === 'friends' ? 'on' : ''}" data-act="btab" data-t="friends">Amigos</button></div>
+       <div data-board>${loadingMenu}</div>
      </div>`,
     {
       btab: (b) => boardPage(b.dataset.t as 'all' | 'friends'),
-      friend: (b) => friendProfilePage(b.dataset.id!, () => boardPage('friends')),
+      friend: (b) => friendProfilePage(b.dataset.id!, () => boardPage(tab)),
+      retry: () => boardPage(tab),
       play: () => dailyPage(),
       copy: () => {
         const code = myProfile()?.friend_code;
@@ -2095,7 +2124,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
         if (code) void shareText(inviteText(code), 'Convite copiado. Cole no WhatsApp para o seu amigo.');
       },
       add: async (b) => {
-        const input = el.querySelector<HTMLInputElement>('#friend-code');
+        const input = el.querySelector<HTMLInputElement>('#board-friend-code');
         const code = input?.value.trim().toUpperCase() ?? '';
         if (code.length !== 6) return toast('O código tem 6 letras e números.');
         b.setAttribute('disabled', '');
@@ -2132,7 +2161,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
   if (tab === 'all') {
     void leaderboard(day).then((b) => {
       if (!box.isConnected) return;
-      if (!b) return void (box.innerHTML = offlineNote());
+      if (!b) return void (box.innerHTML = offlineNote('Placar indisponível', true));
       if (rankEl && log?.won) rankEl.textContent = b.rank ? `Você está em ${b.rank}º lugar hoje` : 'Enviando seu resultado…';
       box.innerHTML = b.rows.length
         ? `<ol class="board">${b.rows
@@ -2146,7 +2175,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
   } else {
     void Promise.all([ensureProfile(), friends(day)]).then(([me, list]) => {
       if (!box.isConnected) return;
-      if (!me || !list) return void (box.innerHTML = offlineNote());
+      if (!me || !list) return void (box.innerHTML = offlineNote('Placar indisponível', true));
       const order = (f: Friend) => (f.today ? (f.today.won ? f.today.gestures * 1e7 + f.today.time_ms : 9e9) : 9.5e9);
       const rows = [...list].sort((a, b) => order(a) - order(b));
       box.innerHTML = `
@@ -2154,7 +2183,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
           <div><small>Seu código de amigo</small><b class="code">${me.friend_code}</b></div>
           <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="invite">Convidar</button></div>
         </section>
-        <div class="add-friend"><input class="name-input" id="friend-code" maxlength="6" placeholder="Código do amigo" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><button class="btn green" data-act="add">Adicionar</button></div>
+        <div class="add-friend"><input class="name-input" id="board-friend-code" aria-label="Código do amigo" maxlength="6" placeholder="Código do amigo" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><button class="btn green" data-act="add">Adicionar</button></div>
         ${
           rows.length
             ? `<ol class="board friends">${rows
@@ -2200,11 +2229,11 @@ export function togetherPage(): void {
        </button>
        <section class="mp-mode soon">
          <span class="soon-tag">Em breve</span>
-         <div class="mp-head"><span class="mp-ic">🏁</span><div><small class="chal-tag">Competitivo</small><b>Corrida</b><p>Os dois começam em cavernas idênticas. Quem resolver primeiro vence.</p></div></div>
+         <div class="mp-head"><span class="mp-ic">${actionIcon('clock')}</span><div><small class="chal-tag">Competitivo</small><b>Corrida</b><p>Os dois começam em cavernas idênticas. Quem resolver primeiro vence.</p></div></div>
        </section>
        <section class="mp-mode soon">
          <span class="soon-tag">Em breve</span>
-         <div class="mp-head"><span class="mp-ic">🧩</span><div><small class="chal-tag">Cooperativo</small><b>Puzzle em conjunto</b><p>Uma caverna grande do Abismo, com rochas, chaves e placas de sempre, resolvida a dois.</p></div></div>
+         <div class="mp-head"><span class="mp-ic">${actionIcon('map')}</span><div><small class="chal-tag">Cooperativo</small><b>Puzzle em conjunto</b><p>Uma caverna grande do Abismo, com rochas, chaves e placas de sempre, resolvida a dois.</p></div></div>
        </section>
      </div>`,
     { duo: () => duoPage() },
@@ -2221,10 +2250,10 @@ export function duoPage(): void {
        <section class="mp-mode live duo-feature">
          <div class="duo-banner"><img src="${UI('mode-coop.webp')}" alt=""><span>Dois exploradores, uma saída</span></div>
          <ul class="duo-rules">
-           <li><b>🟠🔵</b><span>Cada um controla o seu explorador, ao mesmo tempo.</span></li>
-           <li><b>⬛</b><span>Quem fica em cima de uma placa segura a porta aberta para o outro.</span></li>
-           <li><b>🚪</b><span>A fase só termina com os dois na saída.</span></li>
-           <li><b>✖</b><span>Se um morrer, os dois recomeçam.</span></li>
+           <li><b>${actionIcon('friends')}</b><span>Cada um controla o seu explorador, ao mesmo tempo.</span></li>
+           <li><b>${actionIcon('key')}</b><span>Quem fica em cima de uma placa segura a porta aberta para o outro.</span></li>
+           <li><b>${actionIcon('exit')}</b><span>A fase só termina com os dois na saída.</span></li>
+           <li><b>${actionIcon('restart')}</b><span>Se um morrer, os dois recomeçam.</span></li>
          </ul>
          <p class="mp-progress">${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</p>
        </section>
@@ -2443,14 +2472,16 @@ async function fillFriendsStrip(root: HTMLElement) {
 function addFriendModal(after: () => void) {
   const code = myProfile()?.friend_code ?? '';
   const m = openModal(
-    `<h2>Adicionar amigo</h2>
-     <p class="muted">Digite o código de 6 letras do seu amigo.</p>
-     <input class="name-input" id="friend-code" maxlength="6" placeholder="Ex.: K7MZQ2" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
-     <button class="btn green" data-act="add" style="width:100%;margin-top:10px">Adicionar</button>
+    `<h2>${actionIcon('friends')} Adicionar amigo</h2>
+     <form class="fr-form">
+       <label for="friend-code">Código de 6 letras ou números</label>
+       <input class="name-input" id="friend-code" maxlength="6" placeholder="Ex.: K7MZQ2" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+       <button type="submit" class="btn gold" data-act="add">Adicionar</button>
+     </form>
      <div class="af-mine">
-       <small>Ou mande o seu código para ele</small>
-       <b class="code">${code || '······'}</b>
-       <div class="row"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="invite">Convidar</button></div>
+       <small>Seu código de amigo</small>
+       <b class="code">${code || 'Indisponível'}</b>
+       <div class="row"><button class="btn stone" data-act="copy" ${code ? '' : 'disabled'}>${actionIcon('clipboard')} Copiar</button><button class="btn stone" data-act="invite" ${code ? '' : 'disabled'}>${actionIcon('share')} Compartilhar</button></div>
      </div>
      <button class="btn stone" data-act="close" style="width:100%;margin-top:12px">Fechar</button>`,
     {
@@ -2464,7 +2495,10 @@ function addFriendModal(after: () => void) {
       add: async (b) => {
         const input = m.querySelector<HTMLInputElement>('#friend-code');
         const typed = input?.value.trim().toUpperCase() ?? '';
-        if (typed.length !== 6) return toast('O código tem 6 letras e números.');
+        if (!/^[A-Z0-9]{6}$/.test(typed)) {
+          input?.focus();
+          return toast('Digite um código com 6 letras ou números.');
+        }
         b.setAttribute('disabled', '');
         const res = await addFriend(typed);
         if (res.error) {
@@ -2478,8 +2512,9 @@ function addFriendModal(after: () => void) {
         after();
       },
     },
+    { cls: 'friend-add-dialog' },
   );
-  setTimeout(() => m.querySelector<HTMLInputElement>('#friend-code')?.focus(), 250);
+  m.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
 }
 
 /** Amigos: só a lista (ranking do Infinito). Adicionar fica num botão que abre uma janela. */
@@ -2503,6 +2538,7 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
     {
       tab: current?.tab ?? 'profile',
       key: 'friends',
+      cls: 'menu-friends',
       back,
       title: 'Amigos',
       sub:
@@ -2513,32 +2549,39 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
             : 'Os melhores do Abismo. Toque num jogador para espiar o perfil e pedir amizade.',
     },
     `<div class="mx-col">
-       <div class="seg" role="tablist"><button class="${tab === 'friends' ? 'on' : ''}" data-act="ftab" data-t="friends">Amigos${pendingRequests.length ? ` <span class="badge-dot inline">${pendingRequests.length}</span>` : ''}</button><button class="${tab === 'global' ? 'on' : ''}" data-act="ftab" data-t="global">Ranking geral</button></div>
-       ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}<button class="${metric === 'hard' ? 'on' : ''}" data-act="metric" data-m="hard">Fases ${artIcon('icon-feared.webp')}</button></div>` : ''}
+       <div class="seg" aria-label="Amigos e ranking"><button class="${tab === 'friends' ? 'on' : ''}" data-act="ftab" data-t="friends">Amigos${pendingRequests.length ? ` <span class="badge-dot inline">${pendingRequests.length}</span>` : ''}</button><button class="${tab === 'global' ? 'on' : ''}" data-act="ftab" data-t="global">Ranking geral</button></div>
+       ${tab === 'global' ? `<div class="seg small rank-filters" aria-label="Critério do ranking">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}<button class="${metric === 'hard' ? 'on' : ''}" data-act="metric" data-m="hard">Fases</button></div>` : ''}
        ${guestDaysLeft() !== null ? `<div class="guest-note"><p>${guestLoss(guestDaysLeft()!)}</p>${googleButton('Salvar com Google')}</div>` : ''}
-       <div data-friends><p class="muted center">Carregando…</p></div>
+       <div data-friends>${loadingMenu}</div>
      </div>`,
     {
       ftab: (b) => friendsPage(back, b.dataset.t as FriendsTab, metric),
       metric: (b) => friendsPage(back, 'global', b.dataset.m as FriendsMetric),
       lv: (b) => openRankedLevel(b),
       friend: (b) => {
-        if (b.dataset.me) return profilePage();
+        if (b.dataset.me) return profilePage(reopen);
         friendProfilePage(b.dataset.id!, reopen);
       },
       addf: () => addFriendModal(reopen),
+      retry: reopen,
       accept: async (b) => {
         (b as HTMLButtonElement).disabled = true;
         if (await acceptFriend(b.dataset.id!)) {
           toast('Agora vocês são amigos! 👥');
           haptic('success');
-        } else toast('Não deu para aceitar agora.');
+        } else {
+          (b as HTMLButtonElement).disabled = false;
+          return toast('Não deu para aceitar agora.');
+        }
         pendingRequests = pendingRequests.filter((p) => p.id !== b.dataset.id);
         reopen();
       },
       decline: async (b) => {
         (b as HTMLButtonElement).disabled = true;
-        await dropRequest(b.dataset.id!);
+        if (!(await dropRequest(b.dataset.id!))) {
+          (b as HTMLButtonElement).disabled = false;
+          return toast('Não deu para recusar agora.');
+        }
         pendingRequests = pendingRequests.filter((p) => p.id !== b.dataset.id);
         reopen();
       },
@@ -2565,7 +2608,8 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
   if (tab === 'global' && metric !== 'hard') {
     void Promise.all([ensureProfile(), globalRank(metric)]).then(([me, r]) => {
       if (!box.isConnected) return;
-      if (!me || !r) return void (box.innerHTML = offlineNote());
+      if (!me || !r) return void (box.innerHTML = offlineNote('Ranking indisponível', true));
+      if (!r.top.length && !r.myPos) return void (box.innerHTML = menuNotice('badge', 'Sem classificação ainda', 'Assim que houver resultados neste critério, eles aparecem aqui.'));
       const [, unit] = RANK_LABEL[metric];
       const inTop = r.top.some((p) => p.id === me.id);
       const mine: PublicProfile = { id: me.id, name: me.name, friend_code: me.friend_code, ...myStats() };
@@ -2578,7 +2622,7 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
 
   void Promise.all([ensureProfile(), friends(dayKey()), incomingRequests()]).then(([me, list, reqs]) => {
     if (!box.isConnected) return;
-    if (!me || !list) return void (box.innerHTML = offlineNote());
+    if (!me || !list) return void (box.innerHTML = offlineNote('Amigos indisponíveis', true));
     pendingRequests = reqs;
     refreshTopBadges();
     const reqHtml = reqs.length
@@ -2592,22 +2636,18 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
           )
           .join('')}</section>`
       : '';
+    const add = `<button class="btn gold fr-primary" data-act="addf">${actionIcon('friends')} Adicionar amigo</button>`;
     if (!list.length) {
-      box.innerHTML = `${reqHtml}<section class="fr-empty">
-          <div class="fr-empty-ic">👥</div>
-          <b>Jogue com seus amigos</b>
-          <p class="muted">Adicione amigos pelo código ou encontre jogadores no <b>Ranking geral</b> e peça amizade.</p>
-          <button class="big3d b-sky" data-act="addf"><span class="b3-ic">＋</span><span><b>Adicionar amigo</b><small>Pelo código ou convite no WhatsApp</small></span></button>
-        </section>`;
+      box.innerHTML = `${reqHtml}${menuNotice('friends', 'Sua lista começa aqui', 'Adicione pelo código ou abra um perfil no Ranking geral para pedir amizade.', add)}`;
       return;
     }
     const mine: PublicProfile = { id: me.id, name: me.name, friend_code: me.friend_code, ...myStats() };
     const all = [{ p: mine, me: true }, ...list.map((f) => ({ p: f.profile, me: false }))].sort(
       (a, b) => (b.p.infinite_best ?? 0) - (a.p.infinite_best ?? 0) || (b.p.level ?? 0) - (a.p.level ?? 0),
     );
-    box.innerHTML = `${reqHtml}
-      <ol class="board friends rank">${all.map(({ p, me: isMe }, i) => row(p, i + 1, isMe, String(p.infinite_best ?? 0), 'caverna')).join('')}</ol>
-      <button class="fr-add" data-act="addf">＋ Adicionar amigo</button>`;
+    box.innerHTML = `${add}${reqHtml}
+      <h2 class="mx-sec fr-rank-title">Recordes dos amigos <small>Modo Infinito</small></h2>
+      <ol class="board friends rank">${all.map(({ p, me: isMe }, i) => row(p, i + 1, isMe, String(p.infinite_best ?? 0), 'caverna')).join('')}</ol>`;
   });
 }
 
@@ -2878,14 +2918,14 @@ function unfriendModal(id: string, name: string, back: () => void) {
 /** Perfil de um amigo: personagem com a roupa e picareta dele e os números. */
 export function friendProfilePage(id: string, back: () => void) {
   const el = page(
-    { tab: current?.tab ?? 'profile', key: `friend-${id}`, back, cls: 'pf' },
-    `<div data-fp><p class="muted center" style="margin-top:40px">Carregando…</p></div>`,
-    {},
+    { tab: current?.tab ?? 'profile', key: `friend-${id}`, back, cls: 'pf', title: 'Perfil do explorador' },
+    `<div class="friend-profile-content" data-fp>${loadingMenu}</div>`,
+    { retry: () => friendProfilePage(id, back) },
   );
   const box = el.querySelector<HTMLElement>('[data-fp]')!;
   void publicProfile(id).then((p) => {
     if (!box.isConnected) return;
-    if (!p) return void (box.innerHTML = `<div class="mx-col">${offlineNote()}</div>`);
+    if (!p) return void (box.innerHTML = `<div class="mx-col">${offlineNote('Perfil indisponível', true)}</div>`);
     const skin = skinById(p.skin);
     const pick = pickById(p.pick ?? 'basic');
     const old = p.level === undefined || p.level === null;
@@ -2910,9 +2950,9 @@ export function friendProfilePage(id: string, back: () => void) {
       ${statsGrid(p)}
       <div class="mx-col">
         ${old ? '<section class="slab center"><p class="muted small" style="margin:0">Os números deste amigo aparecem quando ele abrir o jogo atualizado.</p></section>' : `<section class="slab vs-card"><p>${vs}</p></section>`}
-        <h2 class="mx-sec">Cavernas de ${esc(p.name)}</h2>
-        <div data-fcaves><p class="muted small center">Carregando…</p></div>
         <div data-unfriend></div>
+        <h2 class="mx-sec">Cavernas de ${esc(p.name)}</h2>
+        <div data-fcaves>${loadingMenu}</div>
       </div>`;
     // Botão de amizade conforme a situação (o perfil abre pelo ranking geral, placar e Criativo).
     const slot = box.querySelector<HTMLElement>('[data-unfriend]');
@@ -2923,7 +2963,7 @@ export function friendProfilePage(id: string, back: () => void) {
           slot.innerHTML = `<button class="fr-remove" data-act="unfriend">Desfazer amizade</button>`;
           slot.querySelector('button')!.addEventListener('click', () => unfriendModal(id, p.name, back));
         } else if (st === 'none') {
-          slot.innerHTML = `<button class="btn gold big" style="width:100%;margin-top:16px">👥 Pedir amizade</button>`;
+          slot.innerHTML = `<button class="btn gold big" style="width:100%;margin-top:16px">${actionIcon('friends')} Pedir amizade</button>`;
           slot.querySelector('button')!.addEventListener('click', async (e) => {
             (e.currentTarget as HTMLButtonElement).disabled = true;
             const r = await requestFriend(id);
@@ -2988,8 +3028,8 @@ export function settings(back: () => void, inGame = false) {
          ${!isNative && !webPushSupported() ? '<p class="muted small" style="margin:4px 4px 0">Notificações com o jogo fechado: instale o Abismo na tela inicial.</p>' : ''}
          ${webPushSupported() ? `<button class="btn stone small" data-act="push-test" style="margin-top:6px">${actionIcon('bell')} Testar notificação</button>` : ''}
        </section>
-       <section class="slab">
-         <h2 class="slab-h">Como jogar</h2>
+       <section class="slab menu-help">
+         <h2 class="slab-h">${actionIcon('map')} Como jogar</h2>
          <ul class="howto">
            <li><b>Deslize</b> no tabuleiro para mover o explorador. Continue arrastando para andar mais.</li>
            <li><b>Toque</b> numa célula vizinha para andar até ela.</li>
@@ -2999,8 +3039,8 @@ export function settings(back: () => void, inGame = false) {
            <li><b>3 estrelas</b>: termine dentro da meta de movimentos.</li>
          </ul>
        </section>
-       <section class="slab">
-         <h2 class="slab-h">Onde fica cada coisa</h2>
+       <section class="slab menu-help">
+         <h2 class="slab-h">${actionIcon('gear')} Onde fica cada coisa</h2>
          <ul class="howto">
            <li><b>Início</b>: as Fases (uma mecânica nova por vez) e o Modo Infinito.</li>
            <li>${actionIcon('map')} <b>Modos</b>: Puzzle do dia (com o placar), Desafios da semana, Jogar junto e Modo Criativo.</li>

@@ -9,11 +9,11 @@ import { addXp } from '../game/meta.ts';
 import { haptic } from '../game/platform.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { persist, save, type CaveDraft } from '../game/save.ts';
-import { caveRecords, cavesOf, lastError, countPlay, deleteCave, exploreCaves, MAX_PUBLISHED, publishCave, reportCave, submitCaveWin, type PublishedCave } from '../online/caves.ts';
+import { caveRecords, cavesOf, countPlay, deleteCave, exploreCaves, MAX_PUBLISHED, publishCave, reportCave, submitCaveWin, type PublishedCave } from '../online/caves.ts';
 import { myProfile, onlineEnabled } from '../online/online.ts';
 import { $, artIcon, closeModal, esc, hideScreen, openModal, regionMedal, toast } from './dom.ts';
 import { boardScene, playCreative, setBoardBackground } from './play.ts';
-import { friendProfilePage, modesPage, page } from './screens.ts';
+import { friendProfilePage, menuNotice, modesPage, offlineNote, page } from './screens.ts';
 
 /**
  * Modo Criativo: o jogador monta uma caverna no editor, vence ela (para provar que dá)
@@ -291,7 +291,7 @@ function claimCreator(list: PublishedCave[]) {
 export function creativePage(): void {
   const online = onlineEnabled();
   const drafts = [...save.creative.drafts].sort((a, b) => b.updatedAt - a.updatedAt);
-  const tabs = `<div class="seg cr-tabs">
+  const tabs = `<div class="seg cr-tabs" aria-label="Cavernas do Criativo">
       <button class="${tab === 'mine' ? 'on' : ''}" data-act="tab" data-t="mine">Minhas cavernas</button>
       <button class="${tab === 'explore' ? 'on' : ''}" data-act="tab" data-t="explore">Explorar</button>
     </div>`;
@@ -306,10 +306,10 @@ export function creativePage(): void {
           </div>`;
         })
         .join('')
-    : '<p class="muted small center" style="margin:2px 0 6px">Nenhum rascunho. Toque em Nova caverna para começar.</p>';
+    : '<p class="cr-hint">Nenhum rascunho. Use “Nova caverna” para começar.</p>';
 
   const mineBody = `
-    <button class="big3d b-teal" data-act="new"><span class="b3-ic">＋</span><span><b>Nova caverna</b><small>Toque nas peças e pinte no tabuleiro</small></span><i class="go">›</i></button>
+    <button class="big3d b-teal" data-act="new"><span class="b3-ic">${actionIcon('pickaxe')}</span><span><b>Nova caverna</b><small>Toque nas peças e pinte no tabuleiro</small></span><i class="go">›</i></button>
     <div data-pay></div>
     <h2 class="mx-sec">Rascunhos</h2>
     ${draftsHtml}
@@ -317,16 +317,17 @@ export function creativePage(): void {
     <div data-mine>${online ? '<p class="muted small center">Carregando…</p>' : '<p class="muted small center">Publicar precisa do jogo online.</p>'}</div>`;
 
   const exploreBody = `
-    <div class="seg small cr-sort">
+    <div class="seg small cr-sort" aria-label="Ordenar cavernas">
       <button class="${exploreSort === 'top' ? 'on' : ''}" data-act="sort" data-s="top">Mais vencidas</button>
       <button class="${exploreSort === 'new' ? 'on' : ''}" data-act="sort" data-s="new">Novas</button>
     </div>
     <div data-explore>${online ? '<p class="muted small center">Carregando…</p>' : '<p class="muted small center">A lista pública precisa do jogo online.</p>'}</div>`;
 
   const el = page(
-    { tab: 'modes', key: `creative-${tab}`, back: modesPage, title: 'Modo Criativo', sub: 'Monte cavernas e desafie seus amigos.' },
+    { tab: 'modes', key: `creative-${tab}`, cls: 'menu-creative', back: modesPage, title: 'Modo Criativo', sub: 'Monte cavernas e desafie seus amigos.' },
     `<div class="mx-col">${tabs}${tab === 'mine' ? mineBody : exploreBody}</div>`,
     {
+      retry: creativePage,
       tab: (b) => {
         tab = b.dataset.t as typeof tab;
         creativePage();
@@ -375,8 +376,8 @@ export function creativePage(): void {
       const box = el.querySelector<HTMLElement>('[data-mine]');
       if (!box?.isConnected) return;
       myCaves = list;
-      if (!list) return void (box.innerHTML = `<p class="muted small center">Não deu para carregar.${lastError ? `<br><small>${esc(lastError)}</small>` : ''}</p>`);
-      box.innerHTML = list.length ? list.map((c) => publishedCard(c, true)).join('') : '<p class="muted small center">Teste e publique um rascunho para ele aparecer aqui e no seu perfil.</p>';
+      if (!list) return void (box.innerHTML = offlineNote('Cavernas indisponíveis', true));
+      box.innerHTML = list.length ? list.map((c) => publishedCard(c, true)).join('') : menuNotice('map', 'Nenhuma publicada', 'Teste e publique um rascunho para ele aparecer aqui e no seu perfil.');
       fillPublishedPreviews(box, list);
       const pay = creatorPending(list);
       const payBox = el.querySelector<HTMLElement>('[data-pay]');
@@ -388,9 +389,9 @@ export function creativePage(): void {
       const box = el.querySelector<HTMLElement>('[data-explore]');
       if (!box?.isConnected) return;
       lastExplore = list;
-      if (!list) return void (box.innerHTML = `<p class="muted small center">Não deu para carregar.${lastError ? `<br><small>${esc(lastError)}</small>` : ''}</p>`);
+      if (!list) return void (box.innerHTML = offlineNote('Cavernas indisponíveis', true));
       const me = myProfile()?.id;
-      box.innerHTML = list.length ? list.map((c) => publishedCard(c, c.owner === me)).join('') : '<p class="muted small center">Ninguém publicou ainda. Seja o primeiro!</p>';
+      box.innerHTML = list.length ? list.map((c) => publishedCard(c, c.owner === me)).join('') : menuNotice('map', 'A galeria ainda está vazia', 'As cavernas publicadas pela comunidade aparecem aqui.');
       fillPublishedPreviews(box, list);
     });
   }

@@ -255,3 +255,120 @@
   height: 36px;
   background: url('/assets/ui/ico-friends-abismo.svg') center / contain no-repeat;
 }
+
+
+/* Menus secundários: pedra, ferragens e luz de lampião. Cor intensa só nos prêmios e na arte. */
+.mx-page .seg {
+  background: #131117;
+  box-shadow: inset 0 0 0 1px #ad885c55;
+}
+.mx-page .seg button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 3px;
+  color: #d4c5b5;
+  line-height: 1.12;
+}
+.mx-page .seg button.on {
+  color: #fff0cb;
+  background: linear-gradient(170deg, #4e3723, #312318);
+  box-shadow: inset 0 0 0 1px #bf915d, inset 0 2px #f8d3a329;
+}
+.mx-page .seg.small button { min-height: 40px; font-size: 13px; }
+.mx-frame button:focus-visible,
+.friend-add-dialog :is(button,input):focus-visible {
+  outline: 2px solid #ffe0a7;
+  outline-offset: 2px;
+}
+.mx-page .big3d:is(.b-sky,.b-teal) {
+  --b-hi: #413329;
+  --b-mid: #30261f;
+  --b-lo: #1d1918;
+  --b-ink: #fff1d8;
+  --b-soft: #d8c1a8;
+  --b-edge: #866441;
+  --b-lip: #20160f;
+  box-shadow: inset 0 1px #e7cca42b, inset 0 0 0 1px #b9905d94, 0 4px #120e0d, 0 9px 15px #07050592;
+}
+.mx-page .big3d:is(.b-sky,.b-teal):active {
+  box-shadow: inset 0 0 0 1px #b9905d94, 0 2px #120e0d;
+}
+.mx-page .big3d:is(.b-sky,.b-teal) :is(small,.go) { color: #d8c1a8; }
+.mx-page .b3-ic img { width: 36px; height: 36px; object-fit: contain; }
+.menu-notice,
+.menu-help {
+  color: #f4e5d0;
+  border: 1px solid #ac835a66;
+  background: radial-gradient(ellipse at top left, #be93561c, transparent 67%), linear-gradient(150deg, #2b241f, #191820);
+}
+.menu-notice {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+}
+.menu-notice-icon {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 11px;
+  color: #f3d19a;
+  font-size: 24px;
+  background: #171419;
+  box-shadow: inset 0 0 0 1px #b48c606f;
+}
+.menu-notice h2 { margin: 0 0 3px; font: 400 18px/1.15 var(--display); }
+.menu-notice p { margin: 0; color: #d8c9bb; font-size: 13px; line-height: 1.4; }
+.menu-notice > .btn { grid-column: 1 / -1; justify-self: stretch; margin: 0; }
+.menu-loading { margin: 12px 0; text-align: center; color: #d8c9bb; }
+.menu-friends [data-friends],
+.menu-board [data-board] { display: grid; gap: 10px; min-width: 0; }
+.fr-primary { width: 100%; }
+.fr-rank-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; margin: 3px 0 0; }
+.fr-rank-title small { font: 800 11px/1.2 var(--body); color: #d9c2a7; }
+.menu-friends :is(.board li,.fr-reqs),
+.menu-board .code-card {
+  background: linear-gradient(175deg, #272220, #191820);
+  border-color: #b18b6166;
+}
+.menu-friends .board .me {
+  background: linear-gradient(175deg, #3d3022, #24201c);
+  border-color: #c6955e;
+}
+.menu-friends .fr-reqs .fr-req { grid-template-columns: minmax(0, 1fr) auto auto; }
+.menu-friends .fr-req .btn { min-height: 44px; }
+.menu-friends .fr-req .btn:last-child { min-width: 44px; padding-inline: 7px; }
+.menu-friends .fr-req .who b { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.menu-friends .hard-list .hl-best { min-width: 0; max-width: 100%; }
+.friend-add-dialog .modal-card { background: linear-gradient(160deg, #342920, #1d1920); }
+.friend-add-dialog h2 .ai, .menu-help h2 .ai { font-size: .85em; }
+.friend-add-dialog .fr-form { display: grid; gap: 8px; text-align: left; }
+.friend-add-dialog label { color: #e5d5c3; font-size: 13px; }
+.friend-add-dialog .name-input { margin: 0; }
+.friend-add-dialog .af-mine .code,
+.menu-board .code-card .code { color: #f7dca6; }
+.friend-add-dialog .af-mine .row { width: 100%; }
+.friend-add-dialog .af-mine .btn { font-size: clamp(12px, 3.7vw, 15px); padding-inline: 5px; min-height: 44px; }
+.cr-hint { margin: 0; padding: 10px 12px; border-left: 2px solid #9f7f5d; color: #d6c7b7; font-size: 13px; }
+.duo-rules .ai { color: #f4d299; }
+@media (max-width: 360px) {
+  .menu-board .add-friend { grid-template-columns: minmax(0, 1fr) auto; }
+  .menu-board .add-friend input { min-width: 0; }
+  .menu-board .board.friends:not(.rank) .btn { padding-inline: 7px; }
+}
+/* O tamanho intrínseco do placar não deve alargar a coluna em telas estreitas. */
+.menu-friends [data-friends],
+.menu-board [data-board],
+.menu-friends .board,
+.menu-board .board { grid-template-columns: minmax(0, 1fr); }
+.menu-board .add-friend,
+.menu-board .code-card { margin-bottom: 0; }
+@media (max-width: 360px) {
+  .menu-board .add-friend .name-input { font-size: 15px; letter-spacing: .07em; }
+  .menu-board .board.friends :is(.who b,.who small) { white-space: normal; overflow-wrap: anywhere; }
+  .menu-board .board.friends li { gap: 6px; }
+  .menu-board .board.friends .score b::after { display: none; }
+  .menu-board .board.friends .btn { min-width: 0; }
+}
