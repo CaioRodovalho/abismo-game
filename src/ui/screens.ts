@@ -663,7 +663,7 @@ export function home(focus?: RegionId, atTrail = false) {
        </div>
        <div class="dz-today">
          <button class="dz-pill ${ready ? 'ready' : ''}" data-act="checkin">
-           <img src="${UI('chest.png')}" alt="">
+           <img src="${UI('rewards/daily-chest.svg')}" alt="">
            <span><b>${ready ? 'Recompensa do dia' : 'Próxima recompensa'}</b><small>${ready ? `Dia ${checkinIndex() + 1} de 7` : `em <span data-midnight>${fmtTime(msToMidnight())}</span>`}</small></span>
          </button>
          <button class="dz-pill" data-act="missions">
@@ -1125,18 +1125,18 @@ function rewardsPage() {
     const p = Math.min(m.goal, missionProgress(m.id));
     const claimed = save.missions.claimed.includes(m.id);
     const can = missionClaimable(m.id);
-    return `<li class="ms ${claimed ? 'claimed' : ''}">
+    return `<li class="ms ${claimed ? 'claimed' : can ? 'claimable' : ''}">
       <img src="${m.icon}" alt="">
       <div class="ms-text"><b>${m.text}</b><div class="bar ${p >= m.goal ? 'green' : ''}"><i style="width:${(p / m.goal) * 100}%"></i><span>${p}/${m.goal}</span></div></div>
-      ${claimed ? '<span class="ms-ok" aria-label="Resgatada">✔</span>' : can ? `<button class="btn green small glow" data-act="claim" data-id="${m.id}">${GEM}+${m.reward}</button>` : `<span class="reward-chip">${GEM}+${m.reward}</span>`}
+      ${claimed ? '<span class="ms-ok" role="img" aria-label="Resgatada"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8 3 3 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : can ? `<button class="btn gold small" data-act="claim" data-id="${m.id}">${GEM}+${m.reward}</button>` : `<span class="reward-chip">${GEM}+${m.reward}</span>`}
     </li>`;
   }).join('');
   const pips = CHECKIN.map((_, i) => `<i class="${i < done ? 'got' : i === idx && ready ? 'now' : ''} ${i === 6 ? 'big' : ''}"></i>`).join('');
   page(
-    { tab: 'rewards', key: 'rewards', title: 'Recompensas', sub: 'Prêmio de todo dia, missões e conquistas.' },
+    { tab: 'rewards', key: 'rewards', cls: 'rewards-crafted', title: 'Recompensas', sub: 'Prêmio de todo dia, missões e conquistas.' },
     `<div class="mx-col">
        <button class="slab daily ${ready ? 'lit' : ''}" data-act="checkin">
-         <img class="daily-chest" src="${UI('chest.png')}" alt="">
+         <img class="daily-chest" src="${UI('rewards/daily-chest.svg')}" alt="">
          <span class="daily-text"><b>${ready ? `Pegue o prêmio do dia ${idx + 1}` : 'Recompensa diária'}</b>
            <small>${ready ? `${GEM}${CHECKIN[idx].gems} e ${CRYSTAL}${CHECKIN[idx].crystals}` : `Próximo prêmio em <span data-midnight>${fmtTime(msToMidnight())}</span>`}</small>
            <span class="pips" aria-label="${done} de 7 dias">${pips}</span></span>
@@ -1190,7 +1190,7 @@ function dailyRewardsPage() {
     const big = i === CHECKIN.length - 1;
     return `<div class="ci-day ${state} ${big ? 'big' : ''}">
       <span class="ci-label">${state === 'today' ? 'Hoje' : `Dia ${i + 1}`}</span>
-      <img src="${big ? UI('chest.png') : GEM_ART}" alt="">
+      <img src="${big ? UI('rewards/daily-chest.svg') : GEM_ART}" alt="">
       <b>${GEM}${d.gems}</b>
       <small>${CRYSTAL}${d.crystals}</small>
       ${state === 'done' ? '<span class="ci-check">✔</span>' : ''}

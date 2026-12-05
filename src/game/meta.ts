@@ -1,4 +1,3 @@
-import { GEM_ART } from './assetPaths.ts';
 import { hashSeed, Rng } from '../core/rng.ts';
 import type { RegionId } from '../core/types.ts';
 import { CAMPAIGN, completedIn, starsIn } from './campaign.ts';
@@ -144,9 +143,9 @@ export function addXp(n: number): number {
 // ---------- Missões diárias ----------
 
 export const MISSIONS = [
-  { id: 'caves', text: 'Conclua 3 cavernas', goal: 3, reward: 3, icon: 'assets/ui/btn-picks.png' },
-  { id: 'gems', text: 'Colete 10 diamantes', goal: 10, reward: 4, icon: GEM_ART },
-  { id: 'digs', text: 'Dê 25 picaretadas', goal: 25, reward: 6, icon: 'assets/ui/nav-forge.png' },
+  { id: 'caves', text: 'Conclua 3 cavernas', goal: 3, reward: 3, icon: 'assets/ui/rewards/mission-caves.svg' },
+  { id: 'gems', text: 'Colete 10 diamantes', goal: 10, reward: 4, icon: 'assets/ui/rewards/mission-gems.svg' },
+  { id: 'digs', text: 'Dê 25 picaretadas', goal: 25, reward: 6, icon: 'assets/ui/rewards/mission-digs.svg' },
 ] as const;
 export type MissionId = (typeof MISSIONS)[number]['id'];
 
