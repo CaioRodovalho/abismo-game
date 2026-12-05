@@ -10,14 +10,15 @@
         document.getElementById('vp').content += ', viewport-fit=cover';
       }
     </script>
-    <meta name="theme-color" content="#0a121c" />
+    <meta name="theme-color" content="#090e1a" />
+    <style>html, body { background-color: #090e1a; }</style>
     <!-- O jogo já é escuro: impede o "modo escuro" do navegador (Samsung Internet) de repintar as cores. -->
     <meta name="color-scheme" content="dark only" />
     <meta name="supported-color-schemes" content="dark" />
     <title>ABISMO — Guardiões das Profundezas</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icons/abismo-emblema.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="icons/abismo-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -53,7 +54,21 @@
       <div id="screen" class="screen" hidden></div>
       <div id="modal" class="modal" hidden></div>
       <div id="toast" role="status" aria-live="polite"></div>
-      <div id="boot" class="boot"><div class="boot-logo">ABISMO</div><div class="pick-spin">⛏</div></div>
+      <div id="boot" class="boot">
+        <div class="boot-dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="boot-content">
+          <img class="boot-emblem" src="icons/abismo-emblema.svg" width="96" height="96" alt="">
+          <div class="boot-wordmark">
+            <h1 class="boot-logo">ABISMO</h1>
+            <p class="boot-subtitle">Guardiões das Profundezas</p>
+          </div>
+          <div class="boot-loading">
+            <span class="boot-track" aria-hidden="true"></span>
+            <p role="status" id="boot-status">Preparando a descida…</p>
+            <button class="btn gold small boot-retry" id="boot-retry" hidden>Tentar de novo</button>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

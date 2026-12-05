@@ -1,0 +1,75 @@
+/* Placas da Descida. A arte não participa da interação: rótulos, cadeados,
+   estrelas e a área de toque continuam no botão original. */
+.dz-forest { --dz-marker: url('/assets/ui/markers/forest.svg'); }
+.dz-ice { --dz-marker: url('/assets/ui/markers/ice.svg'); }
+.dz-fire { --dz-marker: url('/assets/ui/markers/fire.svg'); }
+.dz-crystal { --dz-marker: url('/assets/ui/markers/crystal.svg'); }
+.dz-fungi { --dz-marker: url('/assets/ui/markers/fungi.svg'); }
+.dz-mine { --dz-marker: url('/assets/ui/markers/mine.svg'); }
+.dz-shadow { --dz-marker: url('/assets/ui/markers/shadow.svg'); }
+.dz-ruins { --dz-marker: url('/assets/ui/markers/ruins.svg'); }
+.dz-hive { --dz-marker: url('/assets/ui/markers/hive.svg'); }
+
+.dz-layer .dz-node .dz-disc {
+  position: relative;
+  isolation: isolate;
+  box-shadow: none;
+  background: none;
+  border-radius: 0;
+  color: #ffedd1;
+  text-shadow: 0 1px 1px #090d16, 0 2px 3px #090d16;
+}
+.dz-layer .dz-node .dz-disc::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--dz-marker) center / contain no-repeat;
+  filter: drop-shadow(0 3px 2px #080d14b8);
+}
+.dz-layer .dz-node.done .dz-disc {
+  color: #fff6d8;
+}
+.dz-layer .dz-node.done .dz-disc::before {
+  filter: brightness(1.19) drop-shadow(0 1px 3px #ffd56e55) drop-shadow(0 3px 2px #080d14b8);
+}
+.dz-layer .dz-node.here .dz-disc {
+  color: #f4ffff;
+}
+.dz-layer .dz-node.here .dz-disc::before {
+  filter: brightness(1.19) drop-shadow(0 0 4px #a5ffec98) drop-shadow(0 3px 2px #080d14b8);
+}
+/* Quatro cantos luminosos também distinguem a fase atual sem depender de cor. */
+.dz-layer .dz-node.here::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 11px;
+  background:
+    linear-gradient(#c4fff1 0 0) top left / 11px 2px,
+    linear-gradient(#c4fff1 0 0) top left / 2px 11px,
+    linear-gradient(#c4fff1 0 0) top right / 11px 2px,
+    linear-gradient(#c4fff1 0 0) top right / 2px 11px,
+    linear-gradient(#c4fff1 0 0) bottom left / 11px 2px,
+    linear-gradient(#c4fff1 0 0) bottom left / 2px 11px,
+    linear-gradient(#c4fff1 0 0) bottom right / 11px 2px,
+    linear-gradient(#c4fff1 0 0) bottom right / 2px 11px;
+  background-repeat: no-repeat;
+  opacity: .84;
+}
+.dz-layer .dz-node.locked .dz-disc {
+  color: #ccd4e3;
+}
+.dz-layer .dz-node.locked .dz-disc::before {
+  filter: saturate(.3) brightness(.65) drop-shadow(0 3px 2px #080d14b8);
+}
+.dz-layer .dz-node:focus-visible {
+  outline: 2px solid #fff0b5;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dz-layer .dz-node .dz-disc { transition: none; }
+}

@@ -1,0 +1,130 @@
+/* A abertura no jogo continua o emblema que aparece no app instalado. */
+.boot {
+  position: absolute;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background: #090e1a;
+  color: #fff0c5;
+  text-align: center;
+  transition: opacity 240ms ease, visibility 240ms ease;
+}
+.boot::before,
+.boot::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  content: '';
+  pointer-events: none;
+}
+.boot::before {
+  background:
+    linear-gradient(180deg, #090e1a 0, #090e1a3d 20%, #090e1a1c 58%, #090e1ae6 100%),
+    url('/assets/ui/scenes/boot-shaft.webp') center / cover no-repeat,
+    radial-gradient(ellipse at 50% 64%, #48331e, #121d2b 43%, #090e1a 75%);
+}
+.boot::after {
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 63%, #ffaf4540 0, transparent 55%);
+  animation: boot-light 2.3s ease-in-out infinite alternate;
+}
+.boot-content {
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 1.5vh, 15px);
+  width: min(calc(100vw - 34px), 480px);
+  margin-top: -7dvh;
+  animation: boot-enter 420ms cubic-bezier(.22,.7,.34,1) both;
+}
+.boot-emblem {
+  width: clamp(60px, 11vh, 89px);
+  height: auto;
+  filter: drop-shadow(0 0 14px #d5853b70) drop-shadow(0 6px 8px #0009);
+}
+.boot-wordmark { display: grid; justify-items: center; gap: 7px; }
+.boot-logo {
+  margin: 0;
+  font: 400 clamp(42px, 14vw, 75px)/.9 var(--display);
+  letter-spacing: .045em;
+  color: #ffd87a;
+  text-shadow: 0 3px 0 #ad6329, 0 6px 0 #4f2d1f, 0 9px 22px #05060a;
+}
+.boot-subtitle {
+  margin: 0;
+  font: 800 clamp(10px, 2.8vw, 13px)/1.25 var(--body);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: #ead8bc;
+  text-shadow: 0 2px 5px #000;
+}
+.boot-loading { display: grid; justify-items: center; gap: 8px; padding-top: 6px; }
+.boot-loading p {
+  margin: 0;
+  font: 800 12px/1.15 var(--body);
+  color: #e8dfd0;
+  text-shadow: 0 1px 5px #000;
+}
+.boot-track {
+  width: clamp(95px, 34vw, 155px);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #ffeacc30;
+  box-shadow: 0 1px 3px #0009;
+}
+.boot-track::after {
+  content: '';
+  display: block;
+  width: 55%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ed93442b, #ffd77e, #fff0b2);
+  animation: boot-sweep 1.15s ease-in-out infinite;
+}
+.boot-dust { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.boot-dust i {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  width: var(--s, 3px);
+  height: var(--s, 3px);
+  border-radius: 50%;
+  background: #ffd285;
+  box-shadow: 0 0 8px #ffb763;
+  animation: boot-dust var(--t, 4s) var(--delay, -1s) linear infinite;
+}
+.boot-dust i:nth-child(1) { --x: 23%; --y: 24%; --t: 4.3s; --delay: -1.1s; }
+.boot-dust i:nth-child(2) { --x: 69%; --y: 29%; --t: 3.8s; --delay: -3.1s; --s: 2px; }
+.boot-dust i:nth-child(3) { --x: 51%; --y: 17%; --t: 4.8s; --delay: -2.8s; }
+.boot-dust i:nth-child(4) { --x: 35%; --y: 36%; --t: 4.5s; --delay: -3.9s; --s: 2px; }
+.boot-dust i:nth-child(5) { --x: 78%; --y: 40%; --t: 4.7s; --delay: -2.6s; }
+.boot-dust i:nth-child(6) { --x: 15%; --y: 49%; --t: 3.9s; --delay: -1.6s; --s: 2px; }
+.boot-leave { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot-error .boot-track { display: none; }
+.boot-error .boot-retry { margin-top: 6px; }
+@keyframes boot-light { from { opacity: .45; } to { opacity: .95; } }
+@keyframes boot-enter {
+  from { opacity: .2; transform: translateY(11px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes boot-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(191%); }
+}
+@keyframes boot-dust {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: .72; }
+  80% { opacity: .36; }
+  100% { opacity: 0; transform: translate(13px, -20vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot, .boot::after, .boot-content, .boot-track::after, .boot-dust i {
+    animation: none;
+    transition: none;
+  }
+  .boot-dust { display: none; }
+  .boot-track::after { width: 100%; opacity: .6; }
+}

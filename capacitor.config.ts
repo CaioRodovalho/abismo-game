@@ -5,12 +5,13 @@ const config: CapacitorConfig = {
   appName: 'Abismo',
   webDir: 'dist',
   android: {
-    backgroundColor: '#0a121c',
+    backgroundColor: '#090e1a',
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 600,
-      backgroundColor: '#0a121c',
+      launchShowDuration: 220,
+      launchFadeOutDuration: 150,
+      backgroundColor: '#090e1a',
       showSpinner: false,
     },
   },

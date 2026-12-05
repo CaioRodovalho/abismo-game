@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs><linearGradient id="face" x2=".22" y2="1"><stop stop-color="#55736c"/><stop offset="1" stop-color="#283d41"/></linearGradient></defs>
+  <path d="M9 11 16 6h31l8 8v33l-8 3-7 5-8 4-9-4-7-5-8-3Z" transform="translate(0 3)" fill="#060b12" stroke="#070d14" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M9 11 16 6h31l8 8v33l-8 3-7 5-8 4-9-4-7-5-8-3Z" fill="url(#face)" stroke="#26363d" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M9 11 16 6h31l8 8v33l-8 3-7 5-8 4-9-4-7-5-8-3Z" fill="none" stroke="#b9c8a9" stroke-opacity=".62" stroke-width="1.15" stroke-linejoin="round"/>
+  <path d="m10 17 6-6h32l6 6M15 25v18l8 5m26-23v18l-8 5" fill="none" stroke="#adbb9e" stroke-opacity=".52" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M23 13h18l-9 5zM25 48h14l-7 6z" fill="#a5c8a6" stroke="#354a3f" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="m13 15 3 7-5 6m42-9-4 5 4 8M17 46l4-7-5-2m31 11-4-4 5-5" fill="none" stroke="#223538" stroke-opacity=".8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 33q7-9 8-4m33 6q-7-8-8-3" fill="none" stroke="#82a47e" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M11 13 17 8h18" fill="none" stroke="#b9c8a9" stroke-width="2" stroke-linecap="round"/>
+</svg>

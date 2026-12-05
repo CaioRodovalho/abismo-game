@@ -27,6 +27,8 @@ import './style.css';
 import './menu-parts.css';
 import './menu.css';
 import './ui-visual.css';
+import './boot.css';
+import './map-markers.css';
 
 /**
  * Rede de segurança para Android: se o app instalado ocupa a tela inteira (atrás da barra de
@@ -162,13 +164,37 @@ async function boot() {
       void listenInvites(showInvite, me.id);
     });
   }
-  $('#boot').remove();
   scene.setRendering(false);
   home();
+  dismissBoot();
   // Conta Google: volta do login, troca de aparelho e save na nuvem.
   void initAccount({ toast, choose: chooseSave });
   // Abriu por um link de sala (?sala=ABCD): entra direto.
   void joinFromLink();
 }
 
-boot();
+function dismissBoot() {
+  const el = $('#boot');
+  el.setAttribute('aria-hidden', 'true');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.remove();
+    return;
+  }
+  el.addEventListener('transitionend', (ev) => {
+    if (ev.target === el && ev.propertyName === 'opacity') el.remove();
+  });
+  el.classList.add('boot-leave');
+  // A transição não segura o jogo; este timer só limpa a camada se o evento falhar.
+  window.setTimeout(() => el.remove(), 350);
+}
+
+void boot().catch((err) => {
+  console.error('Falha ao abrir o Abismo', err);
+  const el = document.querySelector('#boot');
+  if (!el) return;
+  el.classList.add('boot-error');
+  $('#boot-status').textContent = 'Não deu para preparar a descida.';
+  const retry = $<HTMLButtonElement>('#boot-retry');
+  retry.hidden = false;
+  retry.addEventListener('click', () => location.reload(), { once: true });
+});

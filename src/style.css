@@ -111,22 +111,6 @@ img[src$='.png']:not(.hard) {
 }
 
 /* ---------- Boot ---------- */
-.boot {
-  position: absolute;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-content: center;
-  gap: 18px;
-  background: radial-gradient(circle at 50% 40%, #1d2c52, var(--bg) 70%);
-  text-align: center;
-}
-.boot-logo {
-  font: 400 52px/1 var(--display);
-  letter-spacing: 0.06em;
-  color: var(--gold);
-  text-shadow: 0 4px 0 #6b3d10, 0 8px 24px #000;
-}
 .pick-spin {
   font-size: 34px;
   animation: dig 0.9s ease-in-out infinite;

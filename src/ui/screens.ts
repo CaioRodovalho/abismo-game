@@ -142,7 +142,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.1.4';
+const VERSION = '9.1.5';
 const UI = (n: string) => `assets/ui/${n}`;
 const MODE_ART: Record<Feature, string> = {
   infinite: 'mode-infinite.webp',
@@ -213,10 +213,10 @@ function frameHtml() {
     <main class="mx-stage"></main>
     <nav class="mx-dock" aria-label="Navegação">
       <span class="mx-lamp" aria-hidden="true"></span>
-      <button data-act="tab" data-tab="home"><img src="${UI('nav-home.png')}" alt=""><span>Início</span></button>
+      <button data-act="tab" data-tab="home"><img src="${UI('nav-start-abismo.svg')}" alt=""><span>Início</span></button>
       <button data-act="tab" data-tab="modes"><img src="${UI('nav-modes.svg')}" alt=""><span>Modos</span></button>
-      <button data-act="tab" data-tab="rewards"><img src="${UI('nav-trophy.png')}" alt=""><span>Recompensas</span></button>
-      <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Visual</span></button>
+      <button data-act="tab" data-tab="rewards"><img src="${UI('nav-rewards-abismo.svg')}" alt=""><span>Recompensas</span></button>
+      <button data-act="tab" data-tab="forge"><img src="${UI('nav-outfit-abismo.svg')}" alt=""><span>Visual</span></button>
     </nav>
   </div>`;
 }
@@ -288,6 +288,8 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
   for (const b of $$('.mx-dock [data-tab]', frame)) {
     const t = b.dataset.tab as Tab;
     b.classList.toggle('on', t === tab);
+    if (t === tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
     b.querySelector('.badge-dot')?.remove();
     const n = badges[t];
     if (n) b.insertAdjacentHTML('beforeend', `<span class="badge-dot">${n}</span>`);
@@ -579,7 +581,7 @@ export function home(focus?: RegionId, atTrail = false) {
         const st = save.stars[l.id] ?? 0;
         const isHere = open && r === here.region && i === here.index;
         return `<button class="dz-node ${st ? 'done' : ''} ${isHere ? 'here' : ''} ${ok ? '' : 'locked'}" style="left:${nodeX(g)}%;top:${i * ROW + ROW / 2}px"
-            data-act="lv" data-r="${r}" data-i="${i}" data-depth="${g * METERS}" aria-label="Fase ${i + 1}: ${esc(l.name)}">
+            data-act="lv" data-r="${r}" data-i="${i}" data-depth="${g * METERS}" ${isHere ? 'aria-current="step"' : ''} aria-label="Fase ${i + 1}: ${esc(l.name)}">
           <span class="dz-disc">${ok ? i + 1 : '<i class="lock"></i>'}</span>
           ${st ? `<span class="dz-stars">${stars(st)}</span>` : ''}
           ${l.intro?.length && ok && !st ? '<span class="dz-new" title="Nova mecânica">!</span>' : ''}
