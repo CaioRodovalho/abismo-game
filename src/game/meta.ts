@@ -10,6 +10,33 @@ import { persist, save } from './save.ts';
  */
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const yesterday = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return dayKey(d);
+};
+
+/**
+ * Sequência de dias: vencer qualquer caverna (Fases, Infinito, Puzzle do dia, desafios,
+ * Jogar junto) conta o dia. Pular um dia zera.
+ * `days` já vale 0 se a sequência quebrou; `today` diz se hoje já contou.
+ */
+export function playStreak(): { days: number; today: boolean; best: number } {
+  const st = save.streak;
+  const today = st.day === dayKey();
+  const alive = today || st.day === yesterday();
+  return { days: alive ? st.days : 0, today, best: st.best };
+}
+
+/** Conta o dia de hoje na sequência (chamar ao vencer uma caverna). */
+export function markPlayedToday() {
+  const st = save.streak;
+  const now = dayKey();
+  if (st.day === now) return;
+  st.days = st.day === yesterday() ? st.days + 1 : 1;
+  st.day = now;
+  st.best = Math.max(st.best, st.days);
+}
 export function msToMidnight() {
   const end = new Date();
   end.setHours(24, 0, 0, 0);
@@ -359,7 +386,7 @@ export interface CosmeticGoal {
   progress: () => number;
 }
 
-const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
+export const totalStars = () => REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
 
 export const COSMETIC_GOALS: Record<string, CosmeticGoal> = {
   'skin:ranger': { text: 'Ganhe 3 estrelas em todas as fases do Bosque Perdido', goal: CAMPAIGN.forest.length * 3, progress: () => starsIn('forest') },
@@ -386,3 +413,38 @@ export function claimAchievement(a: Achievement): number {
 }
 
 export const achievementPoints = () => ACHIEVEMENTS.filter((a) => save.achievements.includes(a.id)).reduce((s, a) => s + a.reward * 10, 0);
+
+// ---------- Metas de longo prazo: títulos e maestria ----------
+
+/** Títulos por estrelas nas Fases (aparecem no perfil e no ranking, também para os outros). */
+export const TITLES: [number, string][] = [
+  [0, 'Novato'],
+  [15, 'Escavador'],
+  [45, 'Explorador'],
+  [90, 'Minerador'],
+  [150, 'Desbravador'],
+  [220, 'Veterano das Grutas'],
+  [300, 'Lenda das Profundezas'],
+  [384, 'Mestre do Abismo'],
+];
+
+/** Título para uma quantidade de estrelas, e o próximo (com quantas faltam). */
+export function titleOf(stars: number): { name: string; next: { name: string; need: number } | null } {
+  let i = 0;
+  while (i + 1 < TITLES.length && stars >= TITLES[i + 1][0]) i++;
+  const nx = TITLES[i + 1];
+  return { name: TITLES[i][1], next: nx ? { name: nx[1], need: nx[0] - stars } : null };
+}
+
+/** Prêmio por fazer 3 estrelas em todas as fases de uma região (a coroa). */
+export const MASTERY_GEMS = 100;
+export const regionMastered = (r: RegionId) => CAMPAIGN[r].every((l) => (save.stars[l.id] ?? 0) >= 3);
+export const masteryClaimable = (r: RegionId) => regionMastered(r) && !save.mastery.includes(r);
+
+export function claimMastery(r: RegionId): number {
+  if (!masteryClaimable(r)) return 0;
+  save.mastery.push(r);
+  save.diamonds += MASTERY_GEMS;
+  persist();
+  return MASTERY_GEMS;
+}

@@ -1,6 +1,6 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { checkinReady } from './events.ts';
-import { energyFullIn, MAX_ENERGY, regenEnergy } from './meta.ts';
+import { energyFullIn, MAX_ENERGY, playStreak, regenEnergy } from './meta.ts';
 import { isNative } from './platform.ts';
 import { save } from './save.ts';
 
@@ -26,6 +26,12 @@ export async function initNotifications() {
 }
 
 /** Próximo horário (hoje ou amanhã) em que o relógio marca h:00. */
+/** Algo esperando hoje às 19h: a recompensa do dia, ou uma sequência de 2+ dias que ainda não contou hoje. */
+function rewardDue() {
+  const st = playStreak();
+  return checkinReady() || (st.days >= 2 && !st.today);
+}
+
 function nextAt(hour: number, skipToday = false) {
   const d = new Date();
   d.setHours(hour, 0, 0, 0);
@@ -43,7 +49,7 @@ export function reminderPlan(): { energy: Date | null; reward: Date; puzzle: Dat
   const full = energyFullIn();
   return {
     energy: save.energy < MAX_ENERGY && full > 0 ? new Date(Date.now() + full) : null,
-    reward: nextAt(19, !checkinReady()),
+    reward: nextAt(19, !rewardDue()),
     puzzle: nextAt(9, true),
   };
 }
@@ -66,7 +72,7 @@ export async function scheduleReminders() {
       channelId: 'abismo',
       title: '🎁 Recompensa do dia',
       body: 'Seu prêmio diário está esperando. Não perca a sequência!',
-      schedule: { at: nextAt(19, !checkinReady()) },
+      schedule: { at: nextAt(19, !rewardDue()) },
     });
     list.push({
       id: ID.puzzle,

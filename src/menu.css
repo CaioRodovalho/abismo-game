@@ -3765,3 +3765,183 @@ button.mp-mode.tap:active {
   font-weight: 900;
   color: #ffd9a8;
 }
+
+/* ---------- Sequência de dias ---------- */
+.dz-streak {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 40px);
+  margin: 12px auto 0;
+  padding: 5px 14px 5px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #ffe2b8;
+  background: rgba(40, 18, 6, 0.75);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 140, 60, 0.7);
+}
+.dz-streak b {
+  font: 400 19px/1 var(--display);
+  color: #ffb347;
+}
+.dz-streak .fl {
+  font-size: 18px;
+}
+.dz-streak.lit .fl {
+  animation: flame 1.6s ease-in-out infinite;
+}
+.dz-streak.risk {
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px #ff8a3c, 0 0 14px rgba(255, 138, 60, 0.35);
+  animation: guestPulse 2.6s ease-in-out infinite;
+}
+.dz-streak.risk .fl {
+  filter: grayscale(0.5);
+}
+@keyframes flame {
+  50% {
+    transform: scale(1.15) rotate(-6deg);
+  }
+}
+
+/* ---------- Títulos e maestria ---------- */
+.pf-title {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  margin: 2px 0 4px;
+  padding: 0;
+  font: 400 15px/1.15 var(--display);
+  color: var(--gold);
+  background: none;
+  text-align: left;
+}
+.pf-title small {
+  font: 700 11.5px/1.2 var(--body);
+  color: var(--muted);
+}
+.title-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.title-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+.title-list li.got {
+  color: #fff;
+}
+.title-list li.cur {
+  color: #2a1a00;
+  background: var(--gold);
+  font-weight: 900;
+}
+.title-list li.cur small {
+  color: #2a1a00;
+}
+.rg-mastery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.rg-mastery > span {
+  font-weight: 900;
+  color: #ffd56a;
+}
+.rg-mastery small {
+  color: var(--muted);
+}
+.rg-mastery.got small {
+  color: #ffd56a;
+}
+.rg-mastery .btn {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+.rg-crown {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  font-style: normal;
+  font-size: 20px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+}
+
+/* ---------- Fases mais temidas ---------- */
+.hard-card .mc-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  font-size: 32px;
+  background: radial-gradient(circle at 50% 40%, rgba(160, 200, 255, 0.25), rgba(10, 16, 30, 0.6));
+}
+.hard-card .go {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 22px;
+  color: var(--muted);
+}
+.hard-list img {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.hard-list .who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.hard-list .who small {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.hl-you {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffb38a;
+}
+.hl-you.ok {
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.hl-you.lock {
+  color: var(--muted);
+}
+.sh-community {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: #c9d6ee;
+}
+.sh-community b {
+  color: #fff;
+}
+.sh-community[hidden] {
+  display: none;
+}
+.hard-list .who {
+  flex: 1;
+}
+.hard-list .who b,
+.hard-list .who small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

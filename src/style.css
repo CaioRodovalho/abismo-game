@@ -1540,3 +1540,73 @@ img[src$='.png']:not(.hard) {
 .wallet.short > div:last-child b {
   color: #ff9a8a;
 }
+
+/* ---------- Dica depois de várias mortes ---------- */
+.hint-box {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+  background: rgba(255, 213, 106, 0.1);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 213, 106, 0.45);
+}
+.hint-box > b {
+  font: 400 16px/1 var(--display);
+  color: var(--gold);
+}
+.hint-box p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.hint-box .hint-mech {
+  color: #c9d6ee;
+}
+.hint-box .hint-mech b {
+  color: #fff;
+}
+.tip-banner.hint-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  box-shadow: 0 0 0 1.5px var(--gold), 0 0 14px rgba(255, 213, 106, 0.25);
+}
+.tip-banner.hint-on[hidden] {
+  display: none;
+}
+.hint-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.hint-path i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 16px;
+  color: #c9d6ee;
+  background: rgba(255, 255, 255, 0.08);
+}
+.hint-path i.ok {
+  color: #0f2a12;
+  background: #7be38a;
+}
+.hint-path i.next {
+  color: #2a1a00;
+  background: var(--gold);
+  animation: hintNext 1s ease-in-out infinite;
+}
+@keyframes hintNext {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.tip-banner.hint-on small {
+  flex-basis: 100%;
+  color: #ffb38a;
+}

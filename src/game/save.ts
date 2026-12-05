@@ -73,6 +73,10 @@ export interface SaveData {
   guestNudged: boolean;
   /** Dia (AAAA-MM-DD) do último aviso de "sua conta some em X dias". */
   guestNudgeDay: string;
+  /** Dias seguidos vencendo pelo menos uma caverna (qualquer modo). */
+  streak: { day: string; days: number; best: number };
+  /** Regiões com 3 estrelas em todas as fases cujo prêmio de maestria já foi pego. */
+  mastery: RegionId[];
 }
 
 /** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
@@ -147,6 +151,8 @@ export const fresh = (): SaveData => ({
   samsungTip: false,
   guestNudged: false,
   guestNudgeDay: '',
+  streak: { day: '', days: 0, best: 0 },
+  mastery: [],
 });
 
 export let save: SaveData = fresh();

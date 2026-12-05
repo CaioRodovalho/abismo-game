@@ -7,8 +7,13 @@ import { setMusicScene, sfx } from '../game/audio.ts';
 import { BoardScene } from '../game/BoardScene.ts';
 import { CAMPAIGN, refreshUnlocks, starsFor } from '../game/campaign.ts';
 import { REGION_ORDER } from '../game/regions.ts';
-import { generateRoom, roomReady } from '../game/jobs.ts';
+import { generateRoom, roomReady, solveFrom } from '../game/jobs.ts';
+import { decodePath } from '../core/solver.ts';
 import {
+  markPlayedToday,
+  titleOf,
+  totalStars,
+  regionMastered,
   addRelic,
   addXp,
   DAILY_ENTRY,
@@ -31,7 +36,7 @@ import { Session } from '../game/session.ts';
 import { animateRewards, costPop, gemBurst } from './fx.ts';
 import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
-import { pushStats, submitDaily } from '../online/online.ts';
+import { pushStats, submitDaily, trackLevel } from '../online/online.ts';
 import { walletHtml } from './wallet.ts';
 
 const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
@@ -338,7 +343,12 @@ function start(level: Level) {
           ? 'Vença a sua caverna para poder publicar. Sem desfazer, igual para quem for jogar. Seus movimentos viram o recorde a bater.'
           : level.tip;
   tip.hidden = !tipText;
+  tip.classList.remove('hint-on');
   tip.innerHTML = tipText ? `<b>${mode === 'daily' ? 'Desafio' : mode === 'special' ? 'Regra' : 'Lembrete'}</b> ${esc(tipText)}` : '';
+  myDirs = [];
+  if (mode === 'campaign') trackLevel(level.id, 'try');
+  if (hint && (mode !== 'campaign' || hint.id !== level.id)) hint = null;
+  if (hint) renderHint();
   setMusicScene('game');
   hud();
   relayout();
@@ -576,6 +586,8 @@ async function input(d: Dir, repeat = false) {
     return;
   }
   if (r.rec.events.some((e) => e.t === 'hit' || e.t === 'lit')) scene.bump(d, true);
+  myDirs.push(d);
+  if (hint) renderHint();
   track(r.rec.events);
   hud();
   await scene.play(r.rec.frames, r.next, r.rec.events);
@@ -596,6 +608,8 @@ function undo() {
   if (!spendUndo()) return;
   const s = session.undo();
   if (!s) return;
+  myDirs.pop();
+  if (hint) renderHint();
   queued = null;
   sfx('undo');
   ended = false;
@@ -632,6 +646,9 @@ function restart() {
   ended = false;
   queued = null;
   undosLeft = LEVEL_UNDOS;
+  myDirs = [];
+  if (hint) renderHint();
+  if (mode === 'campaign' && session.moves > 0) trackLevel(session.level.id, 'try');
   scene.snap(session.restart());
   hud();
   armTick();
@@ -709,13 +726,19 @@ function win() {
   }
   trackMission('caves');
   save.stats.caves++;
+  markPlayedToday();
   if (mode === 'daily') return dailyWin();
   if (mode === 'special') return specialWin();
   if (run) return expeditionWin();
   const lvl = session.level;
   const moves = session.moves;
   const got = starsFor(lvl, moves);
+  deathsAt.delete(lvl.id);
+  hint = null;
+  trackLevel(lvl.id, 'win');
   const before = save.stars[lvl.id] ?? 0;
+  const titleBefore = titleOf(totalStars()).name;
+  const masteredBefore = regionMastered(region);
   let reward = 0;
   if (before === 0) reward += 2;
   if (got > before) reward += got - before;
@@ -725,6 +748,8 @@ function win() {
   const xp = (before === 0 ? 20 : 6) + got * 5;
   const up = addXp(xp);
   const unlocked = refreshUnlocks();
+  const titleNow = titleOf(totalStars()).name;
+  const crownNow = !masteredBefore && regionMastered(region);
   // Venceu: o explorador avança para a fase seguinte (ou para o começo da próxima região).
   if (levelIndex + 1 < CAMPAIGN[region].length) save.lastPlayed = { region, index: levelIndex + 1 };
   else {
@@ -746,6 +771,8 @@ function win() {
        ${got < 3 && lvl.par ? `<p class="muted small">Complete em ${lvl.par} movimentos para 3 estrelas.</p>` : ''}
        ${reward ? `<span class="reward gem-reward" data-gems-reward="${reward}">${GEM} +<b>${reward}</b></span>` : ''}<span class="reward">⭐ +${xp} XP</span>
        ${levelUpNote(up)}
+       ${titleNow !== titleBefore ? `<div class="unlock">🏅 Novo título: ${titleNow}!</div>` : ''}
+       ${crownNow ? `<div class="unlock">👑 3 estrelas em todo ${REGIONS[region].name}! Pegue a coroa em Perfil › Medalhas.</div>` : ''}
        ${unlocked.map((r) => `<div class="unlock">🔓 Nova região: ${REGIONS[r].name}!</div>`).join('')}
        ${
          reveal
@@ -949,6 +976,77 @@ function expeditionWin() {
   }, 500);
 }
 
+// ---------- Dica depois de várias mortes (Fases) ----------
+
+/** Mortes na mesma fase até aparecer a dica. */
+const HINT_AFTER = 4;
+const deathsAt = new Map<string, number>();
+/** Caminho sugerido em exibição: os primeiros `show` passos da solução. */
+let hint: { id: string; dirs: Dir[]; show: number } | null = null;
+/** Passos feitos nesta tentativa (para acender as setas da dica). */
+let myDirs: Dir[] = [];
+const ARROW = ['↑', '→', '↓', '←', '⏳'];
+
+const DEATH_HINT: Record<DeathReason, string> = {
+  crush: 'Uma rocha cai assim que o espaço embaixo dela fica livre. Antes de cavar debaixo de uma rocha, saia da coluna dela: dá para segurar uma rocha parada na cabeça, mas não uma que já está caindo.',
+  lava: 'Encostar na lava é fatal. Empurre uma rocha para dentro dela: a rocha esfria e vira chão firme para você passar.',
+  spikes: 'Pisar nos espinhos é fatal. Uma rocha em cima deles vira caminho, e o cogumelo-mola salta por cima.',
+  geyser: 'O gêiser brilha vermelho um turno antes de jorrar e jorra a cada 4 turnos. Passe logo depois de uma erupção.',
+  crawler: 'O rastejador faz sempre o mesmo vai e vem. Observe o caminho dele e derrube uma rocha em cima: ele vira diamante.',
+  blast: 'A bomba explode 3 turnos depois de acesa e atinge tudo em volta. Acenda e saia de perto antes de ela estourar.',
+  shade: 'Vultos não entram na luz. Acenda as tochas pelo caminho antes de entrar nos túneis escuros.',
+};
+
+/** A mecânica que mais importa nesta fase (a que ela ensina, ou a mais "nova" que aparece). */
+function focusMechanic(level: Level, s: State): string | null {
+  const order = Object.keys(MECHANICS);
+  const found = [...(level.intro ?? []), ...mechanicsIn(s)].filter((m) => MECHANICS[m] && m !== 'dig');
+  if (!found.length) return null;
+  return level.intro?.find((m) => MECHANICS[m]) ?? found.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+}
+
+function hintBox(level: Level, why: DeathReason) {
+  const m = session ? focusMechanic(level, session.start) : null;
+  return `<div class="hint-box"><b>💡 Dica</b><p>${DEATH_HINT[why]}</p>${
+    m ? `<p class="hint-mech"><span>${MECHANICS[m].icon}</span> <b>${MECHANICS[m].name}:</b> ${MECHANICS[m].desc}</p>` : ''
+  }</div>`;
+}
+
+/** Recomeça a fase e mostra os primeiros passos da solução no aviso de cima. */
+async function startHint() {
+  if (!session) return;
+  const level = session.level;
+  restart();
+  let dirs = level.solution ? decodePath(level.solution) : null;
+  if (!dirs) {
+    toast('Calculando o caminho…');
+    dirs = await solveFrom(session.start);
+  }
+  if (!session || session.level.id !== level.id) return;
+  if (!dirs?.length) return toast('Não deu para calcular o caminho agora. Siga a dica!');
+  dirs = dirs.filter((d) => d !== 4);
+  hint = { id: level.id, dirs, show: Math.min(dirs.length, Math.max(3, Math.min(10, Math.ceil(dirs.length * 0.4)))) };
+  renderHint();
+  relayout();
+}
+
+function renderHint() {
+  const tip = document.querySelector<HTMLElement>('#tip-banner');
+  if (!tip || !hint || !session || hint.id !== session.level.id) return;
+  let ok = 0;
+  while (ok < myDirs.length && ok < hint.show && myDirs[ok] === hint.dirs[ok]) ok++;
+  const off = myDirs.length > ok && ok < hint.show;
+  const done = ok >= hint.show && myDirs.length >= hint.show;
+  tip.hidden = false;
+  tip.classList.add('hint-on');
+  tip.innerHTML = done
+    ? '<b>💡 Boa!</b> Daqui em diante é com você.'
+    : `<b>💡 Comece assim</b><span class="hint-path">${hint.dirs
+        .slice(0, hint.show)
+        .map((d, k) => `<i class="${k < ok ? 'ok' : k === ok && !off ? 'next' : ''}">${ARROW[d]}</i>`)
+        .join('')}</span>${off ? '<small>Saiu do caminho: toque em ↶ para voltar.</small>' : ''}`;
+}
+
 function death(why: DeathReason) {
   if (!session) return;
   ended = true;
@@ -1014,12 +1112,21 @@ function death(why: DeathReason) {
       );
       return;
     }
+    const lvl = session!.level;
+    const deaths = mode === 'campaign' ? (deathsAt.get(lvl.id) ?? 0) + 1 : 0;
+    if (mode === 'campaign') {
+      deathsAt.set(lvl.id, deaths);
+      trackLevel(lvl.id, 'death');
+    }
+    const helps = deaths >= HINT_AFTER;
+    const canPath = helps && !session!.timed;
     openModal(
       `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
-       ${costList([freeEnergy()])}
+       ${helps ? hintBox(lvl, why) : costList([freeEnergy()])}
        <div class="choices">
-         ${mode === 'creative' ? '' : choice('undo', '↶ Desfazer', undoNote, canUndo, !canUndo)}
-         ${choice('retry', '↻ Recomeçar', mode === 'creative' ? 'Grátis · aqui não dá para desfazer' : `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo)}
+         ${canPath ? choice('hint', '💡 Recomeçar com o caminho', 'Grátis · mostra os primeiros passos da solução', true) : ''}
+         ${mode === 'creative' ? '' : choice('undo', '↶ Desfazer', undoNote, canUndo && !canPath, !canUndo)}
+         ${choice('retry', '↻ Recomeçar', mode === 'creative' ? 'Grátis · aqui não dá para desfazer' : `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo && !canPath)}
          ${choice('menu', mode === 'creative' ? (creative?.kind === 'test' ? '✎ Voltar ao editor' : '⌂ Sair da caverna') : '⌂ Voltar ao menu', 'Sai sem gastar nada')}
        </div>`,
       {
@@ -1030,6 +1137,10 @@ function death(why: DeathReason) {
         retry: () => {
           closeModal();
           restart();
+        },
+        hint: () => {
+          closeModal();
+          void startHint();
         },
         menu: () => (mode === 'creative' ? leaveCreative() : leave(() => nav.levels(region))),
       },
@@ -1042,6 +1153,8 @@ function undoAfterDeath() {
   if (mode === 'campaign' && !spendUndo()) return restart();
   const s = session.undo();
   if (!s) return;
+  myDirs.pop();
+  if (hint) renderHint();
   ended = false;
   queued = null;
   sfx('undo');

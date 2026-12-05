@@ -468,3 +468,41 @@ export async function markSeen(ids: number[]) {
   if (!c || !ids.length) return;
   await c.from('challenges').update({ seen: true }).in('id', ids);
 }
+
+// ---------- Dificuldade das fases (comunidade) ----------
+
+export interface LevelStat {
+  level_id: string;
+  players: number;
+  winners: number;
+  avg_tries: number;
+  deaths: number;
+}
+
+/** Conta uma tentativa, uma morte ou a vitória numa fase das Fases (silencioso; sem rede, some). */
+export function trackLevel(levelId: string, what: 'try' | 'death' | 'win') {
+  void (async () => {
+    const c = client();
+    if (!c || !(await ensureProfile())) return;
+    await c.rpc('track_level', { p_level: levelId, p_try: what === 'try' ? 1 : 0, p_death: what === 'death' ? 1 : 0, p_won: what === 'win' });
+  })().catch(() => {});
+}
+
+/** As fases que mais travam a comunidade (null se offline ou sem a tabela ainda). */
+export async function hardestLevels(limit = 15): Promise<LevelStat[] | null> {
+  const c = client();
+  if (!c) return null;
+  const { data, error } = await c.rpc('hardest_levels', { p_limit: limit });
+  if (error) return null;
+  return ((data ?? []) as LevelStat[]).map((r) => ({ ...r, avg_tries: Number(r.avg_tries) }));
+}
+
+/** Números de uma fase (null se ninguém jogou ou offline). */
+export async function levelStat(levelId: string): Promise<LevelStat | null> {
+  const c = client();
+  if (!c) return null;
+  const { data, error } = await c.rpc('level_stat', { p_level: levelId });
+  const r = (data as Omit<LevelStat, 'level_id'>[] | null)?.[0];
+  if (error || !r || !r.players) return null;
+  return { level_id: levelId, ...r, avg_tries: Number(r.avg_tries) };
+}

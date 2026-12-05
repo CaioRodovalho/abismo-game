@@ -2,7 +2,7 @@ import { coopStep, decodeCoop, deadWho, encodeMove, parseCoop, ROLE_ICON, ROLE_N
 import { isTimed, settle, type Recorder } from '../core/rules.ts';
 import type { DeathReason, Dir, State } from '../core/types.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
-import { addXp } from '../game/meta.ts';
+import { addXp, markPlayedToday } from '../game/meta.ts';
 import { haptic } from '../game/platform.ts';
 import { minerPreview } from '../game/art.ts';
 import { REGIONS } from '../game/regions.ts';
@@ -568,6 +568,7 @@ function win() {
   const got = moves <= par ? 3 : moves <= Math.ceil(par * 1.35) ? 2 : 1;
   const prev = save.coop.stars[L.id] ?? 0;
   const first = !prev;
+  markPlayedToday();
   if (got > prev) save.coop.stars[L.id] = got;
   let up = 0;
   if (first) {
