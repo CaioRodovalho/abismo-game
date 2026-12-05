@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
+import { buildDiorama, dioramaFrame, DIORAMA_MINER, DIORAMA_SHEET } from './diorama.ts';
 import { sfx } from './audio.ts';
 import type { View } from './miner.ts';
 import { haptic } from './platform.ts';
@@ -49,6 +50,11 @@ export class BoardScene extends Phaser.Scene {
   private frame!: Phaser.GameObjects.Graphics;
   private outfit = '';
   /** Direção do corpo do explorador: frente, lado ou costas. */
+  private diorama = false;
+  private lantern!: Phaser.GameObjects.Image;
+  private sprigs: Phaser.GameObjects.Image[] = [];
+  private openingLeaf?: Phaser.GameObjects.Image;
+  private sceneryFx = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
   private view: View = 'front';
   private act: Act = 'idle';
   private actT0 = 0;
@@ -108,6 +114,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.spritesheet(DIORAMA_MINER, DIORAMA_SHEET, { frameWidth: 128, frameHeight: 128 });
     this.load.svg('gem', GEM_ART, { width: 128, height: 128 });
     this.load.image('wasp0', 'assets/ui/wasp-sprite-0.webp');
     this.load.image('wasp1', 'assets/ui/wasp-sprite-1.webp');
@@ -119,6 +126,7 @@ export class BoardScene extends Phaser.Scene {
         if (!this.textures.exists(key)) this.textures.addCanvas(key, canvas);
       },
     });
+    buildDiorama({ add: (key, canvas) => this.textures.addCanvas(key, canvas) });
     this.setOutfit('classic', 'basic');
     this.frame = this.add.graphics().setDepth(-1);
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
@@ -131,6 +139,9 @@ export class BoardScene extends Phaser.Scene {
     this.auras = [0xff8a3a, 0x7fd0ff].map((tint) =>
       this.add.image(0, 0, 'spark').setDepth(DEPTH.player - 2).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setVisible(false),
     );
+    this.lantern = this.add.image(0, 0, 'diorama:lamp').setDepth(DEPTH.player - 2).setVisible(false);
+    this.sprigs = [0, 1].map(() => this.add.image(0, 0, 'diorama:sprig').setDepth(DEPTH.obj + 3).setVisible(false));
+    this.sprigs[1].setFlipX(true);
     this.vignette = this.add.image(0, 0, 'vignette').setOrigin(0, 0).setDepth(DEPTH.fx - 1).setVisible(false);
     this.sparks = this.add.particles(0, 0, 'spark', {
       speed: { min: 60, max: 260 },
@@ -317,6 +328,10 @@ export class BoardScene extends Phaser.Scene {
     this.drawFog(this.state);
     this.drawGravity(this.state);
     this.drawJumpHints(this.state);
+    for (let i = 0; i < this.sprigs.length; i++) {
+      const p = this.pos(i ? this.state.w - 1 : 0);
+      this.sprigs[i].setPosition(p.x, p.y - this.cs * .08).setDisplaySize(this.cs * .63, this.cs * .63);
+    }
     this.vignette.setPosition(0, 0);
     this.vignette.setDisplaySize(this.scale.width, this.scale.height);
   }
@@ -339,9 +354,12 @@ export class BoardScene extends Phaser.Scene {
 
   // ---------- Construção ----------
 
-  loadBoard(state: State, region: RegionId, animate = true) {
+  loadBoard(state: State, region: RegionId, animate = true, diorama = false) {
     this.clearTurnCues();
     this.region = region;
+    this.diorama = diorama;
+    this.lantern.setVisible(diorama);
+    for (const sprig of this.sprigs) sprig.setVisible(diorama).setRotation(0);
     this.state = state;
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.floorImgs.forEach((f) => f.destroy());
@@ -432,6 +450,7 @@ export class BoardScene extends Phaser.Scene {
     this.pl.size = 1;
     this.setAct('idle');
     this.player.setVisible(true).setTexture('miner:front:idle0').setAlpha(1).setAngle(0).clearTint().setFlipX(false);
+    this.setPlayerFrame('miner:front:idle0');
     this.shadow.setVisible(true).setAlpha(1);
   }
 
@@ -454,6 +473,16 @@ export class BoardScene extends Phaser.Scene {
     const p = this.pos(i);
     this.dust.setParticleTint(Phaser.Display.Color.HexStringToColor(REGIONS[this.region].palette.dirt).color);
     this.dust.explode(n, p.x, p.y + this.cs * 0.38);
+  }
+
+  private setPlayerFrame(key: string) {
+    // Mantém a skin/picareta equipadas quando não são o par padrão ou se o atlas falhar.
+    if (this.diorama && this.outfit === 'classic|basic' && this.textures.exists(DIORAMA_MINER)) {
+      const frame = dioramaFrame(key);
+      if (this.player.texture.key !== DIORAMA_MINER || String(this.player.frame.name) !== String(frame)) {
+        this.player.setTexture(DIORAMA_MINER, frame);
+      }
+    } else if (this.player.texture.key !== key) this.player.setTexture(key);
   }
 
   /** Escolhe o quadro do explorador e aplica pulo, achatamento e sombra (roda a cada frame). */
@@ -512,7 +541,22 @@ export class BoardScene extends Phaser.Scene {
         if (this.pl.hop > 0 && !this.tweens.isTweening(this.pl)) this.pl.hop *= 0.7;
       }
     }
-    if (this.player.texture.key !== key) this.player.setTexture(key);
+    if (this.diorama && reduced) key = `miner:${v}:idle0`;
+    this.setPlayerFrame(key);
+    if (this.diorama) {
+      const direction = v === 'side' ? this.facing : 0;
+      const front = v === 'back' ? -.23 : (v === 'side' ? .08 : .3);
+      this.lantern.setPosition(this.pl.x + this.cs * .34 * direction, this.pl.y + this.cs * front)
+        .setDisplaySize(this.cs * 1.65, this.cs * 1.10)
+        .setAlpha(this.player.alpha * (v === 'back' ? .24 : .43));
+      if (this.openingLeaf) {
+        const p = this.pos(this.state.floor.indexOf(Floor.EXIT));
+        this.openingLeaf.setPosition(p.x, p.y - this.cs * .08);
+      }
+      for (let i = 0; i < this.sprigs.length; i++) {
+        this.sprigs[i].setRotation(reduced ? 0 : Math.sin(time / 670 + i * 2) * .14);
+      }
+    }
     if (Math.abs(this.pl.squash) > 0.002) this.pl.squash *= 0.84;
     else this.pl.squash = 0;
     const s = this.plScale * this.pl.size;
@@ -605,7 +649,7 @@ export class BoardScene extends Phaser.Scene {
     const r = this.region;
     switch (f) {
       case Floor.EXIT:
-        return exitOpen(s) ? 'exitOpen' : 'exit';
+        return (this.diorama ? 'diorama:' : '') + (exitOpen(s) ? 'exitOpen' : 'exit');
       case Floor.PLATE:
         return 'plate';
       case Floor.ICE:
@@ -659,7 +703,7 @@ export class BoardScene extends Phaser.Scene {
         return ph === 3 ? 'geyserErupt' : ph === 2 ? 'geyserWarn' : 'geyserIdle';
       }
       default:
-        return `${r}:floor${this.variant(i)}`;
+        return `${this.diorama ? 'diorama' : r}:floor${this.variant(i)}`;
     }
   }
 
@@ -668,9 +712,9 @@ export class BoardScene extends Phaser.Scene {
     const r = this.region;
     switch (o) {
       case Obj.DIRT:
-        return `${r}:dirt${this.variant(i)}`;
+        return `${this.diorama ? 'diorama' : r}:dirt${this.variant(i)}`;
       case Obj.WALL:
-        return `${r}:wall${this.variant(i)}`;
+        return `${this.diorama ? 'diorama' : r}:wall${this.variant(i)}`;
       case Obj.ROCK:
         return `${r}:rock`;
       case Obj.GEM:
@@ -753,7 +797,7 @@ export class BoardScene extends Phaser.Scene {
   /** Recoloca tudo no estado final sem animar (usado se a animação falhar). */
   private loadBoardSilently(s: State) {
     try {
-      this.loadBoard(s, this.region, false);
+      this.loadBoard(s, this.region, false, this.diorama);
     } catch {
       /* nada a fazer */
     }
@@ -884,8 +928,10 @@ export class BoardScene extends Phaser.Scene {
         this.facing = Math.sign(dx);
         this.player.setFlipX(this.facing < 0);
         this.view = 'side';
-      } else if (dy < 0) this.view = 'back';
-      else if (dy > 0) this.view = 'front';
+      } else if (dy !== 0) {
+        this.view = dy < 0 ? 'back' : 'front';
+        if (this.diorama) this.player.setFlipX(false);
+      }
       const p = this.pos(next.p);
       if (teleport) {
         tasks.push(this.animateTeleport(p, next));
@@ -1034,6 +1080,19 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.explode(12, p.x, p.y);
         break;
       case Obj.DIRT:
+        if (this.diorama) {
+          this.chunks.setParticleTint(0xc18a5b);
+          this.chunks.explode(3, p.x, p.y + this.cs * .12);
+          const crack = this.add.image(p.x, p.y, 'diorama:crack').setDepth(DEPTH.obj + 1);
+          crack.setDisplaySize(this.cs, this.cs);
+          this.sceneryFx.set(crack, img);
+          this.tweens.add({ targets: [img, crack], alpha: 0, duration: 105, onComplete: () => {
+            this.sceneryFx.delete(crack);
+            crack.destroy();
+            img.destroy();
+          }});
+          return;
+        }
         this.chunks.setParticleTint(tint(pal.dirt));
         this.chunks.explode(4, p.x, p.y + this.cs * 0.18);
         break;
@@ -1285,7 +1344,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** Reconstrói sem animação (desfazer, reiniciar). */
   snap(state: State) {
-    this.loadBoard(state, this.region);
+    this.loadBoard(state, this.region, true, this.diorama);
   }
 
   /** Atualização imediata, usada no desfazer (mais rápido que recarregar). */
@@ -1352,6 +1411,7 @@ export class BoardScene extends Phaser.Scene {
 
   private clearTurnCues() {
     this.clearRewindGhost();
+    this.clearDioramaFx();
     const cue = this.exitCue;
     this.exitCue = undefined;
     if (!cue) return;
@@ -1359,11 +1419,35 @@ export class BoardScene extends Phaser.Scene {
     cue.destroy();
   }
 
+  private clearDioramaFx() {
+    for (const [crack, dirt] of this.sceneryFx) {
+      this.tweens.killTweensOf([crack, dirt]);
+      crack.destroy();
+      dirt.destroy();
+    }
+    this.sceneryFx.clear();
+    if (this.openingLeaf) {
+      this.tweens.killTweensOf(this.openingLeaf);
+      this.openingLeaf.destroy();
+      this.openingLeaf = undefined;
+    }
+  }
+
   private showExitCue(state: State) {
     const i = state.floor.indexOf(Floor.EXIT);
     if (i < 0) return;
     this.exitCue?.destroy();
     const p = this.pos(i);
+    if (this.diorama && !prefersReducedMotion()) {
+      // A célula já está aberta nas regras, mesmo enquanto a folha sobe.
+      const door = this.add.image(p.x, p.y - this.cs * .08, 'diorama:doorPanel').setOrigin(.5, .30).setDepth(DEPTH.obj + 2);
+      door.setDisplaySize(this.cs, this.cs).setAlpha(.93);
+      this.openingLeaf = door;
+      this.tweens.add({ targets: door, displayHeight: this.cs * .54, alpha: 0, duration: 280, ease: 'Sine.easeOut', onComplete: () => {
+        if (this.openingLeaf === door) this.openingLeaf = undefined;
+        door.destroy();
+      }});
+    }
     const ring = this.add.image(p.x, p.y, 'ring').setDepth(DEPTH.fx)
       .setDisplaySize(this.cs * 0.92, this.cs * 0.92).setTint(0x8fffc4).setAlpha(0.85);
     this.exitCue = ring;
@@ -1486,9 +1570,9 @@ export class BoardScene extends Phaser.Scene {
     g.clear();
     g.fillStyle(0x000000, 0.45);
     g.fillRoundedRect(x - pad * 0.3, y + pad * 0.8, fw + pad * 0.6, fh + pad * 0.6, r);
-    g.fillStyle(0x0b1420, 1);
+    g.fillStyle(this.diorama ? 0x354138 : 0x0b1420, 1);
     g.fillRoundedRect(x, y, fw, fh, r);
-    g.lineStyle(Math.max(2, pad * 0.35), 0x2e4058, 1);
+    g.lineStyle(Math.max(2, pad * 0.35), (this.diorama ? 0x83845f : 0x2e4058), 1);
     g.strokeRoundedRect(x, y, fw, fh, r);
     g.lineStyle(Math.max(1.5, pad * 0.2), this.modeColor, 0.9);
     g.strokeRoundedRect(x + pad * 0.45, y + pad * 0.45, fw - pad * 0.9, fh - pad * 0.9, r * 0.8);
@@ -1513,7 +1597,7 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.emitParticleAt(p.x, p.y, 1);
       }
     }
-    if (!reduced && exitOpen(this.state)) {
+    if (!reduced && !this.diorama && exitOpen(this.state)) {
       const e = this.state.floor.indexOf(Floor.EXIT);
       if (e >= 0 && Math.random() < 0.6) {
         const p = this.pos(e);

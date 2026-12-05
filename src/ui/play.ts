@@ -7,6 +7,7 @@ import { MECHANICS, mechanicsIn } from '../core/mechanics.ts';
 import { hashSeed, Rng } from '../core/rng.ts';
 import type { DeathReason, Dir, GameEvent, Level, RegionId, State } from '../core/types.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
+import { DIORAMA_LEVEL } from '../game/diorama.ts';
 import { BoardScene } from '../game/BoardScene.ts';
 import { CAMPAIGN, refreshUnlocks, starsFor } from '../game/campaign.ts';
 import { REGION_ORDER } from '../game/regions.ts';
@@ -74,7 +75,7 @@ const MODE_LOOK: Record<Mode, { label: string; icon: ActionIcon; color: string }
 
 const BOARD_BG: Record<RegionId, string> = { forest: 'scenes/forest-board.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
 
-export function setBoardBackground(region: RegionId, editor = false) {
+export function setBoardBackground(region: RegionId, editor = false, diorama = false) {
   const root = $('#game-root');
   const illustrated = region === 'ruins' || region === 'hive';
   const forestShade = editor
@@ -85,7 +86,9 @@ export function setBoardBackground(region: RegionId, editor = false) {
     ? 'rgba(5,9,18,.83), rgba(5,9,18,.46) 42%, rgba(5,9,18,.72)'
     : region === 'forest' ? forestShade : standardShade;
   root.classList.toggle('illustrated', illustrated);
-  root.style.backgroundImage = `linear-gradient(180deg, ${shade}), url(assets/ui/${BOARD_BG[region]})`;
+  root.style.backgroundImage = diorama
+    ? 'linear-gradient(180deg, #10172130, #1017215c), url(assets/ui/diorama/bosque.svg)'
+    : `linear-gradient(180deg, ${shade}), url(assets/ui/${BOARD_BG[region]})`;
 }
 
 let scene: BoardScene;
@@ -352,7 +355,8 @@ function start(level: Level) {
   $('#hud').dataset.mode = mode;
   $('#hud').style.setProperty('--mode', MODE_LOOK[mode].color);
   scene.setModeColor(MODE_LOOK[mode].color);
-  setBoardBackground(region);
+  const diorama = mode === 'campaign' && level.id === DIORAMA_LEVEL;
+  setBoardBackground(region, false, diorama);
   const tip = $('#tip-banner');
   const tipText =
     mode === 'daily'
@@ -372,7 +376,7 @@ function start(level: Level) {
   setMusicScene('game');
   hud();
   relayout();
-  scene.loadBoard(session.state, region);
+  scene.loadBoard(session.state, region, true, diorama);
   if (mode !== 'daily' && mode !== 'special') introduce(level, session.state);
   stopClock();
   armTick();

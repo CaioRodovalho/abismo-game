@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 940" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <radialGradient id="light" cx=".5" cy=".30" r=".65"><stop stop-color="#6e8553"/><stop offset=".49" stop-color="#354e44"/><stop offset="1" stop-color="#171f2b"/></radialGradient>
+  <linearGradient id="trunk" x2="1" y2=".6"><stop stop-color="#423d34"/><stop offset=".58" stop-color="#2a2e2d"/><stop offset="1" stop-color="#172129"/></linearGradient>
+  <linearGradient id="ground" x2=".4" y2="1"><stop stop-color="#445247"/><stop offset="1" stop-color="#172431"/></linearGradient>
+  <linearGradient id="moss" x2=".3" y2="1"><stop stop-color="#73875c"/><stop offset="1" stop-color="#314637"/></linearGradient>
+  <path id="leaf" d="M0 0q12-16 30-13Q18 4 0 0Z"/>
+ </defs>
+ <path fill="url(#light)" d="M0 0h540v940H0z"/>
+ <path d="M38 3 204 417 109 5Zm145 0L246 419 230 5ZM331 0l-47 394L386 0Z" fill="#bad196" opacity=".10"/>
+ <g fill="#2a4743" opacity=".55">
+  <path d="M64 0h49l-12 71 6 169 32 66-43-41-24 86 5-105ZM432 0h46l-5 213 33 66-58-19-16 60-3-93ZM153 0h25l-3 138 26 41-29-18-10 152-12-148-28-45 31 19Z"/>
+  <path d="M363 0h24l-4 148 29-35-31 65 9 81-16 111-8-189-27-47 23 13Z"/>
+ </g>
+ <path d="M0 487q83-69 176-41t185 0 179-13v507H0Z" fill="url(#ground)"/>
+ <g fill="url(#trunk)">
+  <path d="M0 0h104C87 46 58 125 65 212c5 64 27 122 14 207-8 55-31 104-18 159 9 38 33 75 73 116C71 682 48 661 24 639l-24 3Z"/>
+  <path d="M490 0h50v723c-23-22-48-22-119 22 33-52 56-105 52-160-8-101-20-150-8-245 8-75 31-145 16-258z"/>
+  <path d="M40 126c30-45 55-59 124-77-33 21-70 62-99 121zM514 92c-31-32-63-42-120-55 50 35 75 56 87 99z"/>
+ </g>
+ <g fill="none" stroke="#8c7b55" opacity=".32" stroke-linecap="round">
+  <path stroke-width="6" d="M65 4C37 81 25 158 42 229s14 145-8 218c-27 99 7 160 55 222M503 15c22 130-15 248-23 330s7 180 8 261c1 53-17 93-40 110"/>
+  <path stroke-width="4" d="M9 734q75-34 144 38 42 36 74 39M535 770q-71-36-142 25-30 24-83 27"/>
+ </g>
+ <g fill="#405746" opacity=".85"><path d="M0 717q47-46 99 28-45-15-99 12zm540 23q-40-52-97 11 47-16 97 7z"/><path d="M0 855q48-49 115-27t112 65L0 940zm540 36q-48-48-107-19t-93 49l200 19z"/></g>
+ <g fill="url(#moss)">
+  <use href="#leaf" transform="translate(10 105) rotate(-31) scale(2.2)"/><use href="#leaf" transform="translate(28 131) rotate(38) scale(1.65)"/><use href="#leaf" transform="translate(528 108) rotate(196) scale(2.25)"/><use href="#leaf" transform="translate(526 135) rotate(142) scale(2)"/>
+  <use href="#leaf" transform="translate(25 805) rotate(-66) scale(2.15)"/><use href="#leaf" transform="translate(39 801) rotate(-28) scale(2.2)"/><use href="#leaf" transform="translate(495 812) rotate(212) scale(2.4)"/><use href="#leaf" transform="translate(527 822) rotate(244) scale(2)"/>
+ </g>
+ <g fill="#d2de9a" opacity=".40"><circle cx="188" cy="185" r="3"/><circle cx="398" cy="223" r="2"/><circle cx="130" cy="305" r="2"/><circle cx="351" cy="306" r="3"/><circle cx="82" cy="816" r="2"/><circle cx="446" cy="805" r="3"/><circle cx="372" cy="873" r="2"/></g>
+</svg>
