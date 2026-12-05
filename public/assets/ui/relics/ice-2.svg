@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" style="--mid:#9ff7ff;--hi:#ffffff;--lo:#4a6fd0">
+<defs>
+  <linearGradient id="body" x1="12%" y1="8%" x2="86%" y2="100%"><stop stop-color="#ffffff"/><stop offset=".42" stop-color="#9ff7ff"/><stop offset="1" stop-color="#4a6fd0"/></linearGradient>
+  <radialGradient id="light" cx="36%" cy="27%" r="75%"><stop stop-color="#ffffff"/><stop offset=".58" stop-color="#9ff7ff"/><stop offset="1" stop-color="#4a6fd0"/></radialGradient>
+</defs>
+<path d="M20 87 13 44l24 13 10-32 17 21 17-21 10 32 24-13-7 43-11 17H32z" fill="url(#body)" stroke="#22335e" stroke-width="5" stroke-linejoin="round"/><path d="M22 78q42 15 84 0l-6 19H28z" fill="#6a77c5" stroke="#31477c" stroke-width="4" stroke-linejoin="round"/><path d="m64 51 14 18-14 17-14-17z" fill="url(#light)" stroke="#495faa" stroke-width="3" stroke-linejoin="round"/><path d="m27 64 12 7m49 0 12-7" fill="none" stroke="var(--hi)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/><path d="M64 16q1.5 7.5 9 9q-7.5 1.5 -9 9q-1.5 -7.5 -9 -9q7.5 -1.5 9 -9z" fill="var(--hi)"/>
+</svg>

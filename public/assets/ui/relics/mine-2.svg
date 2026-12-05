@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" style="--mid:#ffd84a;--hi:#fffbe0;--lo:#b06a00">
+<defs>
+  <linearGradient id="body" x1="12%" y1="8%" x2="86%" y2="100%"><stop stop-color="#fffbe0"/><stop offset=".42" stop-color="#ffd84a"/><stop offset="1" stop-color="#b06a00"/></linearGradient>
+  <radialGradient id="light" cx="36%" cy="27%" r="75%"><stop stop-color="#fffbe0"/><stop offset=".58" stop-color="#ffd84a"/><stop offset="1" stop-color="#b06a00"/></radialGradient>
+</defs>
+<path d="m13 74 13-29 30-4 14-20 28 9 19 27-8 32-22 18-48 2z" fill="url(#body)" stroke="#64441a" stroke-width="5" stroke-linejoin="round"/><path d="m26 45 30-4 13 17-16 18-40-2zm43 13 29-28 19 27-20 13z" fill="url(#light)" stroke="none" stroke-width="4" stroke-linejoin="round"/><path d="m53 76 22 8 22-14 12 19-22 18-48 2z" fill="var(--lo)" stroke="none" stroke-width="4" stroke-linejoin="round"/><path d="m26 45 14 20 13 11m3-35 13 17 6 26m22-14 20-13" fill="none" stroke="var(--hi)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="1"/><path d="M25 22q1.5 4.5 6 6q-4.5 1.5 -6 6q-1.5 -4.5 -6 -6q4.5 -1.5 6 -6z" fill="var(--hi)"/><path d="M102 10q1.5 6.5 8 8q-6.5 1.5 -8 8q-1.5 -6.5 -8 -8q6.5 -1.5 8 -8z" fill="var(--hi)"/>
+</svg>

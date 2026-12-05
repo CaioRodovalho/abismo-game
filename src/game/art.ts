@@ -1071,17 +1071,6 @@ export function pickIcon(pickId: string, size = 160): string {
   return url;
 }
 
-/** Ícone de relíquia desenhado como cristal (data URL). */
-export function relicIcon(colors: [string, string, string], size = 128): string {
-  const [cv, c] = canvas(size, size);
-  c.scale(size / 64, size / 64);
-  A.useContext(c, 'crystal');
-  A.artGlow(32, 32, 30, colors[0] + '88');
-  A.artCrystal(32, 33, 40, 46, colors[0], colors[1], colors[2]);
-  A.artSpark(16, 14, 5, '#fff');
-  return cv.toDataURL('image/png');
-}
-
 /** Miniatura de uma caverna (tela do puzzle diário). */
 export function boardPreview(rows: string[], region: RegionId, cell = 26): string {
   const h = rows.length;

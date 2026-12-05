@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" style="--mid:#d6cfb4;--hi:#fffbea;--lo:#6e6448">
+<defs>
+  <linearGradient id="body" x1="12%" y1="8%" x2="86%" y2="100%"><stop stop-color="#fffbea"/><stop offset=".42" stop-color="#d6cfb4"/><stop offset="1" stop-color="#6e6448"/></linearGradient>
+  <radialGradient id="light" cx="36%" cy="27%" r="75%"><stop stop-color="#fffbea"/><stop offset=".58" stop-color="#d6cfb4"/><stop offset="1" stop-color="#6e6448"/></radialGradient>
+</defs>
+<path d="M20 108q12-14 13-36C35 47 56 20 107 18c-1 19-5 31-12 42l-15 3 10 4-26 19-17 2-9 13z" fill="url(#body)" stroke="#454155" stroke-width="5" stroke-linejoin="round"/><path d="M22 108 92 30m-56 49 18 1m-6-14 16-2m1-18 13-2" fill="none" stroke="var(--lo)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/><path d="m40 62 8 4-1 11 12 6m20-43 3 6 8-1" fill="none" stroke="var(--hi)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/><path d="M107 25q1.5 4.5 6 6q-4.5 1.5 -6 6q-1.5 -4.5 -6 -6q4.5 -1.5 6 -6z" fill="var(--hi)"/>
+</svg>

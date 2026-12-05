@@ -142,7 +142,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.1.1';
+const VERSION = '9.1.2';
 const UI = (n: string) => `assets/ui/${n}`;
 const MODE_ART: Record<Feature, string> = {
   infinite: 'mode-infinite.webp',
@@ -1751,7 +1751,7 @@ function regionsBody() {
 }
 
 function relicsBody() {
-  return `<p class="muted center" style="margin:0">Relíquias aparecem no Modo Infinito. Completar a coleção de uma região dá ${RELIC_SET_GEMS} 💎; repetidas dão ${RELIC_DUP_GEMS} 💎.</p>
+  return `<p class="muted center" style="margin:0">Ganhe ${RELIC_SET_GEMS} diamantes ao completar uma região e ${RELIC_DUP_GEMS} por relíquia repetida.</p>
     <div class="points-row slab"><img src="${UI('badge-crystal.png')}" alt=""><div class="grow"><small>Relíquias encontradas</small><b>${relicsFound()}/${RELICS.length}</b></div></div>
     ${REGION_ORDER.map((r) => {
       const list = RELICS.filter((x) => x.region === r);
@@ -1762,7 +1762,7 @@ function relicsBody() {
           .map((x) => {
             const n = save.relics[x.id] ?? 0;
             const rc = RARITY[RELIC_RARITY[x.rarity]].color;
-            return `<div class="relic ${n ? '' : 'missing'}" style="--rc:${rc}"><img src="${relicArt(x)}" alt=""><b>${n ? x.name : '???'}</b><small>${RARITY[RELIC_RARITY[x.rarity]].name}${n > 1 ? ` · ×${n}` : ''}</small></div>`;
+            return `<div class="relic ${n ? '' : 'missing'}" style="--rc:${rc}"><img src="${relicArt(x)}" alt="" width="64" height="64" loading="lazy" decoding="async"><b>${n ? x.name : '???'}</b><small>${RARITY[RELIC_RARITY[x.rarity]].name}${n > 1 ? ` · ×${n}` : ''}</small></div>`;
           })
           .join('')}</div>
       </section>`;
