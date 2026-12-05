@@ -142,7 +142,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.1.3';
+const VERSION = '9.1.4';
 const UI = (n: string) => `assets/ui/${n}`;
 const MODE_ART: Record<Feature, string> = {
   infinite: 'mode-infinite.webp',

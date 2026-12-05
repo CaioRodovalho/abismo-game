@@ -756,16 +756,17 @@ img.bolt {
   transform: none;
 }
 
-/* Camadas da terra. */
+/* O fundo da Descida é independente da arte do cabeçalho e do tabuleiro. */
 .dz-layer {
   --l1: #2a2116;
   --l2: #17130d;
-  --peb: rgba(255, 220, 170, 0.05);
+  --descent-art: none;
   position: relative;
   padding: 6px 0 10px;
   background:
-    radial-gradient(circle at 20% 30%, var(--peb) 0 3px, transparent 4px) 0 0 / 46px 52px,
-    radial-gradient(circle at 70% 70%, var(--peb) 0 2px, transparent 3px) 0 0 / 38px 44px,
+    linear-gradient(180deg, var(--l1) 0, color-mix(in srgb, var(--l1) 36%, transparent) 7%, transparent 22%, transparent 83%, var(--l2) 100%),
+    linear-gradient(90deg, #07121712, #10172036 27%, #0b131a54 50%, #10172036 73%, #07121712),
+    var(--descent-art) top center / 100% 100% no-repeat,
     linear-gradient(180deg, var(--l1), var(--l2));
 }
 .dz-layer::before {
@@ -776,44 +777,50 @@ img.bolt {
   background: var(--l1);
   clip-path: polygon(0 100%, 0 40%, 6% 70%, 13% 20%, 21% 60%, 29% 10%, 37% 55%, 46% 25%, 54% 70%, 62% 15%, 71% 55%, 79% 30%, 87% 75%, 94% 35%, 100% 60%, 100% 100%);
 }
-/* O Bosque tem corte próprio na trilha, independente do fundo do tabuleiro.
-   A luz fica nas margens para preservar a leitura dos nós em toda a curva. */
-.dz-layer.dz-forest {
+.dz-forest {
   --l1: #29251d;
   --l2: #152323;
-  background:
-    linear-gradient(180deg, #29251d 0, #201f1966 6%, transparent 21%, transparent 86%, #152323 100%),
-    linear-gradient(90deg, #07171718, #11191445 27%, #10171259 50%, #11191445 73%, #07171718),
-    url('/assets/ui/scenes/forest-descent.webp') top center / 100% 100% no-repeat,
-    linear-gradient(180deg, var(--l1), var(--l2));
-}
-.dz-forest + .dz-ice::before {
-  background: linear-gradient(180deg, #152323, var(--l1));
+  --descent-art: url('/assets/ui/scenes/forest-descent.webp');
 }
 .dz-ice {
   --l1: #142a40;
   --l2: #0b1828;
-  --peb: rgba(190, 230, 255, 0.07);
+  --descent-art: url('/assets/ui/scenes/ice-descent.webp');
 }
 .dz-fire {
   --l1: #2e1512;
   --l2: #1a0b0b;
-  --peb: rgba(255, 140, 80, 0.07);
+  --descent-art: url('/assets/ui/scenes/fire-descent.webp');
 }
 .dz-crystal {
   --l1: #22183d;
   --l2: #110c22;
-  --peb: rgba(200, 150, 255, 0.08);
+  --descent-art: url('/assets/ui/scenes/crystal-descent.webp');
+}
+.dz-fungi {
+  --l1: #163433;
+  --l2: #0b2027;
+  --descent-art: url('/assets/ui/scenes/fungi-descent.webp');
+}
+.dz-mine {
+  --l1: #352819;
+  --l2: #211a16;
+  --descent-art: url('/assets/ui/scenes/mine-descent.webp');
+}
+.dz-shadow {
+  --l1: #1d1933;
+  --l2: #0e1322;
+  --descent-art: url('/assets/ui/scenes/shadow-descent.webp');
 }
 .dz-ruins {
   --l1: #173330;
   --l2: #0e201f;
-  --peb: rgba(145, 244, 216, 0.08);
+  --descent-art: url('/assets/ui/scenes/ruins-descent.webp');
 }
 .dz-hive {
   --l1: #392315;
   --l2: #20140e;
-  --peb: rgba(255, 199, 108, 0.09);
+  --descent-art: url('/assets/ui/scenes/hive-descent.webp');
 }
 .dz-head {
   display: flex;

@@ -3,7 +3,7 @@
  * Páginas: rede primeiro, cache se estiver offline. Arquivos do jogo: cache primeiro
  * (os nomes têm hash, então nunca ficam velhos). Outros domínios (Supabase) passam direto.
  */
-const CACHE = 'abismo-v9.1.3-descida';
+const CACHE = 'abismo-v9.1.4-biomas';
 
 self.addEventListener('install', () => self.skipWaiting());
 
