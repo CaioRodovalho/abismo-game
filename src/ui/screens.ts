@@ -113,7 +113,7 @@ import { dailyShareText, inviteLink, shareText, SITE } from './share.ts';
 import { accountSlot, fillAccount, googleButton, guestLoss, guestModal, startGoogle } from './accountUi.ts';
 import { account, guestDaysLeft } from '../online/account.ts';
 import { creativePage, fillFriendCaves } from './creative.ts';
-import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
+import { $, $$, artIcon, closeModal, esc, hideScreen, mechanicIcon, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
 import { canInstall, installSheet, isStandalone, maybeOfferInstall } from './install.ts';
 import { nav } from './nav.ts';
@@ -141,6 +141,13 @@ import {
 
 const VERSION = '9.1';
 const UI = (n: string) => `assets/ui/${n}`;
+const MODE_ART: Record<Feature, string> = {
+  infinite: 'mode-infinite.webp',
+  daily: 'mode-daily.webp',
+  specials: 'mode-weekly.webp',
+  together: 'mode-coop.webp',
+  creative: 'mode-creative.webp',
+};
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
 /** Metros de profundidade por fase (régua da Descida). */
@@ -555,6 +562,7 @@ export function home(focus?: RegionId, atTrail = false) {
   let g0 = 0;
   const layers = REGION_ORDER.map((r) => {
     const def = REGIONS[r];
+    const art = r === 'ruins' || r === 'hive' ? `;--region-art:url('${new URL(UI(`region-${r}.webp`), document.baseURI)}')` : '';
     const list = CAMPAIGN[r];
     const open = save.unlocked.includes(r);
     const startG = g0;
@@ -592,7 +600,7 @@ export function home(focus?: RegionId, atTrail = false) {
       open && r === here.region
         ? `<div class="dz-me" style="left:${nodeX(gHere)}%;top:${here.index * ROW + ROW / 2}px"><span class="dz-light"></span><canvas data-puppet data-size="78" data-frame="-4,-6,72"></canvas></div>`
         : '';
-    return `<section class="dz-layer dz-${r} ${open ? '' : 'sealed'}" data-region="${r}" style="--ac:${def.accent}">
+    return `<section class="dz-layer dz-${r} ${open ? '' : 'sealed'}" data-region="${r}" style="--ac:${def.accent}${art}">
       <header class="dz-head">
         <img class="dz-medal" src="${UI(`medal-${r}.webp`)}" alt="">
         <div class="dz-title"><h2>${def.name}</h2><p>${startG * METERS} a ${(g0 - 1) * METERS} m de profundidade</p></div>
@@ -623,7 +631,7 @@ export function home(focus?: RegionId, atTrail = false) {
            <span class="dz-door-stat">${REGIONS[here.region].name} · fase ${here.index + 1}</span>
          </button>
          <button class="dz-door d-inf" data-act="infinito">
-           <img src="${UI('exp-ruins.webp')}" alt="">
+           <img src="${UI(MODE_ART.infinite)}" alt="">
            <b>Infinito</b><small>Tudo misturado, sem fim</small>
            <span class="dz-door-stat">${save.infiniteBest ? `Recorde: caverna ${save.infiniteBest}` : 'Sem recorde ainda'}</span>
            <span class="dz-door-stat">${BOLT}1 por descida</span>
@@ -715,7 +723,7 @@ function regionMechanics(r: RegionId) {
 function mechChips(r: RegionId) {
   const list = regionMechanics(r);
   return list.length
-    ? `<div class="rn-mechs">${list.map((m) => `<span class="rn-mech"><i>${m.icon}</i>${m.name}</span>`).join('')}</div>`
+    ? `<div class="rn-mechs">${list.map((m) => `<span class="rn-mech"><i>${mechanicIcon(m)}</i>${m.name}</span>`).join('')}</div>`
     : '';
 }
 
@@ -915,7 +923,7 @@ function fillHardest(box: HTMLElement) {
     if (!list) return void (box.innerHTML = offlineNote());
     const rows = list.map((st) => ({ st, at: findLevel(st.level_id) })).filter((x) => x.at);
     if (!rows.length) {
-      box.innerHTML = `<section class="slab center"><p style="font-size:40px;margin:0">🏔</p><p class="muted" style="margin:6px 0 0">Ainda não há jogadas suficientes. Quando pelo menos 2 pessoas jogarem a mesma fase, ela aparece aqui.</p></section>`;
+      box.innerHTML = `<section class="slab center hard-empty">${artIcon('icon-feared.webp')}<p class="muted" style="margin:6px 0 0">Ainda não há jogadas suficientes. Quando pelo menos 2 pessoas jogarem a mesma fase, ela aparece aqui.</p></section>`;
       return;
     }
     const me = myProfile()?.id;
@@ -1013,26 +1021,26 @@ export function modesPage() {
          )
          .join('')}
        <button class="chal c-daily" data-act="daily">
-         <img src="${UI('mode-puzzle.png')}" alt="">
+         <span class="chal-art"><img src="${UI(MODE_ART.daily)}" alt=""></span>
          <span class="chal-text"><small class="chal-tag">Todo dia</small><b>Puzzle do dia</b><small>${dailyLine}</small><em>Aposte 💎${DAILY_ENTRY} · ganhe 💎${DAILY_REWARD.toLocaleString('pt-BR')}</em></span>
          <span class="chal-cta">${dailyCta}</span>
          ${daily === 'none' ? '<span class="badge-dot">!</span>' : ''}
        </button>
        <button class="chal c-week" data-act="specials">
-         <img src="${UI('event-guardian.png')}" alt="">
+         <span class="chal-art"><img src="${UI(MODE_ART.specials)}" alt=""></span>
          <span class="chal-text"><small class="chal-tag">Toda semana</small><b>Desafios da semana</b><small>${specials ? `${specials} disponíve${specials > 1 ? 'is' : 'l'} hoje` : 'Todos jogados hoje'}</small><em>Cada um: 3 câmaras com regras especiais</em></span>
          <span class="chal-cta">${specials ? 'Jogar ›' : 'Ver ›'}</span>
          ${specials ? `<span class="badge-dot">${specials}</span>` : ''}
        </button>
 
        <button class="chal c-coop" data-act="together">
-         <span class="chal-duo" aria-hidden="true"><i>⛏</i><i>⛏</i></span>
+         <span class="chal-art"><img src="${UI(MODE_ART.together)}" alt=""></span>
          <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Jogar junto</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Modo Dupla: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
          <span class="chal-cta">${inRoom() ? 'Sala ›' : 'Jogar ›'}</span>
        </button>
 
        <button class="chal c-creative" data-act="creative">
-         <span class="chal-tools" aria-hidden="true">🛠</span>
+         <span class="chal-art"><img src="${UI(MODE_ART.creative)}" alt=""></span>
          <span class="chal-text"><small class="chal-tag">Crie e compartilhe</small><b>Modo Criativo</b><small>Monte uma caverna e desafie seus amigos</small><em>${save.creative.drafts.length} rascunho${save.creative.drafts.length === 1 ? '' : 's'} · todas as peças liberadas</em></span>
          <span class="chal-cta">Criar ›</span>
        </button>
@@ -1226,7 +1234,7 @@ function infinitePage() {
     { tab: 'home', key: 'infinite', back: () => home(), title: 'Modo Infinito', sub: 'Todas as regiões e mecânicas misturadas. Até onde você consegue descer?' },
     `<div class="mx-col">
        <div class="slab inf-best">
-         <img src="${UI('exp-ruins.webp')}" alt="">
+         <img src="${UI(MODE_ART.infinite)}" alt="">
          <span><small>Seu recorde</small><b>${save.infiniteBest ? `Caverna ${save.infiniteBest}` : 'Nenhum ainda'}</b></span>
        </div>
        <ul class="facts">
@@ -1732,14 +1740,14 @@ function regionsBody() {
           ? `<button class="btn stone small" data-act="goto" data-r="${r}">Ir para a fase ${st.done + 1}</button>`
           : `<small class="muted">${prev ? `Libera com ${def.unlockAfter} fases em ${REGIONS[prev].name}` : ''}</small>`;
     return `<div class="rg ${st.finished ? 'fin' : st.open ? 'going' : 'sealed'}" style="--ac:${def.accent}">
-      <div class="rg-medal"><img src="${UI(REGION_THUMB[r])}" alt="">${st.crown ? '<i class="rg-crown">👑</i>' : st.finished ? '<i class="rg-check">✔</i>' : st.open ? '' : '<i class="lock"></i>'}</div>
+      <div class="rg-medal"><img src="${UI(REGION_THUMB[r])}" alt="">${st.crown ? `<i class="rg-crown">${artIcon('icon-crown.webp')}</i>` : st.finished ? '<i class="rg-check">✔</i>' : st.open ? '' : '<i class="lock"></i>'}</div>
       <div class="rg-text">
         <b>${def.name}</b>${status}
         <div class="bar ${st.finished ? 'green' : ''}"><i style="width:${(st.done / st.total) * 100}%"></i><span>${st.done}/${st.total} fases · ★ ${st.stars}/${st.total * 3}</span></div>
         ${st.claimed || st.claimable ? '' : `<small class="muted">Prêmio ao concluir: 💎 ${st.ach?.reward ?? 0}</small>`}
         ${
           st.open
-            ? `<div class="rg-mastery ${st.crown ? 'got' : ''}"><span>👑 Maestria</span><small>${st.crown ? 'Coroa conquistada' : `3 estrelas em todas · ★ ${st.stars}/${st.total * 3} · 💎 ${MASTERY_GEMS}`}</small>${
+            ? `<div class="rg-mastery ${st.crown ? 'got' : ''}"><span>${artIcon('icon-crown.webp')} Maestria</span><small>${st.crown ? 'Coroa conquistada' : `3 estrelas em todas · ★ ${st.stars}/${st.total * 3} · 💎 ${MASTERY_GEMS}`}</small>${
                 st.crownReady ? `<button class="btn gold small glow" data-act="crown" data-r="${r}">Pegar a coroa · 💎 +${MASTERY_GEMS}</button>` : ''
               }</div>`
             : ''
@@ -1797,7 +1805,7 @@ function cardsBody() {
 
 function guideBody() {
   const seen = Object.entries(MECHANICS).filter(([k]) => save.seenMechanics.includes(k));
-  return `<section class="slab">${seen.map(([, m]) => `<div class="mech"><span class="mech-icon">${m.icon}</span><div><b>${m.name}</b><p>${m.desc}</p></div></div>`).join('') || '<p class="center muted">Cada mecânica nova que você encontrar nas Fases fica anotada aqui.</p>'}</section>`;
+  return `<section class="slab">${seen.map(([, m]) => `<div class="mech"><span class="mech-icon">${mechanicIcon(m)}</span><div><b>${m.name}</b><p>${m.desc}</p></div></div>`).join('') || '<p class="center muted">Cada mecânica nova que você encontrar nas Fases fica anotada aqui.</p>'}</section>`;
 }
 
 /** Aba Perfil: só o seu perfil (explorador, números, amigos) e atalhos para a coleção. */
@@ -1814,7 +1822,7 @@ function profilePage() {
        <canvas data-puppet data-size="132" data-frame="-2,-2,68"></canvas>
        <div class="pf-id">
          <button class="pf-name" data-act="rename">${esc(save.name || 'Explorador')} <span aria-label="Mudar nome">✎</span></button>
-         <button class="pf-title" data-act="titles">🏅 ${titleOf(total).name}${titleOf(total).next ? `<small>próximo: ${titleOf(total).next!.name} · faltam ${titleOf(total).next!.need} ★</small>` : ''}</button>
+         <button class="pf-title" data-act="titles"><span>${artIcon('icon-title.webp')} ${titleOf(total).name}</span>${titleOf(total).next ? `<small>próximo: ${titleOf(total).next!.name} · faltam ${titleOf(total).next!.need} ★</small>` : ''}</button>
          <p>Nível ${x.lv} · ${x.rest}/${x.need} XP</p>
          <div class="bar"><i style="width:${(x.rest / x.need) * 100}%"></i></div>
          <small class="muted">${esc(skinById(save.skin).name)} · ${esc(pickById(save.pick).name)}</small>
@@ -1854,7 +1862,7 @@ function titlesModal() {
   const total = totalStars();
   const mine = titleOf(total).name;
   openModal(
-    `<small class="eyebrow">Títulos</small><h2>🏅 ${mine}</h2>
+    `<small class="eyebrow">Títulos</small><h2>${artIcon('icon-title.webp')} ${mine}</h2>
      <p class="muted small">Ganhe estrelas nas Fases para subir de título. Ele aparece no seu perfil e no ranking.</p>
      <ul class="title-list">${TITLES.map(([need, name]) => `<li class="${total >= need ? 'got' : ''} ${name === mine ? 'cur' : ''}"><span>${total >= need ? '✔' : '🔒'} ${name}</span><small>★ ${need}</small></li>`).join('')}</ul>
      <button class="btn gold" data-act="ok" style="width:100%">Fechar</button>`,
@@ -2494,7 +2502,7 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
     },
     `<div class="mx-col">
        <div class="seg" role="tablist"><button class="${tab === 'friends' ? 'on' : ''}" data-act="ftab" data-t="friends">Amigos${pendingRequests.length ? ` <span class="badge-dot inline">${pendingRequests.length}</span>` : ''}</button><button class="${tab === 'global' ? 'on' : ''}" data-act="ftab" data-t="global">Ranking geral</button></div>
-       ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}<button class="${metric === 'hard' ? 'on' : ''}" data-act="metric" data-m="hard">Fases 🏔</button></div>` : ''}
+       ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}<button class="${metric === 'hard' ? 'on' : ''}" data-act="metric" data-m="hard">Fases ${artIcon('icon-feared.webp')}</button></div>` : ''}
        ${guestDaysLeft() !== null ? `<div class="guest-note"><p>${guestLoss(guestDaysLeft()!)}</p>${googleButton('Salvar com Google')}</div>` : ''}
        <div data-friends><p class="muted center">Carregando…</p></div>
      </div>`,
@@ -2705,7 +2713,7 @@ function announceFeature(): boolean {
   setTimeout(() => {
     sfx('rare');
     openModal(
-      `<div class="reward-show"><span class="rays"></span><span class="rs-img" style="font-size:64px;display:grid;place-items:center">${FEATURES[f].icon}</span></div>
+      `<div class="reward-show"><span class="rays"></span><img class="rs-img portrait" src="${UI(MODE_ART[f])}" alt=""></div>
        <small class="eyebrow">🔓 Novo modo liberado</small><h2>${FEATURES[f].name}</h2>
        <p>${FEATURES[f].desc}</p>
        ${list.length > 1 ? `<p class="muted small">Também abriu: ${list.slice(0, -1).map((x) => FEATURES[x].name).join(', ')}.</p>` : ''}
@@ -2728,13 +2736,13 @@ function streakChip() {
   const st = playStreak();
   if (!st.days) return '';
   const risk = !st.today;
-  return `<button class="dz-streak ${risk ? 'risk' : 'lit'}" data-act="streak"><span class="fl">🔥</span><b>${st.days}</b><span>${st.days === 1 ? 'dia' : 'dias seguidos'}${risk ? ' · jogue hoje!' : ''}</span></button>`;
+  return `<button class="dz-streak ${risk ? 'risk' : 'lit'}" data-act="streak"><img class="fl" src="${UI('icon-streak.webp')}" alt=""><b>${st.days}</b><span>${st.days === 1 ? 'dia' : 'dias seguidos'}${risk ? ' · jogue hoje!' : ''}</span></button>`;
 }
 
 function streakModal() {
   const st = playStreak();
   openModal(
-    `<div class="reward-show"><span class="rays"></span><span class="rs-img" style="font-size:64px;display:grid;place-items:center">🔥</span></div>
+    `<div class="reward-show"><span class="rays"></span><img class="rs-img" src="${UI('icon-streak.webp')}" alt=""></div>
      <small class="eyebrow">Sequência</small><h2>${st.days} ${st.days === 1 ? 'dia' : 'dias seguidos'}</h2>
      <p>${st.today ? 'Hoje já contou! Volte amanhã e vença uma caverna para a chama crescer.' : 'Vença <b>qualquer caverna</b> hoje (Fases, Infinito, Puzzle do dia, desafios ou Jogar junto) para manter a sequência. Se pular um dia, ela volta para zero.'}</p>
      <p class="muted small">Seu recorde: ${st.best} ${st.best === 1 ? 'dia' : 'dias'}</p>
@@ -2762,7 +2770,7 @@ async function guestCheck(el: HTMLElement, prompted: boolean) {
   }
   if (slot) {
     slot.hidden = false;
-    slot.innerHTML = `<button class="dzg-btn" data-g="link"><span class="dzg-ic">☁️</span><span class="dzg-text"><b>Salve seu progresso</b><small>Conta temporária · ${days === 1 ? 'último dia' : `apagada em ${days} dias`}</small></span><i class="go">›</i></button>`;
+    slot.innerHTML = `<button class="dzg-btn" data-g="link"><img class="dzg-ic" src="${UI('icon-cloud.webp')}" alt=""><span class="dzg-text"><b>Salve seu progresso</b><small>Conta temporária · ${days === 1 ? 'último dia' : `apagada em ${days} dias`}</small></span><i class="go">›</i></button>`;
     slot.querySelector<HTMLButtonElement>('[data-g=link]')?.addEventListener('click', () => guestModal(days, false));
   }
   if (prompted) return;
@@ -2882,7 +2890,7 @@ export function friendProfilePage(id: string, back: () => void) {
         <canvas data-puppet data-size="132" data-frame="-2,-2,68" data-skin="${skin.id}" data-pick="${pick.id}"></canvas>
         <div class="pf-id">
           <h2 class="pf-name">${esc(p.name)}</h2>
-          <span class="pf-title">🏅 ${titleOf(p.stars ?? 0).name}</span>
+          <span class="pf-title"><span>${artIcon('icon-title.webp')} ${titleOf(p.stars ?? 0).name}</span></span>
           <p>${old ? 'Nível –' : `Nível ${p.level}`}</p>
           <small class="muted">${esc(skin.name)} · ${esc(pick.name)}</small>
         </div>

@@ -102,8 +102,17 @@ export class BoardScene extends Phaser.Scene {
     return this.ready;
   }
 
+  preload() {
+    this.load.image('wasp0', 'assets/ui/wasp-sprite-0.webp');
+    this.load.image('wasp1', 'assets/ui/wasp-sprite-1.webp');
+  }
+
   create() {
-    buildTextures({ add: (key, canvas) => this.textures.addCanvas(key, canvas) });
+    buildTextures({
+      add: (key, canvas) => {
+        if (!this.textures.exists(key)) this.textures.addCanvas(key, canvas);
+      },
+    });
     this.setOutfit('classic', 'basic');
     this.frame = this.add.graphics().setDepth(-1);
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');

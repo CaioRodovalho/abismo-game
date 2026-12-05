@@ -10,7 +10,7 @@ import { persist, save, type CaveDraft } from '../game/save.ts';
 import { caveRecords, cavesOf, lastError, countPlay, deleteCave, exploreCaves, MAX_PUBLISHED, publishCave, reportCave, submitCaveWin, type PublishedCave } from '../online/caves.ts';
 import { myProfile, onlineEnabled } from '../online/online.ts';
 import { $, closeModal, esc, hideScreen, openModal, toast } from './dom.ts';
-import { boardScene, playCreative, BOARD_BG } from './play.ts';
+import { boardScene, playCreative, setBoardBackground } from './play.ts';
 import { friendProfilePage, modesPage, page } from './screens.ts';
 
 /**
@@ -726,7 +726,7 @@ const onResize = () => (ed ? render() : undefined);
 function setBackground() {
   if (!ed) return;
   $('#app').style.setProperty('--accent', REGIONS[ed.draft.region].accent);
-  $('#game-root').style.backgroundImage = `linear-gradient(180deg, rgba(5,9,18,.8), rgba(5,9,18,.92)), url(assets/ui/${BOARD_BG[ed.draft.region]})`;
+  setBoardBackground(ed.draft.region, true);
 }
 
 function closeEditor(then: () => void = creativePage) {

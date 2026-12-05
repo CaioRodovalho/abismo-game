@@ -95,6 +95,11 @@ img[src$='.png']:not(.hard) {
 #game-root {
   background: #070d18 center / cover no-repeat;
 }
+@media (orientation: portrait) {
+  #game-root.illustrated {
+    background-position: center, right center;
+  }
+}
 .muted {
   color: var(--muted);
 }
@@ -774,6 +779,16 @@ img[src$='.png']:not(.hard) {
   background: radial-gradient(circle at 40% 30%, #3a5aa8, #10172a);
   box-shadow: 0 0 0 1.5px #c58a2c;
   font-size: 24px;
+}
+.art-icon {
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+  vertical-align: -0.2em;
+}
+.mech-icon .art-icon {
+  width: 34px;
+  height: 34px;
 }
 .mech b {
   display: block;

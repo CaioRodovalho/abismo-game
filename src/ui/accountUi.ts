@@ -2,7 +2,7 @@ import { levelInfo } from '../game/meta.ts';
 import type { SaveData } from '../game/save.ts';
 import { account, connectGoogle, guestDaysLeft, signOutGoogle } from '../online/account.ts';
 import { onlineEnabled } from '../online/online.ts';
-import { closeModal, esc, openModal, toast } from './dom.ts';
+import { artIcon, closeModal, esc, openModal, toast } from './dom.ts';
 
 /** Lugar da seção "Conta" numa tela (preenchida depois, quando a sessão responde). */
 export const accountSlot = () => (onlineEnabled() ? '<section class="slab acct" data-acct><p class="muted small">Carregando conta…</p></section>' : '');
@@ -35,7 +35,7 @@ export const googleButton = (text = 'Salvar progresso com Google') => `<button c
 /** Convite em tela cheia para entrar com o Google. */
 export function guestModal(days: number, first: boolean) {
   openModal(
-    `<div class="reward-show"><span class="rays"></span><span class="rs-img" style="font-size:64px;display:grid;place-items:center">☁️</span></div>
+    `<div class="reward-show"><span class="rays"></span><img class="rs-img" src="assets/ui/icon-cloud.webp" alt=""></div>
      <small class="eyebrow">Conta temporária</small>
      <h2>${first ? 'Guarde seu progresso' : `Sua conta some em ${dias(days)}`}</h2>
      <p>${guestLoss(days)}</p>
@@ -102,7 +102,7 @@ export function chooseSave(cloud: SaveData, local: SaveData): Promise<boolean> {
       `<h2>Qual progresso usar?</h2>
        <p class="muted">Essa conta Google já tem um progresso salvo. O que você não escolher será substituído.</p>
        <div class="col">
-         <button class="save-pick" data-act="cloud"><span>☁ Da conta</span>${summary(cloud)}</button>
+         <button class="save-pick" data-act="cloud"><span>${artIcon('icon-cloud.webp')} Da conta</span>${summary(cloud)}</button>
          <button class="save-pick" data-act="local"><span>📱 Deste aparelho</span>${summary(local)}</button>
        </div>`,
       {

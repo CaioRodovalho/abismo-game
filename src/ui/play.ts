@@ -34,7 +34,7 @@ import { haptic } from '../game/platform.ts';
 import { persist, save } from '../game/save.ts';
 import { Session } from '../game/session.ts';
 import { animateRewards, costPop, gemBurst } from './fx.ts';
-import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
+import { $, artIcon, bind, closeModal, esc, hideScreen, mechanicIcon, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
 import { pushStats, submitDaily, trackLevel } from '../online/online.ts';
 import { walletHtml } from './wallet.ts';
@@ -69,7 +69,18 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
 };
 
-export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
+const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
+
+export function setBoardBackground(region: RegionId, editor = false) {
+  const root = $('#game-root');
+  const illustrated = region === 'ruins' || region === 'hive';
+  const standardShade = editor ? 'rgba(5,9,18,.8), rgba(5,9,18,.92)' : 'rgba(5,9,18,.78), rgba(5,9,18,.9)';
+  const shade = illustrated
+    ? 'rgba(5,9,18,.83), rgba(5,9,18,.46) 42%, rgba(5,9,18,.72)'
+    : standardShade;
+  root.classList.toggle('illustrated', illustrated);
+  root.style.backgroundImage = `linear-gradient(180deg, ${shade}), url(assets/ui/${BOARD_BG[region]})`;
+}
 
 let scene: BoardScene;
 
@@ -334,7 +345,7 @@ function start(level: Level) {
   $('#hud').dataset.mode = mode;
   $('#hud').style.setProperty('--mode', MODE_LOOK[mode].color);
   scene.setModeColor(MODE_LOOK[mode].color);
-  $('#game-root').style.backgroundImage = `linear-gradient(180deg, rgba(5,9,18,.78), rgba(5,9,18,.9)), url(assets/ui/${BOARD_BG[region]})`;
+  setBoardBackground(region);
   const tip = $('#tip-banner');
   const tipText =
     mode === 'daily'
@@ -427,7 +438,7 @@ function introduce(level: Level, s: State) {
   sfx('rare');
   openModal(
     `<div class="intro"><small class="eyebrow">${found.length > 1 ? 'Novas mecânicas' : 'Nova mecânica'}</small>
-     ${found.map((m) => `<div class="mech"><span class="mech-icon">${MECHANICS[m].icon}</span><div><b>${MECHANICS[m].name}</b><p>${MECHANICS[m].desc}</p></div></div>`).join('')}
+     ${found.map((m) => `<div class="mech"><span class="mech-icon">${mechanicIcon(MECHANICS[m])}</span><div><b>${MECHANICS[m].name}</b><p>${MECHANICS[m].desc}</p></div></div>`).join('')}
      <button class="btn gold" data-act="ok">ENTENDI</button></div>`,
     { ok: () => closeModal() },
   );
@@ -773,8 +784,8 @@ function win() {
        ${got < 3 && lvl.par ? `<p class="muted small">Complete em ${lvl.par} movimentos para 3 estrelas.</p>` : ''}
        ${reward ? `<span class="reward gem-reward" data-gems-reward="${reward}">${GEM} +<b>${reward}</b></span>` : ''}<span class="reward">⭐ +${xp} XP</span>
        ${levelUpNote(up)}
-       ${titleNow !== titleBefore ? `<div class="unlock">🏅 Novo título: ${titleNow}!</div>` : ''}
-       ${crownNow ? `<div class="unlock">👑 3 estrelas em todo ${REGIONS[region].name}! Pegue a coroa em Perfil › Medalhas.</div>` : ''}
+       ${titleNow !== titleBefore ? `<div class="unlock">${artIcon('icon-title.webp')} Novo título: ${titleNow}!</div>` : ''}
+       ${crownNow ? `<div class="unlock">${artIcon('icon-crown.webp')} 3 estrelas em todo ${REGIONS[region].name}! Pegue a coroa em Perfil › Medalhas.</div>` : ''}
        ${unlocked.map((r) => `<div class="unlock">🔓 Nova região: ${REGIONS[r].name}!</div>`).join('')}
        ${
          reveal
@@ -1010,8 +1021,8 @@ function focusMechanic(level: Level, s: State): string | null {
 
 function hintBox(level: Level, why: DeathReason) {
   const m = session ? focusMechanic(level, session.start) : null;
-  return `<div class="hint-box"><b>💡 Dica</b><p>${DEATH_HINT[why]}</p>${
-    m ? `<p class="hint-mech"><span>${MECHANICS[m].icon}</span> <b>${MECHANICS[m].name}:</b> ${MECHANICS[m].desc}</p>` : ''
+  return `<div class="hint-box"><b>${artIcon('icon-hint.webp')} Dica</b><p>${DEATH_HINT[why]}</p>${
+    m ? `<p class="hint-mech"><span>${mechanicIcon(MECHANICS[m])}</span> <b>${MECHANICS[m].name}:</b> ${MECHANICS[m].desc}</p>` : ''
   }</div>`;
 }
 
@@ -1043,8 +1054,8 @@ function renderHint() {
   tip.hidden = false;
   tip.classList.add('hint-on');
   tip.innerHTML = done
-    ? '<b>💡 Boa!</b> Daqui em diante é com você.'
-    : `<b>💡 Comece assim</b><span class="hint-path">${hint.dirs
+    ? `<b>${artIcon('icon-hint.webp')} Boa!</b> Daqui em diante é com você.`
+    : `<b>${artIcon('icon-hint.webp')} Comece assim</b><span class="hint-path">${hint.dirs
         .slice(0, hint.show)
         .map((d, k) => `<i class="${k < ok ? 'ok' : k === ok && !off ? 'next' : ''}">${ARROW[d]}</i>`)
         .join('')}</span>${off ? '<small>Saiu do caminho: toque em ↶ para voltar.</small>' : ''}`;
@@ -1127,7 +1138,7 @@ function death(why: DeathReason) {
       `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
        ${helps ? hintBox(lvl, why) : costList([freeEnergy()])}
        <div class="choices">
-         ${canPath ? choice('hint', '💡 Recomeçar com o caminho', 'Grátis · mostra os primeiros passos da solução', true) : ''}
+         ${canPath ? choice('hint', `${artIcon('icon-hint.webp')} Recomeçar com o caminho`, 'Grátis · mostra os primeiros passos da solução', true) : ''}
          ${choice('retry', '↻ Recomeçar a fase', mode === 'creative' ? 'Grátis · volta para o começo da caverna' : 'Grátis · volta para o começo da fase', !canPath)}
          ${choice('menu', mode === 'creative' ? (creative?.kind === 'test' ? '✎ Voltar ao editor' : '⌂ Sair da caverna') : '⌂ Voltar ao menu', 'Sai sem gastar nada')}
        </div>`,

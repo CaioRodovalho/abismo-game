@@ -591,11 +591,14 @@ img.bolt {
 .dz-door.d-inf {
   --door: #b394ff;
 }
-.dz-door img:not(.bolt) {
-  width: 52px;
-  height: 52px;
+.dz-door > img {
+  width: 58px;
+  height: 58px;
   object-fit: cover;
   border-radius: 14px;
+}
+.d-inf > img {
+  width: min(100%, 136px);
 }
 .dz-door b {
   margin-top: 4px;
@@ -623,8 +626,8 @@ img.bolt {
   gap: 12px;
 }
 .inf-best img {
-  width: 56px;
-  height: 56px;
+  width: min(34%, 108px);
+  aspect-ratio: 3 / 2;
   object-fit: cover;
   border-radius: 14px;
 }
@@ -777,6 +780,16 @@ img.bolt {
   --l2: #110c22;
   --peb: rgba(200, 150, 255, 0.08);
 }
+.dz-ruins {
+  --l1: #173330;
+  --l2: #0e201f;
+  --peb: rgba(145, 244, 216, 0.08);
+}
+.dz-hive {
+  --l1: #392315;
+  --l2: #20140e;
+  --peb: rgba(255, 199, 108, 0.09);
+}
 .dz-head {
   display: flex;
   align-items: center;
@@ -784,6 +797,13 @@ img.bolt {
   max-width: 560px;
   margin: 0 auto;
   padding: 14px 16px 4px;
+}
+.dz-ruins .dz-head,
+.dz-hive .dz-head {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #0a121cf2, #0a121cc4 55%, #0a121c8c), var(--region-art) center / cover;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 35%, transparent);
 }
 .dz-medal {
   flex: none;
@@ -2200,7 +2220,7 @@ img.bolt {
 .dz-door-stat {
   color: var(--b-ink);
 }
-.dz-door img:not(.bolt) {
+.dz-door > img {
   box-shadow: 0 0 0 2px var(--b-edge);
 }
 .dz-doors {
@@ -2366,9 +2386,10 @@ img.bolt {
   --b-edge: #2a1668;
   --b-lip: #170b3c;
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   width: 100%;
   padding: 12px 14px 12px 10px;
   border-radius: 20px;
@@ -2396,16 +2417,23 @@ img.bolt {
   --b-edge: #5e1a10;
   --b-lip: #3a0d07;
 }
-.chal > img {
-  flex: none;
-  width: 84px;
-  height: 84px;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25));
+.chal-art {
+  position: relative;
+  align-self: stretch;
+  min-height: 84px;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--b-edge), 0 4px 0 var(--b-lip);
+}
+.chal-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .chal-text {
   display: grid;
-  flex: 1;
   min-width: 0;
   gap: 2px;
 }
@@ -2437,8 +2465,8 @@ img.bolt {
   vertical-align: -0.15em;
 }
 .chal-cta {
-  flex: none;
   align-self: center;
+  justify-self: start;
   padding: 8px 12px;
   border-radius: 99px;
   background: var(--b-edge);
@@ -2449,6 +2477,14 @@ img.bolt {
 .chal .badge-dot {
   top: -6px;
   right: -6px;
+}
+@media (max-width: 420px) {
+  .chal {
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  }
+  .chal-art {
+    grid-row: span 2;
+  }
 }
 
 /* ---------- Amigos: lista limpa ---------- */
@@ -2510,33 +2546,6 @@ img.bolt {
   --b-soft: #0f5a4a;
   --b-edge: #0b4a3d;
   --b-lip: #052a22;
-}
-.chal-duo {
-  position: relative;
-  flex: none;
-  width: 84px;
-  height: 84px;
-}
-.chal-duo i {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  font-size: 30px;
-  font-style: normal;
-  box-shadow: 0 0 0 2.5px var(--b-edge), 0 3px 0 2px var(--b-lip);
-}
-.chal-duo i:first-child {
-  top: 2px;
-  left: 0;
-  background: radial-gradient(circle at 40% 35%, #ffd29a, #ff7a2e);
-}
-.chal-duo i:last-child {
-  right: 0;
-  bottom: 2px;
-  background: radial-gradient(circle at 40% 35%, #e9f8ff, #6fc6ff);
 }
 .big3d.b-teal {
   --b-hi: #d6fff3;
@@ -3212,17 +3221,6 @@ button.mp-mode.tap:active {
   --b-lip: #0f2a08;
   margin-top: 8px;
 }
-.chal-tools {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 22px;
-  font-size: 46px;
-  background: radial-gradient(circle at 40% 30%, #fff6d6, #ffc24a 55%, #b0700e);
-  box-shadow: 0 0 0 2.5px var(--b-edge), 0 4px 0 2px var(--b-lip);
-}
 .cr-tabs {
   margin-bottom: 4px;
 }
@@ -3555,17 +3553,17 @@ button.mp-mode.tap:active {
   width: 60px;
   height: 60px;
 }
-.rg-medal img {
+.rg-medal > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
   box-shadow: 0 0 0 3px #0a0e16;
 }
-.rg.going .rg-medal img {
+.rg.going .rg-medal > img {
   filter: grayscale(0.85) brightness(0.75);
 }
-.rg.sealed .rg-medal img {
+.rg.sealed .rg-medal > img {
   filter: grayscale(1) brightness(0.4);
 }
 .rg-medal .lock {
@@ -3713,7 +3711,9 @@ button.mp-mode.tap:active {
 }
 .dzg-ic {
   flex: none;
-  font-size: 26px;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 .dzg-text {
   display: grid;
@@ -3787,7 +3787,9 @@ button.mp-mode.tap:active {
   color: #ffb347;
 }
 .dz-streak .fl {
-  font-size: 18px;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 .dz-streak.lit .fl {
   animation: flame 1.6s ease-in-out infinite;
@@ -3875,12 +3877,15 @@ button.mp-mode.tap:active {
   position: absolute;
   top: -10px;
   right: -6px;
-  font-style: normal;
-  font-size: 20px;
+  font-size: 24px;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
 }
 
 /* ---------- Fases mais temidas ---------- */
+.hard-empty > .art-icon {
+  width: 64px;
+  height: 64px;
+}
 .hard-card .mc-ic {
   display: grid;
   place-items: center;
@@ -3990,13 +3995,15 @@ button.mp-mode.tap:active {
 }
 
 /* ---------- Modos ainda fechados ---------- */
-.chal.locked,
+.chal.locked {
+  filter: saturate(0.55);
+}
 .dz-door.locked {
   filter: grayscale(0.85) brightness(0.75);
 }
-.chal.locked img,
-.dz-door.locked img {
-  opacity: 0.6;
+.chal.locked .chal-art img,
+.dz-door.locked > img {
+  opacity: 0.85;
 }
 .chal.locked .chal-cta {
   font-size: 22px;

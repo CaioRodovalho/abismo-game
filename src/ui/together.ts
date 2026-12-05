@@ -12,7 +12,7 @@ import { openLink, sendInvite, updateLobby, whoAmI, type Invite, type Link, type
 import { pushStats } from '../online/online.ts';
 import { $, closeModal, esc, hideScreen, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
-import { BOARD_BG, boardScene, inGame, quitToMenu, relayout, setPlayOverride } from './play.ts';
+import { boardScene, inGame, quitToMenu, relayout, setBoardBackground, setPlayOverride } from './play.ts';
 
 /**
  * Modo Juntos: sala (anfitrião + convidado) e a partida a dois.
@@ -351,7 +351,7 @@ function startGame(level: number) {
   $('#hud').style.setProperty('--mode', COLOR);
   $('#app').style.setProperty('--accent', REGIONS[L.region].accent);
   scene.setModeColor(COLOR);
-  $('#game-root').style.backgroundImage = `linear-gradient(180deg, rgba(5,9,18,.78), rgba(5,9,18,.9)), url(assets/ui/${BOARD_BG[L.region]})`;
+  setBoardBackground(L.region);
   $('#hud-depth').hidden = true;
   const tip = $('#tip-banner');
   tip.hidden = false;

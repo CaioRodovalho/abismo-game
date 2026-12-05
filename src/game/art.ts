@@ -5,7 +5,7 @@ import { drawMiner, drawPick, minerFrames, type Pose } from './miner.ts';
 
 /**
  * Texturas desenhadas com Canvas 2D em alta resolução (T px por célula) e registradas no Phaser.
- * O terreno usa o traço da versão 5 (legacyArt.ts). Nenhum arquivo de imagem é necessário.
+ * O terreno usa o traço da versão 5 (legacyArt.ts).
  */
 export const T = 128;
 
@@ -464,7 +464,7 @@ function waxComb(cracked: boolean) {
   };
 }
 
-/** Colmeia: vespa (asas batendo em dois quadros). Desenhada subindo; descendo, a cena vira na vertical. */
+/** Vespa de reserva para quando a imagem da Colmeia não puder ser carregada. */
 function wasp(frame: number): Painter {
   return (c) => {
     const cx = T / 2;
