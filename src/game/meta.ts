@@ -1,6 +1,6 @@
 import { hashSeed, Rng } from '../core/rng.ts';
 import type { RegionId } from '../core/types.ts';
-import { CAMPAIGN, starsIn } from './campaign.ts';
+import { CAMPAIGN, completedIn, starsIn } from './campaign.ts';
 import { REGION_ORDER } from './regions.ts';
 import { persist, save } from './save.ts';
 
@@ -447,4 +447,35 @@ export function claimMastery(r: RegionId): number {
   save.diamonds += MASTERY_GEMS;
   persist();
   return MASTERY_GEMS;
+}
+
+// ---------- Modos liberados aos poucos ----------
+
+export type Feature = 'infinite' | 'daily' | 'together' | 'specials' | 'creative';
+
+/** Cada modo abre quando o jogador já venceu `gate` fases (assim o começo não tem botões demais). */
+export const FEATURES: Record<Feature, { gate: number; name: string; icon: string; desc: string }> = {
+  infinite: { gate: 5, name: 'Modo Infinito', icon: '♾️', desc: 'Cavernas misturadas sem fim, com cartas de poder e relíquias. Quanto mais fundo, maior o recorde.' },
+  daily: { gate: 8, name: 'Puzzle do dia', icon: '🧩', desc: 'Uma caverna difícil por dia, igual para todos. Só uma tentativa: vença com menos gestos e compare com os amigos.' },
+  together: { gate: 10, name: 'Jogar junto', icon: '👥', desc: 'Duas pessoas na mesma caverna, cada uma no seu celular. Um não passa sem o outro.' },
+  specials: { gate: 12, name: 'Desafios da semana', icon: '🏆', desc: 'Três câmaras seguidas com regras especiais que mudam toda semana.' },
+  creative: { gate: 17, name: 'Modo Criativo', icon: '🛠', desc: 'Monte a sua própria caverna, publique e desafie os amigos a vencer.' },
+};
+
+/** Fases vencidas no total (todas as regiões). */
+export const campaignWins = () => REGION_ORDER.reduce((a, r) => a + completedIn(r), 0);
+
+export const featureOpen = (f: Feature) => save.features.includes(f) || campaignWins() >= FEATURES[f].gate;
+
+/** Quantas fases ainda faltam para liberar o modo. */
+export const featureMissing = (f: Feature) => Math.max(0, FEATURES[f].gate - campaignWins());
+
+/** Modos que acabaram de abrir e ainda não foram anunciados (já ficam marcados como vistos). */
+export function takeNewFeatures(): Feature[] {
+  const fresh = (Object.keys(FEATURES) as Feature[]).filter((f) => !save.features.includes(f) && campaignWins() >= FEATURES[f].gate);
+  if (fresh.length) {
+    save.features.push(...fresh);
+    persist();
+  }
+  return fresh;
 }

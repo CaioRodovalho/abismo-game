@@ -38,6 +38,7 @@ import { $, bind, closeModal, esc, hideScreen, modalOpen, openModal, stars, toas
 import { nav } from './nav.ts';
 import { pushStats, submitDaily, trackLevel } from '../online/online.ts';
 import { walletHtml } from './wallet.ts';
+import { dailyShareText, shareText } from './share.ts';
 
 const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
 const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
@@ -835,9 +836,9 @@ function dailyWin() {
        <p>${gestures} de ${gestureLimit} gestos · ${fmtSecs(save.dailyLog?.timeMs ?? 0)}</p>
        <span class="reward gem-reward" data-gems-reward="${DAILY_REWARD}">${GEM} +<b>${DAILY_REWARD}</b></span><span class="reward">⭐ +80 XP</span>
        ${levelUpNote(up)}
-       <button class="btn gold big" data-act="board" style="width:100%;margin-top:16px">🏆 Placar e desafiar amigos</button>
-       <button class="btn stone" data-act="ok" style="width:100%;margin-top:10px">Voltar ao início</button>`,
-      { ok: () => leave(() => nav.home()), board: () => leave(() => nav.board()) },
+       <button class="btn gold big" data-act="share" style="width:100%;margin-top:16px">📤 Compartilhar resultado</button>
+       <div class="row" style="margin-top:10px"><button class="btn stone" data-act="board">🏆 Placar</button><button class="btn stone" data-act="ok">Início</button></div>`,
+      { ok: () => leave(() => nav.home()), board: () => leave(() => nav.board()), share: () => void shareText(dailyShareText()) },
     );
     popStars(m);
     animateRewards(m, 1000);
@@ -858,9 +859,9 @@ function dailyFail(reason: string) {
          { icon: GEM, label: 'Entrada', value: `${DAILY_ENTRY}`, note: 'paga ao começar, não volta', kind: 'gem' },
          { icon: BOLT, label: 'Energia', value: '0', note: 'o puzzle do dia não gasta energia', kind: 'free' },
        ])}
-       <button class="btn gold" data-act="board" style="width:100%;margin-top:14px">🏆 Ver como os amigos foram</button>
-       <button class="btn stone" data-act="ok" style="width:100%;margin-top:10px">Voltar ao início</button>`,
-      { ok: () => leave(() => nav.home()), board: () => leave(() => nav.board()) },
+       <button class="btn gold" data-act="share" style="width:100%;margin-top:14px">📤 Compartilhar resultado</button>
+       <div class="row" style="margin-top:10px"><button class="btn stone" data-act="board">🏆 Placar</button><button class="btn stone" data-act="ok">Início</button></div>`,
+      { ok: () => leave(() => nav.home()), board: () => leave(() => nav.board()), share: () => void shareText(dailyShareText()) },
     );
   }, 650);
 }

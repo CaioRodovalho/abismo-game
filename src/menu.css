@@ -3988,3 +3988,16 @@ button.mp-mode.tap:active {
 .board.hard-list li > .row-btn {
   width: 100%;
 }
+
+/* ---------- Modos ainda fechados ---------- */
+.chal.locked,
+.dz-door.locked {
+  filter: grayscale(0.85) brightness(0.75);
+}
+.chal.locked img,
+.dz-door.locked img {
+  opacity: 0.6;
+}
+.chal.locked .chal-cta {
+  font-size: 22px;
+}

@@ -77,6 +77,8 @@ export interface SaveData {
   streak: { day: string; days: number; best: number };
   /** Regiões com 3 estrelas em todas as fases cujo prêmio de maestria já foi pego. */
   mastery: RegionId[];
+  /** Modos já liberados e anunciados (Infinito, Puzzle do dia, Jogar junto, Desafios, Criativo). */
+  features: string[];
 }
 
 /** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
@@ -153,6 +155,7 @@ export const fresh = (): SaveData => ({
   guestNudgeDay: '',
   streak: { day: '', days: 0, best: 0 },
   mastery: [],
+  features: [],
 });
 
 export let save: SaveData = fresh();
@@ -169,6 +172,8 @@ function hydrate(data: Partial<SaveData>): SaveData {
     // Saves de antes destes campos: as regiões antigas já eram conhecidas e as liberadas já comemoradas.
     seenRegions: data.seenRegions ?? REGION_ORDER.filter((r) => !NEWEST.includes(r)),
     seenOpen: data.seenOpen ?? [...(data.unlocked ?? ['forest'])],
+    // Quem já jogava antes da liberação aos poucos continua com tudo aberto (e sem avisos).
+    features: data.features ?? (Object.keys(data.stars ?? {}).length ? ['infinite', 'daily', 'together', 'specials', 'creative'] : []),
   } as SaveData;
 }
 

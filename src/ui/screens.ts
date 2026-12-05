@@ -25,6 +25,11 @@ import {
   dailyStatus,
   dayKey,
   playStreak,
+  FEATURES,
+  featureOpen,
+  featureMissing,
+  takeNewFeatures,
+  type Feature,
   totalStars,
   titleOf,
   TITLES,
@@ -104,6 +109,7 @@ import { exitApp, haptic, isNative, setHaptics } from '../game/platform.ts';
 import { dailyLevel } from '../game/pool.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { isBlankSave, persist, resetSave, save } from '../game/save.ts';
+import { dailyShareText, inviteLink, shareText, SITE } from './share.ts';
 import { accountSlot, fillAccount, googleButton, guestLoss, guestModal, startGoogle } from './accountUi.ts';
 import { account, guestDaysLeft } from '../online/account.ts';
 import { creativePage, fillFriendCaves } from './creative.ts';
@@ -133,7 +139,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '8.9';
+const VERSION = '9.0';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
@@ -264,7 +270,7 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
   $('[data-lv]', frame).textContent = `Nível ${x.lv}`;
   $('.mx-ring', frame).style.setProperty('--xp', `${(x.rest / x.need) * 360}deg`);
   const badges: Partial<Record<Tab, number | string>> = {
-    modes: (dailyStatus() === 'none' ? 1 : 0) + specialsAvailable() + pendingChallenges.length,
+    modes: (dailyStatus() === 'none' && featureOpen('daily') ? 1 : 0) + (featureOpen('specials') ? specialsAvailable() : 0) + pendingChallenges.length,
     rewards: (checkinReady() ? 1 : 0) + missionsPending() + achievementsPending() + eventPending(),
     forge: earnedReady(),
   };
@@ -648,6 +654,7 @@ export function home(focus?: RegionId, atTrail = false) {
       unlock: (b) => unlockModal(b.dataset.r as RegionId),
       checkin: () => dailyRewardsPage(),
       streak: () => streakModal(),
+      locked: (b) => lockedToast(b.dataset.f as Feature),
       missions: () => rewardsPage(),
       go: () => withEnergy(() => nav.playCampaign(here.region, here.index), levelCost(here.region, here.index)),
     },
@@ -662,7 +669,8 @@ export function home(focus?: RegionId, atTrail = false) {
     sfx('dig');
     haptic('light');
   });
-  const prompted = maybeSamsungTip() || announceRegions();
+  lockButtons(el, [['infinite', 'infinito']]);
+  const prompted = maybeSamsungTip() || announceRegions() || announceFeature();
   if (!prompted) {
     if (canInstall()) maybeOfferInstall();
     else maybeOfferPush();
@@ -996,7 +1004,7 @@ export function modesPage() {
   const specials = specialsAvailable();
   const dailyLine = daily === 'none' ? 'Você tem 1 tentativa hoje' : daily === 'won' ? 'Vencido hoje ✔' : 'Volte amanhã para outro';
   const dailyCta = daily === 'none' ? 'Jogar ›' : '🔒 Ver ›';
-  page(
+  const el = page(
     { tab: 'modes', key: 'modes', title: 'Modos', sub: 'Puzzle do dia, desafios da semana, jogar com amigos e criar cavernas.' },
     `<div class="mx-col">
        ${pendingChallenges
@@ -1044,8 +1052,15 @@ export function modesPage() {
       specials: () => specialsPage(),
       together: () => togetherPage(),
       creative: () => creativePage(),
+      locked: (b) => lockedToast(b.dataset.f as Feature),
     },
   );
+  lockButtons(el, [
+    ['daily', 'daily'],
+    ['specials', 'specials'],
+    ['together', 'together'],
+    ['creative', 'creative'],
+  ]);
 }
 
 /** Aba Recompensas: prêmio do dia, missões e conquistas. */
@@ -1266,10 +1281,11 @@ function dailyLockedPage() {
            <p class="muted small" data-rank></p>
          </div>
        </section>
+       <button class="btn gold big" data-act="share" style="width:100%">📤 Compartilhar resultado</button>
        <button class="big3d b-sky" data-act="board"><span class="b3-ic">🏆</span><span><b>Placar de hoje</b><small>${won ? 'Veja sua posição e desafie amigos' : 'Veja quem conseguiu e com quantos gestos'}</small></span><i class="go">›</i></button>
        <p class="muted center small" style="margin:4px 0 0">1 tentativa por dia · aposta 💎${DAILY_ENTRY} · prêmio 💎${DAILY_REWARD.toLocaleString('pt-BR')}</p>
      </div>`,
-    { board: () => boardPage() },
+    { board: () => boardPage(), share: () => void shareText(dailyShareText()) },
   );
   // Posição no placar geral (só vitórias entram).
   const rankEl = el.querySelector<HTMLElement>('[data-rank]');
@@ -1964,8 +1980,6 @@ const announced = new Set<number>();
 const announcedReq = new Set<string>();
 
 /** Endereço público do jogo (versão web), usado nos links de convite. */
-const SITE = (import.meta.env.VITE_SITE_URL as string | undefined) || (isNative ? '' : location.origin + location.pathname);
-const inviteLink = (code: string) => (SITE ? `${SITE}${SITE.includes('?') ? '&' : '?'}amigo=${code}` : '');
 
 /** Código de quem convidou, vindo do link (…/?amigo=ABC123). */
 const invited = (new URLSearchParams(location.search).get('amigo') ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -2028,22 +2042,6 @@ function inviteText(code: string) {
   return `⛏ ABISMO — Puzzle do dia ${dayKey().split('-').reverse().join('/')}\n${res} Consegue fazer melhor?\n${link ? `Jogue e já vire meu amigo: ${link}` : `Me adicione no jogo com o código: ${code}`}`;
 }
 
-async function shareText(text: string) {
-  try {
-    if (navigator.share) {
-      await navigator.share({ text });
-      return;
-    }
-  } catch {
-    /* cancelado: cai para copiar */
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    toast('Convite copiado. Cole no WhatsApp para o seu amigo.', 2600);
-  } catch {
-    toast('Não deu para copiar. Seu código: ' + (myProfile()?.friend_code ?? ''), 3000);
-  }
-}
 
 export const offlineNote = () =>
   `<section class="slab center"><b class="verdict">Placar indisponível</b><p class="muted small" style="margin:6px 0 0">${
@@ -2076,7 +2074,7 @@ export function boardPage(tab: 'all' | 'friends' = 'all') {
       },
       invite: () => {
         const code = myProfile()?.friend_code;
-        if (code) void shareText(inviteText(code));
+        if (code) void shareText(inviteText(code), 'Convite copiado. Cole no WhatsApp para o seu amigo.');
       },
       add: async (b) => {
         const input = el.querySelector<HTMLInputElement>('#friend-code');
@@ -2440,7 +2438,7 @@ function addFriendModal(after: () => void) {
         if (code) void navigator.clipboard?.writeText(code).then(() => toast('Código copiado!'), () => toast(`Seu código: ${code}`));
       },
       invite: () => {
-        if (code) void shareText(inviteText(code));
+        if (code) void shareText(inviteText(code), 'Convite copiado. Cole no WhatsApp para o seu amigo.');
       },
       add: async (b) => {
         const input = m.querySelector<HTMLInputElement>('#friend-code');
@@ -2658,6 +2656,72 @@ async function turnOnWebPush(toggleBtn?: HTMLElement) {
  * Convite (uma vez) para ligar as notificações na versão instalada na tela inicial,
  * depois que o jogador já jogou um pouco. O pedido do navegador só aparece no toque do botão.
  */
+// ---------- Modos liberados aos poucos ----------
+
+const lockLine = (f: Feature) => {
+  const n = featureMissing(f);
+  return `🔒 Libera ao vencer ${FEATURES[f].gate} fases · falta${n === 1 ? '' : 'm'} ${n}`;
+};
+
+function lockedToast(f: Feature) {
+  const n = featureMissing(f);
+  toast(`${FEATURES[f].icon} ${FEATURES[f].name} abre quando você vencer mais ${n} fase${n === 1 ? '' : 's'}.`, 2600);
+  haptic('light');
+}
+
+/** Marca na tela os botões de modos ainda fechados (cadeado, texto do que falta, sem bolinha). */
+function lockButtons(root: HTMLElement, map: [Feature, string][]) {
+  for (const [f, act] of map) {
+    if (featureOpen(f)) continue;
+    const b = root.querySelector<HTMLElement>(`[data-act="${act}"]`);
+    if (!b) continue;
+    b.classList.add('locked');
+    b.dataset.act = 'locked';
+    b.dataset.f = f;
+    b.querySelector('.badge-dot')?.remove();
+    const line = b.querySelector<HTMLElement>('.chal-text > small:not(.chal-tag), .dz-door-stat');
+    const n = featureMissing(f);
+    if (line) line.textContent = line.classList.contains('dz-door-stat') ? `🔒 Vença mais ${n} fase${n === 1 ? '' : 's'}` : lockLine(f);
+    b.querySelectorAll('.dz-door-stat').forEach((x, k) => k > 0 && x.remove());
+    b.querySelector('.chal-text em')?.remove();
+    const cta = b.querySelector<HTMLElement>('.chal-cta');
+    if (cta) cta.textContent = '🔒';
+  }
+}
+
+/** Anuncia o modo que acabou de abrir (depois de vencer a fase que faltava). */
+function announceFeature(): boolean {
+  const list = takeNewFeatures();
+  if (!list.length) return false;
+  const f = list[list.length - 1];
+  const go: Record<Feature, () => void> = {
+    infinite: () => infinitePage(),
+    daily: () => dailyPage(),
+    together: () => togetherPage(),
+    specials: () => specialsPage(),
+    creative: () => creativePage(),
+  };
+  setTimeout(() => {
+    sfx('rare');
+    openModal(
+      `<div class="reward-show"><span class="rays"></span><span class="rs-img" style="font-size:64px;display:grid;place-items:center">${FEATURES[f].icon}</span></div>
+       <small class="eyebrow">🔓 Novo modo liberado</small><h2>${FEATURES[f].name}</h2>
+       <p>${FEATURES[f].desc}</p>
+       ${list.length > 1 ? `<p class="muted small">Também abriu: ${list.slice(0, -1).map((x) => FEATURES[x].name).join(', ')}.</p>` : ''}
+       <button class="btn gold big" data-act="go" style="width:100%">Experimentar agora</button>
+       <button class="btn stone" data-act="later" style="width:100%;margin-top:10px">Depois</button>`,
+      {
+        go: () => {
+          closeModal();
+          go[f]();
+        },
+        later: () => closeModal(),
+      },
+    );
+  }, 700);
+  return true;
+}
+
 /** 🔥 Dias seguidos na tela inicial (avisa quando a sequência ainda não contou hoje). */
 function streakChip() {
   const st = playStreak();
