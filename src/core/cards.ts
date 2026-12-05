@@ -34,27 +34,26 @@ export interface CardDef {
   id: CardId;
   rarity: Rarity;
   name: string;
-  icon: string;
   desc: string;
   /** Máximo de cópias por expedição (undefined = sem limite). */
   max?: number;
 }
 
 export const CARDS: CardDef[] = [
-  { id: 'pouch', rarity: 'common', name: 'Bolsa de Couro', icon: '👝', desc: '+1 💎 ao concluir cada caverna.' },
-  { id: 'breath', rarity: 'common', name: 'Fôlego', icon: '↶', desc: '+3 cargas de desfazer.' },
-  { id: 'lantern', rarity: 'common', name: 'Lampião', icon: '🏮', desc: 'Criaturas, bombas e gêiseres andam mais devagar.', max: 2 },
-  { id: 'sharpPick', rarity: 'common', name: 'Picareta Afiada', icon: '⛏', desc: 'Raízes e gelo espesso quebram com um golpe.', max: 1 },
-  { id: 'clover', rarity: 'rare', name: 'Trevo do Mineiro', icon: '☘', desc: 'Cartas raras ou melhores aparecem com mais frequência.', max: 3 },
-  { id: 'helmet', rarity: 'rare', name: 'Capacete Reforçado', icon: '⛑', desc: 'Resiste a 1 rocha em queda por caverna.', max: 2 },
-  { id: 'heart', rarity: 'rare', name: 'Coração Extra', icon: '❤', desc: '+1 vida.' },
-  { id: 'map', rarity: 'rare', name: 'Mapa do Cartógrafo', icon: '🗺', desc: '+1 dinamite e +2 cargas de desfazer.' },
-  { id: 'prospector', rarity: 'epic', name: 'Faro de Garimpeiro', icon: '💎', desc: 'Diamantes da expedição valem o dobro.', max: 1 },
-  { id: 'dynamite', rarity: 'epic', name: 'Dinamite', icon: '🧨', desc: '+2 dinamites: explodem tudo ao seu redor sem ferir você.' },
-  { id: 'phoenix', rarity: 'epic', name: 'Pena de Fênix', icon: '🪶', desc: 'Ao morrer, volte um passo no tempo em vez de perder vida.' },
-  { id: 'hourglass', rarity: 'epic', name: 'Ampulheta', icon: '⌛', desc: 'Desfazer ilimitado nesta expedição.', max: 1 },
-  { id: 'abyssHeart', rarity: 'legendary', name: 'Coração do Abismo', icon: '✦', desc: '+2 vidas e cura total.', max: 1 },
-  { id: 'guardianSight', rarity: 'legendary', name: 'Visão do Guardião', icon: '👁', desc: 'Congela o tempo: criaturas, bombas e gêiseres só andam quando você anda (ou toca em ⏳ Esperar).', max: 1 },
+  { id: 'pouch', rarity: 'common', name: 'Bolsa de Couro', desc: '+1 💎 ao concluir cada caverna.' },
+  { id: 'breath', rarity: 'common', name: 'Fôlego', desc: '+3 cargas de desfazer.' },
+  { id: 'lantern', rarity: 'common', name: 'Lampião', desc: 'Criaturas, bombas e gêiseres andam mais devagar.', max: 2 },
+  { id: 'sharpPick', rarity: 'common', name: 'Picareta Afiada', desc: 'Raízes e gelo espesso quebram com um golpe.', max: 1 },
+  { id: 'clover', rarity: 'rare', name: 'Trevo do Mineiro', desc: 'Cartas raras ou melhores aparecem com mais frequência.', max: 3 },
+  { id: 'helmet', rarity: 'rare', name: 'Capacete Reforçado', desc: 'Resiste a 1 rocha em queda por caverna.', max: 2 },
+  { id: 'heart', rarity: 'rare', name: 'Coração Extra', desc: '+1 vida.' },
+  { id: 'map', rarity: 'rare', name: 'Mapa do Cartógrafo', desc: '+1 dinamite e +2 cargas de desfazer.' },
+  { id: 'prospector', rarity: 'epic', name: 'Faro de Garimpeiro', desc: 'Diamantes da expedição valem o dobro.', max: 1 },
+  { id: 'dynamite', rarity: 'epic', name: 'Dinamite', desc: '+2 dinamites: explodem tudo ao seu redor sem ferir você.' },
+  { id: 'phoenix', rarity: 'epic', name: 'Pena de Fênix', desc: 'Ao morrer, volte um passo no tempo em vez de perder vida.' },
+  { id: 'hourglass', rarity: 'epic', name: 'Ampulheta', desc: 'Desfazer ilimitado nesta expedição.', max: 1 },
+  { id: 'abyssHeart', rarity: 'legendary', name: 'Coração do Abismo', desc: '+2 vidas e cura total.', max: 1 },
+  { id: 'guardianSight', rarity: 'legendary', name: 'Visão do Guardião', desc: 'Congela o tempo: criaturas, bombas e gêiseres só andam quando você anda (ou toca em ⏳ Esperar).', max: 1 },
 ];
 
 export const cardById = (id: CardId) => CARDS.find((c) => c.id === id)!;

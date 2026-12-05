@@ -787,8 +787,8 @@ img[src$='.png']:not(.hard) {
   vertical-align: -0.2em;
 }
 .mech-icon .art-icon {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
 }
 .mech b {
   display: block;
@@ -965,9 +965,18 @@ img[src$='.png']:not(.hard) {
   text-transform: uppercase;
 }
 .card-icon {
-  font-size: clamp(24px, 8vw, 38px);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 11vw, 52px);
+  aspect-ratio: 1;
+  font: 400 32px/1 var(--display);
   margin: 2px 0;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rc) 60%, transparent));
+}
+.card-icon .art-icon {
+  width: 100%;
+  height: 100%;
 }
 .card-name {
   font: 400 14px/1.05 var(--display);
@@ -1034,8 +1043,10 @@ img[src$='.png']:not(.hard) {
   box-shadow: inset 0 0 0 1.5px var(--rc);
   background: color-mix(in srgb, var(--rc) 12%, #14233a);
 }
-.card-mini span {
-  font-size: 24px;
+.card-mini > .art-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
 }
 .card-mini small {
   display: block;
@@ -1502,6 +1513,10 @@ img[src$='.png']:not(.hard) {
 }
 .skull.phoenix {
   background: radial-gradient(circle at 40% 30%, #ffe08a, #d9661c);
+}
+.skull.phoenix .art-icon {
+  width: 62px;
+  height: 62px;
 }
 .rs-img.medal {
   border-radius: 50%;

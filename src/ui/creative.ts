@@ -9,7 +9,7 @@ import { REGION_ORDER, REGIONS } from '../game/regions.ts';
 import { persist, save, type CaveDraft } from '../game/save.ts';
 import { caveRecords, cavesOf, lastError, countPlay, deleteCave, exploreCaves, MAX_PUBLISHED, publishCave, reportCave, submitCaveWin, type PublishedCave } from '../online/caves.ts';
 import { myProfile, onlineEnabled } from '../online/online.ts';
-import { $, closeModal, esc, hideScreen, openModal, toast } from './dom.ts';
+import { $, artIcon, closeModal, esc, hideScreen, openModal, regionMedal, toast } from './dom.ts';
 import { boardScene, playCreative, setBoardBackground } from './play.ts';
 import { friendProfilePage, modesPage, page } from './screens.ts';
 
@@ -179,7 +179,7 @@ let tab: 'mine' | 'explore' = 'mine';
 let exploreSort: 'top' | 'new' = 'top';
 let myCaves: PublishedCave[] | null = null;
 
-const regionIcon = (r: RegionId) => REGIONS[r]?.icon ?? '⛏';
+const regionIcon = (r: RegionId) => REGIONS[r] ? artIcon(regionMedal(r), REGIONS[r].name) : artIcon('btn-picks.png');
 
 function caveStats(c: PublishedCave) {
   return `▶ ${c.plays} · 🏁 ${c.wins} · meta ${c.par} mov`;
@@ -615,7 +615,10 @@ function refreshPalette() {
 }
 
 function themeHtml() {
-  return REGION_ORDER.map((r) => `<button class="${ed!.draft.region === r ? 'on' : ''}" data-act="theme" data-r="${r}" aria-label="${REGIONS[r].name}">${REGIONS[r].icon}</button>`).join('');
+  return REGION_ORDER.map((r) => {
+    const selected = ed!.draft.region === r;
+    return `<button class="${selected ? 'on' : ''}" data-act="theme" data-r="${r}" aria-label="${REGIONS[r].name}" aria-pressed="${selected}">${artIcon(regionMedal(r))}</button>`;
+  }).join('');
 }
 
 export function openEditor(d: CaveDraft) {

@@ -34,7 +34,7 @@ import { haptic } from '../game/platform.ts';
 import { persist, save } from '../game/save.ts';
 import { Session } from '../game/session.ts';
 import { animateRewards, costPop, gemBurst } from './fx.ts';
-import { $, artIcon, bind, closeModal, esc, hideScreen, mechanicIcon, modalOpen, openModal, stars, toast } from './dom.ts';
+import { $, artIcon, bind, cardIcon, closeModal, esc, hideScreen, mechanicIcon, modalOpen, openModal, stars, toast } from './dom.ts';
 import { nav } from './nav.ts';
 import { pushStats, submitDaily, trackLevel } from '../online/online.ts';
 import { walletHtml } from './wallet.ts';
@@ -1072,9 +1072,9 @@ function death(why: DeathReason) {
     run.phoenix--;
     setTimeout(() => {
       openModal(
-        `<div class="skull phoenix">🪶</div><h2>${DEATH_TEXT[why]}</h2>
+        `<div class="skull phoenix">${cardIcon('phoenix')}</div><h2>${DEATH_TEXT[why]}</h2>
          ${costList([
-           { icon: '🪶', label: 'Pena de Fênix', value: '−1', note: `restam ${run!.phoenix}`, kind: 'skill' },
+           { icon: cardIcon('phoenix'), label: 'Pena de Fênix', value: '−1', note: `restam ${run!.phoenix}`, kind: 'skill' },
            { icon: BOLT, label: 'Energia', value: '0', note: 'a pena protegeu você', kind: 'free' },
            { icon: '❤', label: 'Vidas', value: '0', note: `continua com ${run!.lives}`, kind: 'free' },
          ])}
@@ -1235,7 +1235,7 @@ function cardHtml(c: CardDef, faceDown = false, idx = 0) {
       <span class="card-back"><i>✦</i></span>
       <span class="card-front">
         <span class="card-rarity">${RARITY[c.rarity].name}</span>
-        <span class="card-icon">${c.icon}</span>
+        <span class="card-icon">${cardIcon(c.id)}</span>
         <b class="card-name">${esc(c.name)}</b>
         <span class="card-desc">${esc(c.desc)}</span>
       </span>
@@ -1287,7 +1287,7 @@ function showRunCards() {
     `<h2>Suas cartas</h2><div class="card-list">${[...counts]
       .map(([id, n]) => {
         const c = cardById(id as CardDef['id']);
-        return `<div class="card-mini ${c.rarity}" style="--rc:${RARITY[c.rarity].color}"><span>${c.icon}</span><div><b>${esc(c.name)}${n > 1 ? ` ×${n}` : ''}</b><small>${esc(c.desc)}</small></div></div>`;
+        return `<div class="card-mini ${c.rarity}" style="--rc:${RARITY[c.rarity].color}">${cardIcon(c.id)}<div><b>${esc(c.name)}${n > 1 ? ` ×${n}` : ''}</b><small>${esc(c.desc)}</small></div></div>`;
       })
       .join('')}</div><button class="btn gold" data-act="ok">Voltar</button>`,
     { ok: () => closeModal() },

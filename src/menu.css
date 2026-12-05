@@ -2300,9 +2300,9 @@ img.bolt {
   --b-edge: #6b3d10;
   --b-lip: #3e2008;
 }
-.pf-tile-ic {
-  font-size: 30px;
-  line-height: 1.1;
+.pf-tile > .art-icon {
+  width: 36px;
+  height: 36px;
 }
 .pf-tile b {
   font: 400 17px/1.1 var(--display);
@@ -3244,7 +3244,11 @@ button.mp-mode.tap:active {
   height: 44px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.07);
-  font-size: 24px;
+}
+.cave-ic .art-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
 }
 .cave-text {
   display: grid;
@@ -3367,6 +3371,23 @@ button.mp-mode.tap:active {
   color: #fff;
   font: 900 17px/1 var(--body);
   cursor: pointer;
+}
+.ed-theme {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  min-width: 0;
+  width: min(328px, 100%);
+  gap: clamp(1px, 0.9vw, 4px);
+}
+.ed-theme button {
+  width: 100%;
+  min-width: 0;
+}
+.ed-theme .art-icon {
+  width: min(100% - 4px, 28px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
 }
 .ed-theme button.on {
   background: var(--accent, #ffc35a);

@@ -1,11 +1,15 @@
 import { sfx } from '../game/audio.ts';
+import type { CardId } from '../core/cards.ts';
 import type { MECHANICS } from '../core/mechanics.ts';
+import type { RegionId } from '../core/types.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 export const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
 
-export const artIcon = (file: string) => `<img class="art-icon" src="assets/ui/${file}" alt="">`;
-export const mechanicIcon = (m: (typeof MECHANICS)[string]) => (m.art ? artIcon(m.art) : m.icon);
+export const artIcon = (file: string, alt = '') => `<img class="art-icon" src="assets/ui/${file}" alt="${esc(alt)}">`;
+export const cardIcon = (id: CardId) => artIcon(`cards/${id}.webp`);
+export const mechanicIcon = (m: (typeof MECHANICS)[string]) => artIcon(m.art);
+export const regionMedal = (region: RegionId) => `medal-${region}.webp`;
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

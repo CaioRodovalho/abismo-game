@@ -113,7 +113,7 @@ import { dailyShareText, inviteLink, shareText, SITE } from './share.ts';
 import { accountSlot, fillAccount, googleButton, guestLoss, guestModal, startGoogle } from './accountUi.ts';
 import { account, guestDaysLeft } from '../online/account.ts';
 import { creativePage, fillFriendCaves } from './creative.ts';
-import { $, $$, artIcon, closeModal, esc, hideScreen, mechanicIcon, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
+import { $, $$, artIcon, cardIcon, closeModal, esc, hideScreen, mechanicIcon, modalOpen, openModal, regionMedal, showScreen, stars, toast } from './dom.ts';
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
 import { canInstall, installSheet, isStandalone, maybeOfferInstall } from './install.ts';
 import { nav } from './nav.ts';
@@ -939,7 +939,7 @@ function fillHardest(box: HTMLElement) {
             ? '<p class="hl-best none">👑 O melhor aparece na próxima vitória nesta fase.</p>'
             : '<p class="hl-best none">👑 Ninguém venceu ainda. Seja o primeiro!</p>';
         return `<li class="${k < 3 ? `top${k + 1}` : ''}"><button class="row-btn" data-act="lv" data-r="${at!.r}" data-i="${at!.i}">
-          <span class="pos">${k + 1}</span><img src="${UI(REGION_THUMB[at!.r])}" alt="">
+          <span class="pos">${k + 1}</span><img src="${UI(regionMedal(at!.r))}" alt="">
           <span class="who"><b>${esc(l.name)}</b><small>${REGIONS[at!.r].name} · fase ${at!.i + 1}</small><small>${communityLine(st)} · ${st.players} jogadores</small>${you}</span>
         </button>${best}</li>`;
       })
@@ -1105,7 +1105,7 @@ function rewardsPage() {
        </section>
 
        <button class="slab mode-card ${regionsClaimable() ? 'lit' : ''}" data-act="regions">
-         <img src="${UI(REGION_THUMB[hereLevel().region])}" alt="" style="object-fit:cover;border-radius:50%">
+         <img src="${UI(regionMedal(hereLevel().region))}" alt="" style="object-fit:cover;border-radius:50%">
          <span><b>Medalhas das regiões</b><small>${regionsClaimable() ? `${regionsClaimable()} prêmio${regionsClaimable() > 1 ? 's' : ''} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas · veja o que falta`}</small></span>
          ${regionsClaimable() ? `<span class="badge-dot">${regionsClaimable()}</span>` : ''}
        </button>
@@ -1642,17 +1642,6 @@ function relicImg(id: string) {
 }
 
 const RELIC_RARITY: Record<string, Rarity> = { common: 'common', rare: 'rare', epic: 'epic' };
-const REGION_THUMB: Record<RegionId, string> = {
-  forest: 'medal-forest.webp',
-  ice: 'medal-ice.webp',
-  fire: 'medal-fire.webp',
-  crystal: 'medal-crystal.webp',
-  fungi: 'medal-fungi.webp',
-  mine: 'medal-mine.webp',
-  shadow: 'medal-shadow.webp',
-  ruins: 'medal-ruins.webp',
-  hive: 'medal-hive.webp',
-};
 
 /** Conquistas sem as medalhas das regiões (essas ficam só em "Medalhas das regiões", para não contar duas vezes). */
 const ACH_LIST = ACHIEVEMENTS.filter((a) => !a.id.startsWith('region-'));
@@ -1740,7 +1729,7 @@ function regionsBody() {
           ? `<button class="btn stone small" data-act="goto" data-r="${r}">Ir para a fase ${st.done + 1}</button>`
           : `<small class="muted">${prev ? `Libera com ${def.unlockAfter} fases em ${REGIONS[prev].name}` : ''}</small>`;
     return `<div class="rg ${st.finished ? 'fin' : st.open ? 'going' : 'sealed'}" style="--ac:${def.accent}">
-      <div class="rg-medal"><img src="${UI(REGION_THUMB[r])}" alt="">${st.crown ? `<i class="rg-crown">${artIcon('icon-crown.webp')}</i>` : st.finished ? '<i class="rg-check">✔</i>' : st.open ? '' : '<i class="lock"></i>'}</div>
+      <div class="rg-medal"><img src="${UI(regionMedal(r))}" alt="">${st.crown ? `<i class="rg-crown">${artIcon('icon-crown.webp')}</i>` : st.finished ? '<i class="rg-check">✔</i>' : st.open ? '' : '<i class="lock"></i>'}</div>
       <div class="rg-text">
         <b>${def.name}</b>${status}
         <div class="bar ${st.finished ? 'green' : ''}"><i style="width:${(st.done / st.total) * 100}%"></i><span>${st.done}/${st.total} fases · ★ ${st.stars}/${st.total * 3}</span></div>
@@ -1758,7 +1747,7 @@ function regionsBody() {
   };
   const finished = REGION_ORDER.filter((r) => regionStatus(r).finished);
   const missing = REGION_ORDER.filter((r) => !regionStatus(r).finished);
-  return `<div class="points-row slab"><img src="${UI(REGION_THUMB[hereLevel().region])}" alt="" style="border-radius:50%"><div class="grow"><small>Regiões concluídas</small><b>${fin}/${REGION_ORDER.length}</b></div></div>
+  return `<div class="points-row slab"><img src="${UI(regionMedal(hereLevel().region))}" alt="" style="border-radius:50%"><div class="grow"><small>Regiões concluídas</small><b>${fin}/${REGION_ORDER.length}</b></div></div>
     ${missing.length ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Falta concluir <small>${missing.length}</small></h2></div><div class="rg-list">${missing.map(card).join('')}</div></section>` : '<p class="center gold">Você concluiu todas as regiões do Abismo!</p>'}
     ${finished.length ? `<section class="ach-sec"><div class="ach-sec-head"><h2>Concluídas <small>${finished.length}</small></h2></div><div class="rg-list">${finished.map(card).join('')}</div></section>` : ''}`;
 }
@@ -1770,7 +1759,7 @@ function relicsBody() {
       const list = RELICS.filter((x) => x.region === r);
       const got = list.filter((x) => save.relics[x.id]).length;
       return `<section class="slab">
-        <div class="region-head"><img src="${UI(REGION_THUMB[r])}" alt=""><b>${REGIONS[r].name}</b><span>${got}/3</span></div>
+        <div class="region-head"><img src="${UI(regionMedal(r))}" alt=""><b>${REGIONS[r].name}</b><span>${got}/3</span></div>
         <div class="relic-row">${list
           .map((x) => {
             const n = save.relics[x.id] ?? 0;
@@ -1793,7 +1782,7 @@ function cardsBody() {
           .map((c) => {
             const known = save.cardsFound.includes(c.id);
             return `<div class="card static ${c.rarity} ${known ? '' : 'unknown'}" style="--rc:${RARITY[c.rarity].color}"><span class="card-inner"><span class="card-front">
-              <span class="card-rarity">${RARITY[c.rarity].name}</span><span class="card-icon">${known ? c.icon : '?'}</span>
+              <span class="card-rarity">${RARITY[c.rarity].name}</span><span class="card-icon">${known ? cardIcon(c.id) : '?'}</span>
               <b class="card-name">${known ? esc(c.name) : '???'}</b><span class="card-desc">${known ? esc(c.desc) : 'Encontre no Modo Infinito.'}</span>
             </span></span></div>`;
           })
@@ -1814,8 +1803,8 @@ function profilePage() {
   const total = REGION_ORDER.reduce((a, r) => a + starsIn(r), 0);
   const pending = achPending();
   const seen = Object.keys(MECHANICS).filter((k) => save.seenMechanics.includes(k)).length;
-  const tile = (t: ProfileTab, icon: string, name: string, info: string, badge = 0) =>
-    `<button class="pf-tile ${badge ? 'lit' : ''}" data-act="open" data-t="${t}"><span class="pf-tile-ic">${icon}</span><b>${name}</b><small>${info}</small>${badge ? `<span class="badge-dot">${badge}</span>` : ''}</button>`;
+  const tile = (t: ProfileTab, art: string, name: string, info: string, badge = 0) =>
+    `<button class="pf-tile ${badge ? 'lit' : ''}" data-act="open" data-t="${t}">${artIcon(art)}<b>${name}</b><small>${info}</small>${badge ? `<span class="badge-dot">${badge}</span>` : ''}</button>`;
   const el = page(
     { tab: 'profile', key: 'profile', cls: 'pf' },
     `<section class="pf-hero">
@@ -1834,11 +1823,11 @@ function profilePage() {
        ${onlineEnabled() ? '<button class="big3d b-sky" data-act="friends"><span class="b3-ic">👥</span><span><b>Amigos</b><small>Ranking do Infinito e perfil dos amigos</small></span><i class="go">›</i></button>' : ''}
        <h2 class="mx-sec">Coleção</h2>
        <div class="pf-tiles">
-         ${tile('ach', '🏅', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACH_LIST.some((a) => a.id === id)).length}/${ACH_LIST.length}`, pending)}
-         ${tile('regions', '🏅', 'Medalhas', regionsClaimable() ? `${regionsClaimable()} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas`, regionsClaimable())}
-         ${tile('relics', '🏺', 'Relíquias', `${relicsFound()}/${RELICS.length}`)}
-         ${tile('cards', '🃏', 'Cartas', `${save.cardsFound.length}/${CARDS.length}`)}
-         ${tile('guide', '📖', 'Guia', `${seen} mecânica${seen === 1 ? '' : 's'}`)}
+          ${tile('ach', 'nav-trophy.png', 'Conquistas', pending ? `${pending} para resgatar` : `${save.achievements.filter((id) => ACH_LIST.some((a) => a.id === id)).length}/${ACH_LIST.length}`, pending)}
+          ${tile('regions', 'badge-mountain.png', 'Medalhas', regionsClaimable() ? `${regionsClaimable()} para pegar` : `${regionsFinished()}/${REGION_ORDER.length} concluídas`, regionsClaimable())}
+          ${tile('relics', 'nav-relics.png', 'Relíquias', `${relicsFound()}/${RELICS.length}`)}
+          ${tile('cards', 'cards/collection.webp', 'Cartas', `${save.cardsFound.length}/${CARDS.length}`)}
+          ${tile('guide', 'nav-book.png', 'Guia', `${seen} mecânica${seen === 1 ? '' : 's'}`)}
        </div>
      </div>`,
     {
