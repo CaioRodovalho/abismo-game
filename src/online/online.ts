@@ -477,14 +477,19 @@ export interface LevelStat {
   winners: number;
   avg_tries: number;
   deaths: number;
+  /** Quem venceu com menos movimentos (só em hardestLevels). */
+  best_id?: string | null;
+  best_name?: string | null;
+  best_skin?: string | null;
+  best_moves?: number | null;
 }
 
 /** Conta uma tentativa, uma morte ou a vitória numa fase das Fases (silencioso; sem rede, some). */
-export function trackLevel(levelId: string, what: 'try' | 'death' | 'win') {
+export function trackLevel(levelId: string, what: 'try' | 'death' | 'win', moves?: number) {
   void (async () => {
     const c = client();
     if (!c || !(await ensureProfile())) return;
-    await c.rpc('track_level', { p_level: levelId, p_try: what === 'try' ? 1 : 0, p_death: what === 'death' ? 1 : 0, p_won: what === 'win' });
+    await c.rpc('track_level', { p_level: levelId, p_try: what === 'try' ? 1 : 0, p_death: what === 'death' ? 1 : 0, p_won: what === 'win', p_moves: what === 'win' ? moves ?? null : null });
   })().catch(() => {});
 }
 

@@ -735,7 +735,7 @@ function win() {
   const got = starsFor(lvl, moves);
   deathsAt.delete(lvl.id);
   hint = null;
-  trackLevel(lvl.id, 'win');
+  trackLevel(lvl.id, 'win', moves);
   const before = save.stars[lvl.id] ?? 0;
   const titleBefore = titleOf(totalStars()).name;
   const masteredBefore = regionMastered(region);

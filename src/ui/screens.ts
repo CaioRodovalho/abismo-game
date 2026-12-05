@@ -133,7 +133,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '8.8';
+const VERSION = '8.9';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
@@ -900,25 +900,8 @@ function findLevel(id: string): { r: RegionId; i: number } | null {
   return null;
 }
 
-/** Ranking das fases mais difíceis segundo quem já jogou. */
-function hardestPage() {
-  const el = page(
-    { tab: 'modes', key: 'hardest', back: modesPage, title: 'Fases mais temidas', sub: 'Ordem pela média de tentativas até vencer, contando todos os jogadores.' },
-    `<div class="mx-col"><div data-hard><p class="muted center">Carregando…</p></div></div>`,
-    {
-      lv: (b) => {
-        const r = b.dataset.r as RegionId;
-        const i = Number(b.dataset.i);
-        if (!save.unlocked.includes(r) || !levelOpen(r, i)) {
-          toast('Você ainda não chegou nessa fase. Continue descendo!');
-          haptic('light');
-          return;
-        }
-        levelSheet(r, i);
-      },
-    },
-  );
-  const box = el.querySelector<HTMLElement>('[data-hard]')!;
+/** Ranking das fases mais temidas (dentro de Amigos › Ranking geral) com o melhor jogador de cada uma. */
+function fillHardest(box: HTMLElement) {
   void hardestLevels(15).then((list) => {
     if (!box.isConnected) return;
     if (!list) return void (box.innerHTML = offlineNote());
@@ -927,19 +910,37 @@ function hardestPage() {
       box.innerHTML = `<section class="slab center"><p style="font-size:40px;margin:0">🏔</p><p class="muted" style="margin:6px 0 0">Ainda não há jogadas suficientes. Quando pelo menos 2 pessoas jogarem a mesma fase, ela aparece aqui.</p></section>`;
       return;
     }
+    const me = myProfile()?.id;
     box.innerHTML = `<ol class="board rank hard-list">${rows
       .map(({ st, at }, k) => {
         const l = CAMPAIGN[at!.r][at!.i];
         const mine = save.stars[l.id] ?? 0;
         const open = save.unlocked.includes(at!.r) && levelOpen(at!.r, at!.i);
         const you = mine ? `<span class="hl-you ok">${'★'.repeat(mine)}${'☆'.repeat(3 - mine)}</span>` : open ? '<span class="hl-you">Você ainda não venceu</span>' : '<span class="hl-you lock">🔒 Mais fundo</span>';
+        const best = st.best_id && st.best_name
+          ? `<button class="hl-best" data-act="friend" data-id="${st.best_id}" ${st.best_id === me ? 'data-me="1"' : ''}><img src="${faceOf(st.best_skin ?? 'default')}" alt=""><span>👑 Melhor: <b>${esc(st.best_name)}${st.best_id === me ? ' (você)' : ''}</b> · ${st.best_moves} mov.</span><i class="go">›</i></button>`
+          : st.winners
+            ? '<p class="hl-best none">👑 O melhor aparece na próxima vitória nesta fase.</p>'
+            : '<p class="hl-best none">👑 Ninguém venceu ainda. Seja o primeiro!</p>';
         return `<li class="${k < 3 ? `top${k + 1}` : ''}"><button class="row-btn" data-act="lv" data-r="${at!.r}" data-i="${at!.i}">
           <span class="pos">${k + 1}</span><img src="${UI(REGION_THUMB[at!.r])}" alt="">
           <span class="who"><b>${esc(l.name)}</b><small>${REGIONS[at!.r].name} · fase ${at!.i + 1}</small><small>${communityLine(st)} · ${st.players} jogadores</small>${you}</span>
-        </button></li>`;
+        </button>${best}</li>`;
       })
       .join('')}</ol>`;
   });
+}
+
+/** Tocar numa fase do ranking: abre a ficha se o jogador já chegou nela. */
+function openRankedLevel(b: HTMLElement) {
+  const r = b.dataset.r as RegionId;
+  const i = Number(b.dataset.i);
+  if (!save.unlocked.includes(r) || !levelOpen(r, i)) {
+    toast('Você ainda não chegou nessa fase. Continue descendo!');
+    haptic('light');
+    return;
+  }
+  levelSheet(r, i);
 }
 
 export function mapPage(focus?: RegionId) {
@@ -1016,12 +1017,6 @@ export function modesPage() {
          ${specials ? `<span class="badge-dot">${specials}</span>` : ''}
        </button>
 
-       <button class="slab mode-card hard-card" data-act="hardest">
-         <span class="mc-ic">🏔</span>
-         <span><b>Fases mais temidas</b><small>As que mais derrubam a comunidade. Você encara?</small></span>
-         <i class="go">›</i>
-       </button>
-
        <button class="chal c-coop" data-act="together">
          <span class="chal-duo" aria-hidden="true"><i>⛏</i><i>⛏</i></span>
          <span class="chal-text"><small class="chal-tag">Online, a dois</small><b>Jogar junto</b><small>${inRoom() ? `Você está na sala ${currentRoom()!.code}` : 'Modo Dupla: um não passa sem o outro'}</small><em>${coopDone()}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}</em></span>
@@ -1046,7 +1041,6 @@ export function modesPage() {
         else boardPage('friends');
       },
       daily: () => dailyPage(),
-      hardest: () => hardestPage(),
       specials: () => specialsPage(),
       together: () => togetherPage(),
       creative: () => creativePage(),
@@ -2471,6 +2465,8 @@ function addFriendModal(after: () => void) {
 
 /** Amigos: só a lista (ranking do Infinito). Adicionar fica num botão que abre uma janela. */
 type FriendsTab = 'friends' | 'global';
+/** Sub-abas do Ranking geral: jogadores por nível, Infinito ou estrelas, ou as fases mais temidas. */
+type FriendsMetric = RankMetric | 'hard';
 const RANK_LABEL: Record<RankMetric, [string, string]> = {
   level: ['Nível', 'nível'],
   infinite_best: ['Infinito', 'caverna'],
@@ -2482,7 +2478,7 @@ const RANK_LABEL: Record<RankMetric, [string, string]> = {
  * (os melhores do jogo todo por nível, Infinito ou estrelas, e a sua posição). Tocar em
  * qualquer jogador abre o perfil, onde dá para pedir amizade.
  */
-export function friendsPage(back: () => void = () => home(), tab: FriendsTab = 'friends', metric: RankMetric = 'level') {
+export function friendsPage(back: () => void = () => home(), tab: FriendsTab = 'friends', metric: FriendsMetric = 'level') {
   const reopen = () => friendsPage(back, tab, metric);
   const el = page(
     {
@@ -2490,17 +2486,23 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
       key: 'friends',
       back,
       title: 'Amigos',
-      sub: tab === 'friends' ? 'Seus amigos no Infinito. Toque num jogador para ver o perfil.' : 'Os melhores do Abismo. Toque num jogador para espiar o perfil e pedir amizade.',
+      sub:
+        tab === 'friends'
+          ? 'Seus amigos no Infinito. Toque num jogador para ver o perfil.'
+          : metric === 'hard'
+            ? 'As fases que mais derrubam a comunidade e quem venceu cada uma com menos movimentos.'
+            : 'Os melhores do Abismo. Toque num jogador para espiar o perfil e pedir amizade.',
     },
     `<div class="mx-col">
        <div class="seg" role="tablist"><button class="${tab === 'friends' ? 'on' : ''}" data-act="ftab" data-t="friends">Amigos${pendingRequests.length ? ` <span class="badge-dot inline">${pendingRequests.length}</span>` : ''}</button><button class="${tab === 'global' ? 'on' : ''}" data-act="ftab" data-t="global">Ranking geral</button></div>
-       ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}</div>` : ''}
+       ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}<button class="${metric === 'hard' ? 'on' : ''}" data-act="metric" data-m="hard">Fases 🏔</button></div>` : ''}
        ${guestDaysLeft() !== null ? `<div class="guest-note"><p>${guestLoss(guestDaysLeft()!)}</p>${googleButton('Salvar com Google')}</div>` : ''}
        <div data-friends><p class="muted center">Carregando…</p></div>
      </div>`,
     {
       ftab: (b) => friendsPage(back, b.dataset.t as FriendsTab, metric),
-      metric: (b) => friendsPage(back, 'global', b.dataset.m as RankMetric),
+      metric: (b) => friendsPage(back, 'global', b.dataset.m as FriendsMetric),
+      lv: (b) => openRankedLevel(b),
       friend: (b) => {
         if (b.dataset.me) return profilePage();
         friendProfilePage(b.dataset.id!, reopen);
@@ -2537,7 +2539,11 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
       </button>
     </li>`;
 
-  if (tab === 'global') {
+  if (tab === 'global' && metric === 'hard') {
+    void ensureProfile().then(() => fillHardest(box));
+    return;
+  }
+  if (tab === 'global' && metric !== 'hard') {
     void Promise.all([ensureProfile(), globalRank(metric)]).then(([me, r]) => {
       if (!box.isConnected) return;
       if (!me || !r) return void (box.innerHTML = offlineNote());
