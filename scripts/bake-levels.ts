@@ -22,7 +22,7 @@ import { caveName, paramsFor } from '../src/levels/progression.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, '..', 'src', 'levels', 'baked');
-const REGIONS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins'];
+const REGIONS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins', 'hive'];
 const COUNT = 12;
 
 function bakeRegion(region: RegionId) {

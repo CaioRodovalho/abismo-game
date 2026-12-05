@@ -139,7 +139,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.0';
+const VERSION = '9.1';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
@@ -1643,6 +1643,7 @@ const REGION_THUMB: Record<RegionId, string> = {
   mine: 'medal-mine.webp',
   shadow: 'medal-shadow.webp',
   ruins: 'medal-ruins.webp',
+  hive: 'medal-hive.webp',
 };
 
 /** Conquistas sem as medalhas das regiões (essas ficam só em "Medalhas das regiões", para não contar duas vezes). */

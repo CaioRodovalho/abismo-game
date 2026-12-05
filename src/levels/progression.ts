@@ -74,6 +74,14 @@ const STAGES: Record<RegionId, Stage[]> = {
     { from: 0.6, locks: ['gravity', 'door', 'float'], extras: ['floaters', 'spikes', 'rockDrop'] },
     { from: 0.8, locks: ['gravity', 'float', 'gate', 'lava'], extras: ['floaters', 'runes', 'crawler', 'spikes'] },
   ],
+  hive: [
+    { from: 0, locks: ['honey'], extras: ['honeyPatches'] },
+    { from: 0.15, locks: ['honey', 'open'], extras: ['honeyShelf', 'rockDrop'] },
+    { from: 0.3, locks: ['honey', 'wasp'], extras: ['honeyPatches', 'rockDrop'] },
+    { from: 0.45, locks: ['honey', 'wasp', 'gate'], extras: ['wasps', 'honeyShelf'] },
+    { from: 0.6, locks: ['honey', 'door', 'wasp'], extras: ['wasps', 'honeyPatches', 'spikes'] },
+    { from: 0.8, locks: ['honey', 'wasp', 'gate', 'door'], extras: ['wasps', 'honeyShelf', 'honeyPatches', 'rockDrop'] },
+  ],
 };
 
 const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
@@ -85,14 +93,17 @@ const SIZE: Record<RegionId, { w: [number, number]; h: [number, number] }> = {
   mine: { w: [8, 9], h: [10, 12] },
   shadow: { w: [8, 9], h: [10, 12] },
   ruins: { w: [8, 9], h: [10, 12] },
+  hive: { w: [8, 9], h: [10, 12] },
 };
 
 const lerp = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
 
 /** Ruínas Invertidas: a trava da gravidade vem sempre primeiro (toda caverna usa a runa). */
 function firstLock(region: RegionId, locks: Lock[]): Lock[] {
-  if (region !== 'ruins' || !locks.includes('gravity')) return locks;
-  return ['gravity', ...locks.filter((l) => l !== 'gravity')];
+  const first: Partial<Record<RegionId, Lock>> = { ruins: 'gravity', hive: 'honey' };
+  const f = first[region];
+  if (!f || !locks.includes(f)) return locks;
+  return [f, ...locks.filter((l) => l !== f)];
 }
 
 export function paramsFor(region: RegionId, difficulty: number, seed: number): GenParams {
@@ -127,6 +138,7 @@ const NOUNS: Record<RegionId, [string, 'm' | 'f'][]> = {
   fungi: [['Gruta', 'f'], ['Toca', 'f'], ['Estufa', 'f'], ['Câmara', 'f'], ['Viveiro', 'm'], ['Jardim', 'm'], ['Poço', 'm'], ['Canteiro', 'm']],
   shadow: [['Toca', 'f'], ['Cripta', 'f'], ['Passagem', 'f'], ['Câmara', 'f'], ['Covil', 'm'], ['Breu', 'm'], ['Labirinto', 'm'], ['Abrigo', 'm']],
   ruins: [['Ruína', 'f'], ['Nave', 'f'], ['Escadaria', 'f'], ['Câmara', 'f'], ['Templo', 'm'], ['Átrio', 'm'], ['Claustro', 'm'], ['Arco', 'm']],
+  hive: [['Colmeia', 'f'], ['Favo', 'm'], ['Câmara', 'f'], ['Galeria', 'f'], ['Alvéolo', 'm'], ['Ninho', 'm'], ['Despensa', 'f'], ['Celeiro', 'm']],
   mine: [['Galeria', 'f'], ['Mina', 'f'], ['Poço', 'm'], ['Túnel', 'm'], ['Veio', 'm'], ['Rampa', 'f'], ['Estação', 'f'], ['Desvio', 'm']],
 };
 const ADJ: Record<RegionId, [string, string][]> = {
@@ -137,6 +149,7 @@ const ADJ: Record<RegionId, [string, string][]> = {
   fungi: [['dos Esporos', 'dos Esporos'], ['Luminoso', 'Luminosa'], ['Úmido', 'Úmida'], ['do Micélio', 'do Micélio'], ['Fosforescente', 'Fosforescente'], ['das Sombras', 'das Sombras'], ['Encantado', 'Encantada'], ['do Orvalho', 'do Orvalho']],
   shadow: [['Silencioso', 'Silenciosa'], ['dos Sussurros', 'dos Sussurros'], ['Sem Luz', 'Sem Luz'], ['Esquecido', 'Esquecida'], ['da Vela', 'da Vela'], ['Noturno', 'Noturna'], ['dos Vultos', 'dos Vultos'], ['Gelado', 'Gelada']],
   ruins: [['Invertido', 'Invertida'], ['de Ponta-Cabeça', 'de Ponta-Cabeça'], ['Flutuante', 'Flutuante'], ['dos Antigos', 'dos Antigos'], ['Suspenso', 'Suspensa'], ['das Runas', 'das Runas'], ['Sem Chão', 'Sem Chão'], ['do Avesso', 'do Avesso']],
+  hive: [['Dourado', 'Dourada'], ['do Mel', 'do Mel'], ['das Abelhas', 'das Abelhas'], ['Zumbidor', 'Zumbidora'], ['Âmbar', 'Âmbar'], ['da Rainha', 'da Rainha'], ['Grudento', 'Grudenta'], ['das Vespas', 'das Vespas']],
   mine: [['do Ouro Perdido', 'do Ouro Perdido'], ['Esquecido', 'Esquecida'], ['dos Trilhos', 'dos Trilhos'], ['Desabado', 'Desabada'], ['do Capataz', 'do Capataz'], ['Profundo', 'Profunda'], ['do Carvão', 'do Carvão'], ['Assombrado', 'Assombrada']],
 };
 

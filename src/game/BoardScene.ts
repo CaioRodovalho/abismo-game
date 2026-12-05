@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
+import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
 import { sfx } from './audio.ts';
@@ -625,6 +625,8 @@ export class BoardScene extends Phaser.Scene {
         return s.flip ? 'switch1' : 'switch0';
       case Floor.GRAVITY:
         return s.grav ? 'rune1' : 'rune0';
+      case Floor.HONEY:
+        return 'honey';
       case Floor.RED:
         return barrierUp(s, i) ? 'redUp' : 'redDown';
       case Floor.BLUE:
@@ -679,6 +681,9 @@ export class BoardScene extends Phaser.Scene {
         return 'floater';
       case Obj.PLANKS:
         return 'planks';
+      case Obj.WASP_U:
+      case Obj.WASP_D:
+        return `wasp${this.animTick % 2}`;
       default:
         return `${r}:crawler${this.animTick % 2}`;
     }
@@ -688,6 +693,7 @@ export class BoardScene extends Phaser.Scene {
     const type = s.obj[i];
     const img = this.add.image(0, 0, this.objKey(s, i)).setDepth(DEPTH.obj + (type === Obj.ROCK || type === Obj.FLOAT ? 1 : 0));
     if (type === Obj.CRAWLER_L) img.setFlipX(true);
+    if (type === Obj.WASP_D) img.setFlipY(true);
     // Vulto: respira (some e volta um pouco) o tempo todo.
     if (type === Obj.SHADE) this.tweens.add({ targets: img, alpha: 0.72, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const o: ObjSprite = { img, cell: i, type };
@@ -811,6 +817,7 @@ export class BoardScene extends Phaser.Scene {
         if (o.type === Obj.ROOT && type === Obj.ROOT1) this.shakeImg(o.img);
       }
       if (isCrawler(type)) o.img.setFlipX(type === Obj.CRAWLER_L);
+      if (isWasp(type)) o.img.setFlipY(type === Obj.WASP_D);
       o.type = type;
       if (o.cell !== i) {
         const p = this.pos(i);
@@ -1119,6 +1126,20 @@ export class BoardScene extends Phaser.Scene {
           sfx('hit');
           haptic('heavy');
           break;
+        case 'stuck':
+          sfx('sink');
+          haptic('light');
+          this.burst(e.a, 0xffb22e, 10);
+          break;
+        case 'unstick':
+          sfx('push');
+          haptic('light');
+          this.burst(e.a, 0xffd36a, 8);
+          break;
+        case 'glue':
+          sfx('push');
+          this.burst(e.a, 0xffb22e, 14);
+          break;
       }
     }
   }
@@ -1361,6 +1382,7 @@ export class BoardScene extends Phaser.Scene {
     }
     for (const o of this.objs.values()) {
       if (isCrawler(o.type)) o.img.setTexture(`${this.region}:crawler${this.animTick % 2}`);
+      if (isWasp(o.type)) o.img.setTexture(`wasp${this.animTick % 2}`);
       if (o.type === Obj.GEM && Math.random() < 0.12) {
         const p = { x: o.img.x + (Math.random() - 0.5) * this.cs * 0.5, y: o.img.y - this.cs * 0.2 };
         this.sparks.setParticleTint(0xcffaff);

@@ -1,4 +1,4 @@
-import { isCrawler, isGeyser } from './rules.ts';
+import { isCrawler, isGeyser, isWasp } from './rules.ts';
 import { Floor, Obj, type State } from './types.ts';
 
 /** Fichas das mecânicas, exibidas como "Nova mecânica!" na primeira vez que aparecem. */
@@ -28,6 +28,8 @@ export const MECHANICS: Record<string, { name: string; icon: string; desc: strin
   junction: { name: 'Agulha', icon: '↪', desc: 'O vagonete que passa por ela sai na direção da seta. Pise nela para girar a seta.' },
   gravity: { name: 'Runa da gravidade', icon: '🌀', desc: 'Pise nela para inverter a gravidade: rochas passam a cair para cima e pedras-pluma para baixo. Pise de novo para desvirar.' },
   float: { name: 'Pedra-pluma', icon: '🪶', desc: 'Cai para cima! Solta, sobe até bater. Empurra-se de lado, aperta placas e esmaga bichos, igual a uma rocha.' },
+  honey: { name: 'Mel', icon: '🍯', desc: 'Rocha que cai no mel gruda e vira plataforma no ar. Quem pisa nele fica preso: o próximo gesto só serve para se soltar.' },
+  wasp: { name: 'Vespa', icon: '🐝', desc: 'Voa para cima e para baixo sem parar, sem gravidade, e volta ao bater. A picada é fatal. Uma rocha em queda a transforma em diamante, e no mel ela fica presa.' },
   crate: { name: 'Caixote', icon: '📦', desc: 'Empurre em qualquer direção, até para cima. Não cai, aperta placas e pega fogo na lava.' },
 };
 
@@ -58,6 +60,8 @@ export function mechanicsIn(s: State): string[] {
     if (f >= Floor.JUNC_R && f <= Floor.JUNC_U) found.add('junction');
     if (f === Floor.GRAVITY) found.add('gravity');
     if (o === Obj.FLOAT) found.add('float');
+    if (f === Floor.HONEY) found.add('honey');
+    if (isWasp(o)) found.add('wasp');
   }
   return [...found];
 }

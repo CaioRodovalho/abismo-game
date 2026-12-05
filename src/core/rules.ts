@@ -29,8 +29,12 @@ export function clone(s: State): State {
 }
 
 export const isCrawler = (o: number) => o === Obj.CRAWLER_R || o === Obj.CRAWLER_L;
-/** Bichos que matam ao encostar e podem ser esmagados (rastejadores e vultos). */
-export const isCreature = (o: number) => isCrawler(o) || o === Obj.SHADE;
+/** Colmeia de Âmbar: vespa (subindo ou descendo). */
+export const isWasp = (o: number) => o === Obj.WASP_U || o === Obj.WASP_D;
+/** Bichos que matam ao encostar e podem ser esmagados (rastejadores, vespas e vultos). */
+export const isCreature = (o: number) => isCrawler(o) || isWasp(o) || o === Obj.SHADE;
+/** Como cada bicho mata quem encosta nele. */
+const killBy = (o: number): DeathReason => (o === Obj.SHADE ? 'shade' : isWasp(o) ? 'sting' : 'crawler');
 
 /** Alcance da luz de uma tocha acesa (casas, contando na horizontal + vertical). */
 export const TORCH_RADIUS = 2;
@@ -214,6 +218,11 @@ function landOn(s: State, i: number, rec?: Recorder): boolean {
     s.floor[i] = rotateJunction(f);
     rec?.events.push({ t: 'rotate', a: i });
   }
+  if (f === Floor.HONEY && !s.sticky) {
+    // Mel: o explorador gruda. O próximo gesto só serve para se soltar.
+    s.sticky = true;
+    rec?.events.push({ t: 'stuck', a: i });
+  }
   if (f === Floor.GRAVITY) {
     // Runa: inverte a gravidade (a queda acontece na fase de gravidade do turno).
     s.grav = !s.grav;
@@ -334,6 +343,13 @@ function sinkIfLava(s: State, i: number, rec?: Recorder) {
 
 function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
   if (d === WAIT) return true;
+  if (s.sticky) {
+    // Preso no mel: qualquer gesto só solta o explorador (ele fica onde está e o turno passa).
+    s.sticky = false;
+    rec?.events.push({ t: 'unstick', a: s.p });
+    snap(s, rec);
+    return true;
+  }
   const from = s.p;
   const t = neighbor(s, from, d);
   if (t < 0 || t === s.p2) return false;
@@ -343,7 +359,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
   if (isCreature(o)) {
     if (!playerCanEnter(s, t, d)) return false;
     s.p = t;
-    die(s, o === Obj.SHADE ? 'shade' : 'crawler', rec);
+    die(s, killBy(o), rec);
     return true;
   }
   if (o === Obj.TORCH_LIT) return false;
@@ -432,7 +448,7 @@ function playerAction(s: State, d: Dir, rec?: Recorder): boolean {
     if (no !== Obj.NONE && no !== Obj.GEM && no !== Obj.KEY) {
       if (isCreature(no)) {
         s.p = nx;
-        die(s, no === Obj.SHADE ? 'shade' : 'crawler', rec);
+        die(s, killBy(no), rec);
         return true;
       }
       break;
@@ -470,6 +486,11 @@ function gravity(s: State, rec?: Recorder) {
         const i = y * w + x;
         const o = s.obj[i];
         if (!isHeavy(o) || fallSign(s, o) !== dir) continue;
+        // Mel: o que está grudado não cai (vira plataforma no ar).
+        if (s.floor[i] === Floor.HONEY) {
+          falling[i] = 0;
+          continue;
+        }
         const d = i + st;
         if (d === s.p || d === s.p2) {
           const behind = i - st;
@@ -512,6 +533,9 @@ function gravity(s: State, rec?: Recorder) {
           if (s.floor[d] === Floor.LAVA) {
             sinkIfLava(s, d, rec);
             falling[d] = 0;
+          } else if (s.floor[d] === Floor.HONEY) {
+            falling[d] = 0;
+            rec?.events.push({ t: 'glue', a: d });
           }
           moved = true;
         } else falling[i] = 0;
@@ -550,6 +574,38 @@ function moveCrawlers(s: State, rec?: Recorder) {
       moved = true;
     } else {
       s.obj[i] = o === Obj.CRAWLER_R ? Obj.CRAWLER_L : Obj.CRAWLER_R;
+    }
+  }
+  if (moved) snap(s, rec);
+}
+
+/**
+ * Colmeia de Âmbar: cada vespa voa uma casa na vertical (sem gravidade). Bateu em algo,
+ * vira para o outro lado. Presa no mel, não sai mais (mas ainda pica quem encostar).
+ */
+function moveWasps(s: State, rec?: Recorder) {
+  const list: number[] = [];
+  for (let i = 0; i < s.obj.length; i++) if (isWasp(s.obj[i])) list.push(i);
+  if (!list.length) return;
+  const done = new Set<number>();
+  let moved = false;
+  for (const i of list) {
+    const o = s.obj[i];
+    if (!isWasp(o) || done.has(i) || s.floor[i] === Floor.HONEY) continue;
+    const d: Dir = o === Obj.WASP_U ? 0 : 2;
+    const t = neighbor(s, i, d);
+    if (t >= 0 && (t === s.p || t === s.p2)) {
+      moveObj(s, i, t);
+      die(s, 'sting', rec, t);
+      snap(s, rec);
+      return;
+    }
+    if (crawlerCanEnter(s, t)) {
+      moveObj(s, i, t);
+      done.add(t);
+      moved = true;
+    } else {
+      s.obj[i] = o === Obj.WASP_U ? Obj.WASP_D : Obj.WASP_U;
     }
   }
   if (moved) snap(s, rec);
@@ -673,6 +729,8 @@ export function step(src: State, d: Dir, rec?: Recorder, realtime = false): Stat
   if (s.dead) return s;
   moveCrawlers(s, rec);
   if (s.dead) return s;
+  moveWasps(s, rec);
+  if (s.dead) return s;
   moveShades(s, rec);
   if (s.dead) return s;
   gravity(s, rec);
@@ -726,7 +784,7 @@ export function signature(s: State, timed: boolean): string {
   for (let i = 0; i < sigBuf.length; i += 4096) {
     str += String.fromCharCode.apply(null, sigBuf.subarray(i, i + 4096) as unknown as number[]);
   }
-  return `${s.p}|${s.p2 ?? ''}|${s.gems}|${s.keys}|${s.flip ? 1 : 0}${s.grav ? 1 : 0}|${timed ? s.turn % 4 : 0}|${str}`;
+  return `${s.p}|${s.p2 ?? ''}|${s.gems}|${s.keys}|${s.flip ? 1 : 0}${s.grav ? 1 : 0}${s.sticky ? 1 : 0}|${timed ? s.turn % 4 : 0}|${str}`;
 }
 
 export function remainingGems(s: State): number {

@@ -32,7 +32,7 @@ export interface RegionDef {
   rootName: string;
 }
 
-export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins'];
+export const REGION_ORDER: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins', 'hive'];
 
 export const REGIONS: Record<RegionId, RegionDef> = {
   forest: {
@@ -257,6 +257,34 @@ export const REGIONS: Record<RegionId, RegionDef> = {
       root: '#c9b98a',
       rootDark: '#6e6448',
       glow: '#7fffe6',
+    },
+  },
+  hive: {
+    id: 'hive',
+    name: 'Colmeia de Âmbar',
+    biome: 'Colmeia',
+    icon: '🐝',
+    accent: '#ffb02e',
+    pitch: 'Uma colmeia gigante escondida na rocha. O mel prende rochas no ar e prende você também. Vespas voam para cima e para baixo sem parar.',
+    unlockAfter: 10,
+    price: 1800,
+    rootName: 'Cera',
+    palette: {
+      bg: '#170d02',
+      floor: '#2a1806',
+      floorSpeck: '#3a230a',
+      dirt: '#8a5a1e',
+      dirtDark: '#5a3a12',
+      dirtSpeck: '#c48a3a',
+      wall: '#6a4818',
+      wallDark: '#3e2a0c',
+      wallLight: '#a8782e',
+      rock: '#8c7a62',
+      rockDark: '#4e4232',
+      rockLight: '#cdb894',
+      root: '#f2d48a',
+      rootDark: '#a07a2e',
+      glow: '#ffc94a',
     },
   },
 };

@@ -55,6 +55,7 @@ const DEATH_TEXT: Record<DeathReason, string> = {
   crawler: 'Pego pelo rastejador!',
   blast: 'Pego pela explosão!',
   shade: 'Pego por um vulto no escuro!',
+  sting: 'Picado pela vespa!',
 };
 
 type Mode = 'campaign' | 'expedition' | 'daily' | 'special' | 'creative';
@@ -68,7 +69,7 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
 };
 
-export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp' };
+export const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
 
 let scene: BoardScene;
 
@@ -996,6 +997,7 @@ const DEATH_HINT: Record<DeathReason, string> = {
   crawler: 'O rastejador faz sempre o mesmo vai e vem. Observe o caminho dele e derrube uma rocha em cima: ele vira diamante.',
   blast: 'A bomba explode 3 turnos depois de acesa e atinge tudo em volta. Acenda e saia de perto antes de ela estourar.',
   shade: 'Vultos não entram na luz. Acenda as tochas pelo caminho antes de entrar nos túneis escuros.',
+  sting: 'A vespa sobe e desce sempre na mesma coluna. Espere ela passar, prenda ela no mel ou derrube uma rocha em cima: vira diamante. E lembre que no mel você fica preso um gesto.',
 };
 
 /** A mecânica que mais importa nesta fase (a que ela ensina, ou a mais "nova" que aparece). */

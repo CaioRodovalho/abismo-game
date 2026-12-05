@@ -375,6 +375,172 @@ function floater() {
 }
 
 /** "Corrente" (as raízes desta região): correntes antigas presas na pedra. */
+/** Colmeia de Âmbar: poça de mel no chão (favo com brilho). */
+function honey() {
+  A.artFloor(6);
+  const c = A.ctx_();
+  c.save();
+  A.artGlow(32, 34, 30, '#ffc94a33');
+  // Favo: hexágono de mel com borda de cera.
+  const hex = (r: number) => {
+    c.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 3) * k + Math.PI / 6;
+      const x = 32 + Math.cos(a) * r;
+      const y = 33 + Math.sin(a) * r * 0.92;
+      if (k) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    }
+    c.closePath();
+  };
+  hex(27);
+  c.fillStyle = '#7a4a0c';
+  c.fill();
+  hex(24);
+  const g = c.createLinearGradient(0, 10, 0, 58);
+  g.addColorStop(0, '#ffe08a');
+  g.addColorStop(0.45, '#ffb22e');
+  g.addColorStop(1, '#c8700e');
+  c.fillStyle = g;
+  c.fill();
+  // Gotas e brilho do mel.
+  c.fillStyle = 'rgba(255,250,220,.75)';
+  c.beginPath();
+  c.ellipse(24, 22, 7, 3.2, -0.4, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  c.beginPath();
+  c.arc(40, 40, 2, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'rgba(160,80,8,.45)';
+  c.beginPath();
+  c.ellipse(36, 46, 9, 3, 0.2, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+/** Colmeia: favo de cera (precisa de dois golpes, como as raízes). */
+function waxComb(cracked: boolean) {
+  return () => {
+    A.artFloor(3);
+    const c = A.ctx_();
+    c.save();
+    const cell = (cx: number, cy: number, r: number, fill: string) => {
+      c.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k + Math.PI / 6;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (k) c.lineTo(x, y);
+        else c.moveTo(x, y);
+      }
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      c.lineWidth = 2.2;
+      c.strokeStyle = '#8a5a12';
+      c.stroke();
+    };
+    const r = 10.5;
+    const w = Math.sqrt(3) * r;
+    for (let row = -1; row < 5; row++)
+      for (let col = -1; col < 5; col++) {
+        const cx = col * w + (row % 2 ? w / 2 : 0) + 4;
+        const cy = row * r * 1.5 + 6;
+        const full = (row * 7 + col * 3) % 4 !== 0;
+        cell(cx, cy, r - 0.8, full ? '#f2c45a' : '#a8701e');
+        if (full) {
+          c.fillStyle = 'rgba(255,248,210,.55)';
+          c.beginPath();
+          c.ellipse(cx - 3, cy - 3, 3, 1.6, -0.5, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    if (cracked) {
+      A.line([[10, 6], [28, 26], [22, 40], [40, 58]], '#3e2006', 4);
+      A.line([[28, 26], [46, 18]], '#3e2006', 3);
+    }
+    c.restore();
+  };
+}
+
+/** Colmeia: vespa (asas batendo em dois quadros). Desenhada subindo; descendo, a cena vira na vertical. */
+function wasp(frame: number): Painter {
+  return (c) => {
+    const cx = T / 2;
+    const cy = T / 2 + 4;
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    c.beginPath();
+    c.ellipse(cx, T * 0.9, T * 0.2, T * 0.05, 0, 0, Math.PI * 2);
+    c.fill();
+    // Asas.
+    const wing = frame ? 0.55 : 1;
+    c.fillStyle = 'rgba(225,245,255,.7)';
+    c.strokeStyle = 'rgba(120,160,190,.8)';
+    c.lineWidth = 2;
+    for (const sd of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(cx + sd * 24, cy - 10, 22 * wing, 12, sd * (frame ? 0.9 : 0.5), 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    }
+    // Ferrão (embaixo).
+    c.fillStyle = '#20140a';
+    c.beginPath();
+    c.moveTo(cx - 6, cy + 30);
+    c.lineTo(cx + 6, cy + 30);
+    c.lineTo(cx, cy + 46);
+    c.closePath();
+    c.fill();
+    // Abdômen listrado.
+    c.save();
+    c.beginPath();
+    c.ellipse(cx, cy + 14, 19, 22, 0, 0, Math.PI * 2);
+    c.clip();
+    c.fillStyle = rad(c, cx - 6, cy + 6, 30, [
+      [0, '#fff3a0'],
+      [0.4, '#ffc21a'],
+      [1, '#b86e00'],
+    ]);
+    c.fillRect(cx - 24, cy - 10, 48, 50);
+    c.fillStyle = '#20140a';
+    for (const y of [cy + 4, cy + 16, cy + 28]) c.fillRect(cx - 24, y, 48, 6);
+    c.restore();
+    c.strokeStyle = 'rgba(40,20,5,.8)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(cx, cy + 14, 19, 22, 0, 0, Math.PI * 2);
+    c.stroke();
+    // Cabeça com olhos bravos.
+    c.fillStyle = '#2a1a0a';
+    c.beginPath();
+    c.arc(cx, cy - 16, 15, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#ff5a3c';
+    for (const sd of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(cx + sd * 7, cy - 18, 5, 6, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = '#fff';
+    for (const sd of [-1, 1]) {
+      c.beginPath();
+      c.arc(cx + sd * 6, cy - 20, 1.8, 0, Math.PI * 2);
+      c.fill();
+    }
+    // Antenas.
+    c.strokeStyle = '#2a1a0a';
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    for (const sd of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(cx + sd * 5, cy - 29);
+      c.quadraticCurveTo(cx + sd * 10, cy - 42, cx + sd * 18, cy - 44);
+      c.stroke();
+    }
+  };
+}
+
 function chain(cracked: boolean) {
   return () => {
     A.artWall(4);
@@ -655,8 +821,8 @@ function lava(frame: number) {
 }
 
 function crawler(region: RegionId, frame: number): Painter {
-  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : region === 'shadow' ? '#b8a8d8' : region === 'ruins' ? '#9ff0dc' : '#9bd46a';
-  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : region === 'shadow' ? '#4e4270' : region === 'ruins' ? '#2a7a6a' : '#4f7d2c';
+  const body = region === 'ice' ? '#e8f4ff' : region === 'fire' ? '#ff8a3c' : region === 'crystal' ? '#c48cff' : region === 'mine' ? '#d9b26a' : region === 'shadow' ? '#b8a8d8' : region === 'ruins' ? '#9ff0dc' : region === 'hive' ? '#ffd36a' : '#9bd46a';
+  const dark = region === 'ice' ? '#7a9cc0' : region === 'fire' ? '#a3401a' : region === 'crystal' ? '#6a3cb0' : region === 'mine' ? '#7a5424' : region === 'shadow' ? '#4e4270' : region === 'ruins' ? '#2a7a6a' : region === 'hive' ? '#8a5a10' : '#4f7d2c';
   return (c) => {
     c.fillStyle = 'rgba(0,0,0,.4)';
     c.beginPath();
@@ -733,7 +899,7 @@ const vignette =
     c.fillRect(0, 0, w, h);
   };
 
-const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins'];
+const REGION_IDS: RegionId[] = ['forest', 'ice', 'fire', 'crystal', 'fungi', 'mine', 'shadow', 'ruins', 'hive'];
 
 /** Gera todas as texturas do tabuleiro (menos o explorador, que depende da skin). */
 export function buildTextures(sink: TextureSink) {
@@ -757,6 +923,7 @@ export function buildTextures(sink: TextureSink) {
       else if (r === 'mine') rottenBeam(cracked)();
       else if (r === 'shadow') web(cracked)();
       else if (r === 'ruins') chain(cracked)();
+      else if (r === 'hive') waxComb(cracked)();
       else A.artQuartz(6, cracked);
     };
     classic(sink, `${r}:root`, r, root(false));
@@ -802,6 +969,9 @@ export function buildTextures(sink: TextureSink) {
   classic(sink, 'rune0', 'ruins', rune(false));
   classic(sink, 'rune1', 'ruins', rune(true));
   classic(sink, 'floater', 'ruins', floater);
+  classic(sink, 'honey', 'hive', honey);
+  paint(sink, 'wasp0', wasp(0));
+  paint(sink, 'wasp1', wasp(1));
   classic(sink, 'planks', 'mine', planks);
   for (let m = 0; m < 16; m++) classic(sink, `rail${m}`, 'mine', railTile(m));
   for (let d = 0; d < 4; d++) classic(sink, `junc${d}`, 'mine', junctionTile(d));

@@ -29,6 +29,7 @@ export const PALETTES: Record<RegionId, [string, string, string, string]> = {
   mine: ['#6b4a2e', '#a37a4c', '#4a321e', '#16110d'],
   shadow: ['#3e3552', '#5a4e74', '#2a2338', '#0c0a14'],
   ruins: ['#4e6a6a', '#86b3a8', '#304848', '#0b1a1e'],
+  hive: ['#8a5a1e', '#c48a3a', '#5a3a12', '#1a0e04'],
 };
 
 export function rr(x: number, y: number, w: number, h: number, r: number, c: Fill, stroke?: string) {
@@ -141,6 +142,7 @@ const STONE: Record<RegionId, [string, string, string]> = {
   mine: ['#9a8c7a', '#625648', '#33291f'],
   shadow: ['#5e5878', '#3a3550', '#1e1a2c'],
   ruins: ['#a6b8a8', '#687e74', '#33443e'],
+  hive: ['#c8a060', '#8a6430', '#4a3214'],
 };
 const ROCK: Record<RegionId, [string, string, string]> = {
   forest: ['#b0baa4', '#65776c', '#2d4547'],
@@ -151,6 +153,7 @@ const ROCK: Record<RegionId, [string, string, string]> = {
   mine: ['#b8ab98', '#7a6c5a', '#3e3428'],
   shadow: ['#8a84a6', '#56506e', '#2a2638'],
   ruins: ['#d6cfb4', '#968c70', '#4c4636'],
+  hive: ['#cdb894', '#8c7a62', '#4e4232'],
 };
 
 export function artStone(x: number, y: number, w: number, h: number, seed = 0, kind: 'wall' | 'rock' | 'obsidian' = 'wall') {

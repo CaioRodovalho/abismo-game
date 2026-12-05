@@ -7,6 +7,7 @@ import fungi from '../levels/baked/fungi.json';
 import handmadePar from '../levels/baked/handmade.json';
 import ice from '../levels/baked/ice.json';
 import mine from '../levels/baked/mine.json';
+import hive from '../levels/baked/hive.json';
 import ruins from '../levels/baked/ruins.json';
 import shadow from '../levels/baked/shadow.json';
 import { HANDMADE } from '../levels/handmade.ts';
@@ -23,6 +24,7 @@ const BAKED: Record<RegionId, Level[]> = {
   mine: mine as Level[],
   shadow: shadow as Level[],
   ruins: ruins as Level[],
+  hive: hive as Level[],
 };
 
 function assemble(region: RegionId): Level[] {
@@ -50,6 +52,7 @@ export const CAMPAIGN: Record<RegionId, Level[]> = {
   mine: assemble('mine'),
   shadow: assemble('shadow'),
   ruins: assemble('ruins'),
+  hive: assemble('hive'),
 };
 
 export const completedIn = (region: RegionId) => CAMPAIGN[region].filter((l) => (save.stars[l.id] ?? 0) > 0).length;

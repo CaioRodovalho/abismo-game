@@ -13,7 +13,7 @@ import type { Dir, GameEvent, Level, RegionId, State } from './types.ts';
  * da região. Cada candidata é validada pelo solver e pontuada; fica a mais interessante.
  */
 
-export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack' | 'torch' | 'gravity' | 'float';
+export type Lock = 'open' | 'gate' | 'door' | 'lava' | 'obsidian' | 'barrier' | 'portal' | 'oneway' | 'root' | 'geyser' | 'bounce' | 'crate' | 'cart' | 'switchTrack' | 'torch' | 'gravity' | 'float' | 'honey' | 'wasp';
 export type Extra =
   | 'roots'
   | 'walls'
@@ -33,7 +33,10 @@ export type Extra =
   | 'torches'
   | 'shades'
   | 'floaters'
-  | 'runes';
+  | 'runes'
+  | 'honeyPatches'
+  | 'honeyShelf'
+  | 'wasps';
 
 export interface GenParams {
   region: RegionId;
@@ -63,6 +66,7 @@ const LOCK_PROOF: Partial<Record<Lock, GameEvent['t']>> = {
   torch: 'dissolve',
   gravity: 'gravity',
   float: 'rise',
+  honey: 'unstick',
 };
 
 type Grid = string[][];
@@ -316,6 +320,35 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
           break;
         }
         if (!placed) return null;
+        break;
+      }
+      case 'honey': {
+        // Passagem coberta de mel: atravessar gasta um gesto preso (com vespa por perto, perigoso).
+        g[y][gx] = 'H';
+        if (!isRes(gx, y + 1) && y + 1 <= below.bottom) {
+          g[y + 1][gx] = '.';
+          res(gx, y + 1);
+        }
+        break;
+      }
+      case 'wasp': {
+        // Uma vespa patrulha a coluna da passagem (de cima a baixo). Passe no tempo certo
+        // ou derrube a rocha guardada em cima da coluna para esmagá-la.
+        const col = [y - 2, y - 1, y, y + 1, y + 2].filter((yy) => yy >= above.top && yy <= below.bottom);
+        if (col.some((yy) => yy !== y && isRes(gx, yy))) return null;
+        for (const yy of col) {
+          g[yy][gx] = ' ';
+          res(gx, yy);
+        }
+        const wy = rng.pick(col.filter((yy) => yy !== y));
+        g[wy][gx] = rng.pick(['W', 'M']);
+        const top = col[0];
+        if (top - 2 >= above.top && !isRes(gx, top - 1) && !isRes(gx, top - 2) && rng.chance(0.6)) {
+          g[top - 1][gx] = '.';
+          g[top - 2][gx] = 'O';
+          res(gx, top - 1);
+          res(gx, top - 2);
+        }
         break;
       }
       case 'cart':
@@ -647,6 +680,56 @@ function build(p: GenParams, rng: Rng): { rows: string[]; locks: Lock[] } | null
         }
         break;
       }
+      case 'honeyPatches':
+        // Manchas de mel no caminho: cada uma prende o explorador por um gesto.
+        for (const c of free(z, (ch) => ch === '.' || ch === ' ').slice(0, rng.int(1, 3))) {
+          g[c[1]][c[0]] = 'H';
+          res(c[0], c[1]);
+        }
+        break;
+      case 'honeyShelf': {
+        // Rocha grudada num favo de mel, no ar, sobre um diamante: dá para pegar por baixo.
+        // Empurrada para fora do mel, ela despenca.
+        const c = free(z, (ch, x, y) => ch === '.' && y + 2 <= z.bottom && !isRes(x, y + 1) && !isRes(x, y + 2))[0];
+        if (c) {
+          const [x, y] = c;
+          g[y][x] = 'Q';
+          g[y + 1][x] = ' ';
+          g[y + 2][x] = 'D';
+          res(x, y);
+          res(x, y + 1);
+          res(x, y + 2);
+        }
+        break;
+      }
+      case 'wasps': {
+        // Coluna aberta com uma vespa; às vezes um favo de mel na ponta de baixo (prende a vespa)
+        // ou uma rocha guardada em cima (cave a terra para ela cair).
+        for (let tries = 0; tries < 10; tries++) {
+          const len = Math.min(zh, rng.int(3, 5));
+          if (len < 3) break;
+          const x = rng.int(1, w - 2);
+          const y0 = rng.int(z.top, z.bottom - len + 1);
+          let ok = true;
+          for (let j = 0; j < len; j++) if (isRes(x, y0 + j)) ok = false;
+          if (!ok) continue;
+          for (let j = 0; j < len; j++) {
+            g[y0 + j][x] = ' ';
+            res(x, y0 + j);
+          }
+          g[y0 + rng.int(0, len - 2)][x] = rng.pick(['W', 'M']);
+          const kind = rng.pick(['honey', 'rock', 'plain']);
+          if (kind === 'honey') g[y0 + len - 1][x] = 'H';
+          else if (kind === 'rock' && y0 - 2 >= z.top && !isRes(x, y0 - 1) && !isRes(x, y0 - 2)) {
+            g[y0 - 1][x] = '.';
+            g[y0 - 2][x] = 'O';
+            res(x, y0 - 1);
+            res(x, y0 - 2);
+          }
+          break;
+        }
+        break;
+      }
       case 'carts': {
         // Um trecho de trilho com vagonete. Na outra ponta: terra segurando uma rocha
         // (derrubar de longe), um rastejador no trilho (atropelar) ou nada.
@@ -752,7 +835,9 @@ export function generate(
     if (params.region === 'shadow' && !ev.has('light')) continue;
     // Ruínas Invertidas: toda caverna inverte a gravidade pelo menos uma vez.
     if (params.region === 'ruins' && !ev.has('gravity')) continue;
-    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate', 'light', 'dissolve', 'gravity', 'rise'].filter((m) =>
+    // Colmeia de Âmbar: toda caverna faz o explorador grudar no mel pelo menos uma vez.
+    if (params.region === 'hive' && !ev.has('unstick')) continue;
+    const mech = ['push', 'fall', 'gate', 'door', 'sink', 'boom', 'switch', 'teleport', 'slide', 'squash', 'crack', 'hit', 'lit', 'bounce', 'burn', 'roll', 'smash', 'turn', 'rotate', 'light', 'dissolve', 'gravity', 'rise', 'unstick', 'glue'].filter((m) =>
       ev.has(m as GameEvent['t']),
     );
     const score = Math.min(path.length, 70) + mech.length * 5 + (ev.has('squash') ? 6 : 0);

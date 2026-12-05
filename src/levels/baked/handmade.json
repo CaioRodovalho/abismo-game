@@ -126,5 +126,21 @@
  "ruins-4": {
   "par": 27,
   "solution": "RRDRRURRLDLDDDDRRLLLLLLRRRD"
+ },
+ "hive-1": {
+  "par": 25,
+  "solution": "RRRRRRDDLLLULLLDDRRRRRURD"
+ },
+ "hive-2": {
+  "par": 16,
+  "solution": "DRRRRRRUDDDDLLLD"
+ },
+ "hive-3": {
+  "par": 29,
+  "solution": "RRRDDLLLRRRDDDDLLLRRRRRRUUDDD"
+ },
+ "hive-4": {
+  "par": 26,
+  "solution": "RRRRRRDDDDLLLUULLLDDRRDDRD"
  }
 }

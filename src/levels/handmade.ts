@@ -246,6 +246,35 @@ const ruins: Hand[] = [
   },
 ];
 
+const hive: Hand[] = [
+  {
+    id: 'hive-1',
+    name: 'Mel grudento',
+    tip: 'Pisou no mel, grudou: o próximo gesto só solta você. Calma, é só um gesto a mais.',
+    intro: ['honey'],
+    rows: ['#########', '#@.....D#', '#######.#', '#D..H...#', '#.#######', '#.....HD#', '#######E#'],
+  },
+  {
+    id: 'hive-2',
+    name: 'Prateleira',
+    tip: 'Rocha que cai no mel gruda e fica no ar. Cave a terra embaixo da rocha pelo lado e depois pegue o diamante por baixo dela, sem medo.',
+    rows: ['#########', '#@  O  D#', '#.......#', '#...H...#', '#... ...#', '#...D...#', '####E####'],
+  },
+  {
+    id: 'hive-3',
+    name: 'Zumbido',
+    tip: 'A vespa sobe e desce sem parar na mesma coluna. Atravesse quando ela estiver longe. Encostar nela é fatal.',
+    intro: ['wasp'],
+    rows: ['#########', '#@.. ...#', '#### ##.#', '#D..M...#', '#.## ####', '#... ..D#', '#### ##.#', '#D.. ...#', '#######E#'],
+  },
+  {
+    id: 'hive-4',
+    name: 'Armadilha de mel',
+    tip: 'Vespa que entra no mel fica presa para sempre (mas ainda pica quem encostar). Espere ela grudar antes de passar.',
+    rows: ['#########', '#@......#', '#######.#', '#D.. ...#', '#...W...#', '#D.. ..D#', '#...H...#', '#.......#', '####E####'],
+  },
+];
+
 function finish(region: RegionId, list: Hand[]): Level[] {
   return list.map((l) => ({ ...l, region, w: l.rows[0].length, h: l.rows.length }));
 }
@@ -259,4 +288,5 @@ export const HANDMADE: Record<RegionId, Level[]> = {
   mine: finish('mine', mine),
   shadow: finish('shadow', shadow),
   ruins: finish('ruins', ruins),
+  hive: finish('hive', hive),
 };

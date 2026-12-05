@@ -36,6 +36,8 @@ export const Floor = {
   JUNC_U: 22,
   /** Ruínas Invertidas: pisar inverte a gravidade (rochas caem para cima, pedras-pluma para baixo). */
   GRAVITY: 23,
+  /** Colmeia de Âmbar: mel. Rochas que caem nele grudam (viram plataforma no ar); quem pisa fica preso um gesto. */
+  HONEY: 24,
 } as const;
 export type FloorT = (typeof Floor)[keyof typeof Floor];
 
@@ -68,6 +70,9 @@ export const Obj = {
   SHADE: 19,
   /** Ruínas Invertidas: pedra-pluma. Igual a uma rocha, mas cai para o lado contrário (sobe). */
   FLOAT: 20,
+  /** Colmeia de Âmbar: vespa. Voa em linha reta na vertical (sem gravidade) e volta ao bater; picada é fatal. */
+  WASP_U: 21,
+  WASP_D: 22,
 } as const;
 export type ObjT = (typeof Obj)[keyof typeof Obj];
 
@@ -76,7 +81,7 @@ export const DX = [0, 1, 0, -1, 0] as const;
 export const DY = [-1, 0, 1, 0, 0] as const;
 export const WAIT: Dir = 4;
 
-export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine' | 'shadow' | 'ruins';
+export type RegionId = 'forest' | 'ice' | 'fire' | 'crystal' | 'fungi' | 'mine' | 'shadow' | 'ruins' | 'hive';
 
 export interface State {
   w: number;
@@ -97,6 +102,8 @@ export interface State {
   flip: boolean;
   /** Ruínas Invertidas: true = gravidade invertida (rochas caem para cima). */
   grav: boolean;
+  /** Colmeia de Âmbar: o explorador está preso no mel (o próximo gesto só solta). */
+  sticky?: boolean;
   dead: DeathReason | null;
   won: boolean;
   /** Golpes extras que a picareta precisa em raízes (cartas podem zerar). */
@@ -117,7 +124,7 @@ export interface State {
 /** Papéis do Modo Juntos. */
 export const ROLE = { NONE: 0, FIRE: 1, FROST: 2 } as const;
 
-export type DeathReason = 'crush' | 'lava' | 'spikes' | 'geyser' | 'crawler' | 'blast' | 'shade';
+export type DeathReason = 'crush' | 'lava' | 'spikes' | 'geyser' | 'crawler' | 'blast' | 'shade' | 'sting';
 
 export type GameEvent =
   | { t: 'move'; a: number; b: number }
@@ -157,6 +164,12 @@ export type GameEvent =
   | { t: 'gravity'; a: number; up: boolean }
   /** Pedra-pluma andou de a até b sozinha (subindo ou, com a gravidade invertida, descendo). */
   | { t: 'rise'; a: number; b: number }
+  /** Colmeia: o explorador grudou no mel em a. */
+  | { t: 'stuck'; a: number }
+  /** Colmeia: o explorador se soltou do mel em a (gastou o gesto). */
+  | { t: 'unstick'; a: number }
+  /** Colmeia: uma rocha caindo grudou no mel em a. */
+  | { t: 'glue'; a: number }
   | { t: 'win'; a: number }
   | { t: 'death'; a: number; why: DeathReason }
   /** Modo Juntos: um explorador chegou à saída e espera o outro. */

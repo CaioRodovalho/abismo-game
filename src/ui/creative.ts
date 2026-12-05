@@ -116,6 +116,16 @@ const GROUPS: { id: string; name: string; pieces: Piece[] }[] = [
       { ch: 'o', name: 'Pedra-pluma', keys: (r) => [F(r), 'floater'] },
     ],
   },
+  {
+    id: 'hive',
+    name: 'Colmeia',
+    pieces: [
+      { ch: 'H', name: 'Mel', keys: () => ['honey'] },
+      { ch: 'Q', name: 'Rocha no mel', keys: (r) => ['honey', `${r}:rock`] },
+      { ch: 'W', name: 'Vespa ↑', keys: (r) => [F(r), 'wasp0'] },
+      { ch: 'M', name: 'Vespa ↓', keys: (r) => [F(r), 'wasp0'] },
+    ],
+  },
 ];
 
 const MIN_W = 7;

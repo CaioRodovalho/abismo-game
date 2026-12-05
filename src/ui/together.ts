@@ -526,6 +526,7 @@ const COOP_DEATH: Record<DeathReason, string> = {
   crawler: 'encostou num rastejador',
   blast: 'pego pela explosão',
   shade: 'pego por um vulto',
+  sting: 'picado pela vespa',
 };
 
 function death(s: State, rec: Recorder | null) {

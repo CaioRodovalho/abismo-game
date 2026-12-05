@@ -82,7 +82,7 @@ export interface SaveData {
 }
 
 /** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
-const NEWEST: RegionId[] = ['ruins'];
+const NEWEST: RegionId[] = ['hive'];
 
 export interface CaveDraft {
   id: string;

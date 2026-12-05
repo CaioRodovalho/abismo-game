@@ -1,0 +1,260 @@
+[
+ {
+  "id": "hive-g1",
+  "region": "hive",
+  "name": "Colmeia Grudenta",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#..@...#",
+   "#  ..D.#",
+   "#OD....#",
+   "######H#",
+   "#..O...#",
+   "#HD.H..#",
+   "#.. ...#",
+   "#..H...#",
+   "#####E##"
+  ],
+  "par": 24,
+  "solution": "LDDURRRDRDUDLLDULLRDRRDD"
+ },
+ {
+  "id": "hive-g2",
+  "region": "hive",
+  "name": "Câmara da Rainha",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#.@.D  #",
+   "#..O...#",
+   "#......#",
+   "#H######",
+   "#..D..H#",
+   "#...D..#",
+   "#O.. .H#",
+   "#D.H...#",
+   "######E#"
+  ],
+  "par": 26,
+  "solution": "RRDDLLLDUDRRDRLLDDLRRURRRD"
+ },
+ {
+  "id": "hive-g3",
+  "region": "hive",
+  "name": "Ninho das Abelhas",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#@QO.. #",
+   "#. D...#",
+   "#.D....#",
+   "#H######",
+   "#...D. #",
+   "#...DO #",
+   "#....OO#",
+   "#D...D.#",
+   "######E#"
+  ],
+  "par": 28,
+  "solution": "DRRLDLDUDDDDRRUURURRDLLDDRRD"
+ },
+ {
+  "id": "hive-g4",
+  "region": "hive",
+  "name": "Câmara das Vespas",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "# D.@D.#",
+   "#......#",
+   "#  ....#",
+   "# O....#",
+   "######H#",
+   "#..D.O.#",
+   "#H.....#",
+   "#D ....#",
+   "####E###"
+  ],
+  "par": 25,
+  "solution": "LLRRRDDDRDUDDLLLUDLDLRRRD"
+ },
+ {
+  "id": "hive-g5",
+  "region": "hive",
+  "name": "Favo das Abelhas",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#HO@.HO#",
+   "#DH  .D#",
+   "#H######",
+   "#.. ...#",
+   "#.O   D#",
+   "### ####",
+   "#DOWDO.#",
+   "#D. .D.#",
+   "##E#####"
+  ],
+  "par": 37,
+  "solution": "DRRRLLLULLUDDUDRRRRDRLLLDDRDRLLLLUDRD"
+ },
+ {
+  "id": "hive-g6",
+  "region": "hive",
+  "name": "Favo da Rainha",
+  "w": 8,
+  "h": 10,
+  "rows": [
+   "########",
+   "#D .@ Q#",
+   "#.M.O  #",
+   "#D ...D#",
+   "##H#####",
+   "#......#",
+   "#O.. D.#",
+   "#.....D#",
+   "#... D.#",
+   "###E####"
+  ],
+  "par": 30,
+  "solution": "LDURRDLLDUULLDDRDUDRDRRDRDLLLD"
+ },
+ {
+  "id": "hive-g7",
+  "region": "hive",
+  "name": "Galeria Dourada",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#..D@...#",
+   "#. .O...#",
+   "#  .   .#",
+   "###H#####",
+   "#O.. D.D#",
+   "#D . OHD#",
+   "#### ####",
+   "#. DM OO#",
+   "#.   .D.#",
+   "#######E#"
+  ],
+  "par": 30,
+  "solution": "LDDDUDLDLRRRRURRDLUWWWWWLLDDLDRRRRD"
+ },
+ {
+  "id": "hive-g8",
+  "region": "hive",
+  "name": "Celeiro do Mel",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#  W@...#",
+   "# . O...#",
+   "#   D.D.#",
+   "###H#####",
+   "#.D.D O.#",
+   "#DHH. ..#",
+   "##### ###",
+   "#O^.^W D#",
+   "#  .. ..#",
+   "#######E#"
+  ],
+  "par": 23,
+  "solution": "RRDDLULDLDUDLRRDRDDRRDD"
+ },
+ {
+  "id": "hive-g9",
+  "region": "hive",
+  "name": "Celeiro Âmbar",
+  "w": 9,
+  "h": 10,
+  "rows": [
+   "#########",
+   "#.. .D.@#",
+   "#O.D..D #",
+   "####H####",
+   "# HH.DWO#",
+   "#.. .D .#",
+   "###### ##",
+   "#  O.. .#",
+   "# D.^^ .#",
+   "#######E#"
+  ],
+  "par": 29,
+  "solution": "DLLULLDRDUDRDRDDLLLDLRURRRRDD"
+ },
+ {
+  "id": "hive-g10",
+  "region": "hive",
+  "name": "Despensa Dourada",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#.D  DO@#",
+   "#O  D D.#",
+   "#####H###",
+   "#.....  #",
+   "#..... D#",
+   "#O.  ...#",
+   "#####.###",
+   "#O ... O#",
+   "#.D .D.D#",
+   "######E##"
+  ],
+  "par": 33,
+  "solution": "DLLLLLURRRDDUDRDRLLDDDLLDLRRRRRLD"
+ },
+ {
+  "id": "hive-g11",
+  "region": "hive",
+  "name": "Galeria Âmbar",
+  "w": 9,
+  "h": 12,
+  "rows": [
+   "#########",
+   "#O@..O  #",
+   "#.... D.#",
+   "# ......#",
+   "#######H#",
+   "#  .O  .#",
+   "#.D..WO.#",
+   "##### ###",
+   "#DOOO D.#",
+   "#HD.D  H#",
+   "#D. DH..#",
+   "######E##"
+  ],
+  "par": 36,
+  "solution": "RRRRDDRDUDDLLDDRDDLULLLLUUUDURRRRRDD"
+ },
+ {
+  "id": "hive-g12",
+  "region": "hive",
+  "name": "Celeiro Zumbidor",
+  "w": 9,
+  "h": 11,
+  "rows": [
+   "#########",
+   "#..O@...#",
+   "#D  D HO#",
+   "#. DD...#",
+   "######H##",
+   "#DO.O...#",
+   "#. .DQ..#",
+   "#.MD. O.#",
+   "#. .DD. #",
+   "#.......#",
+   "###E#####"
+  ],
+  "par": 29,
+  "solution": "DLDRRRDUDDRDDLLLUULULLDDRRDDD"
+ }
+]
