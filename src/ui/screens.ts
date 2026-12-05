@@ -142,7 +142,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.1.2';
+const VERSION = '9.1.3';
 const UI = (n: string) => `assets/ui/${n}`;
 const MODE_ART: Record<Feature, string> = {
   infinite: 'mode-infinite.webp',
@@ -205,10 +205,10 @@ function frameHtml() {
         <span class="mx-ring"><img data-face alt=""></span>
         <span class="mx-me-text"><b data-name></b><small data-lv></small></span>
       </button>
-      <button class="res" data-act="energy" aria-label="Energia"><img src="${UI('ico-bolt.png')}" alt=""><span data-energy></span><small data-refill></small></button>
+      <button class="res" data-act="energy" aria-label="Energia"><img src="${UI('ico-energy-abismo.svg')}" alt=""><span data-energy></span><small data-refill></small></button>
       <button class="res" data-act="gems" aria-label="Diamantes"><img src="${GEM_ART}" alt=""><span data-gems></span><i>+</i></button>
-      ${onlineEnabled() ? `<button class="mx-gear mx-friends" data-act="friends" aria-label="Amigos">${actionIcon('friends')}</button>` : ''}
-      <button class="mx-gear" data-act="gear" aria-label="Ajustes"><img src="${UI('ico-gear.png')}" alt=""></button>
+      ${onlineEnabled() ? `<button class="mx-gear mx-friends" data-act="friends" aria-label="Amigos"><img src="${UI('ico-friends-abismo.svg')}" alt=""></button>` : ''}
+      <button class="mx-gear" data-act="gear" aria-label="Ajustes"><img src="${UI('ico-settings-abismo.svg')}" alt=""></button>
     </header>
     <main class="mx-stage"></main>
     <nav class="mx-dock" aria-label="Navegação">

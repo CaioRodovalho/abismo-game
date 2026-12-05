@@ -27,7 +27,6 @@
 .hud-bottom button:disabled .ai { color: #aeb6c3; }
 .hud-bottom button:active:not(:disabled) .ai { color: #fff0b7; }
 .hud-top .ai-pause { width: 23px; height: 23px; }
-.mx-gear .ai-friends { width: 22px; height: 22px; color: #f4d0a0; }
 .chip.lives i { display: inline-flex; gap: 3px; }
 .star .ai { width: .86em; height: .86em; }
 .star.on .ai { filter: drop-shadow(0 1px 0 #754315) drop-shadow(0 0 2px #ffd84a80); }
