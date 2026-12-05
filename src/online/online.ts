@@ -105,8 +105,21 @@ export function ensureProfile(): Promise<Profile | null> {
         if (error) throw error;
         ({ data: s } = await c.auth.getSession());
       }
-      const uid = s.session!.user.id;
-      const { data: found } = await c.from('profiles').select('id,name,friend_code,skin').eq('id', uid).maybeSingle();
+      let uid = s.session!.user.id;
+      let { data: found } = await c.from('profiles').select('id,name,friend_code,skin').eq('id', uid).maybeSingle();
+      // Conta temporária (sem Google) apagada pela limpeza semanal: o aparelho ainda guarda a
+      // sessão velha. Começa uma conta temporária nova (o progresso do aparelho continua).
+      if (!found && s.session!.user.is_anonymous) {
+        const { error: gone } = await c.auth.getUser();
+        if (gone && (gone.status === 401 || gone.status === 403 || /not.?exist|not.?found/i.test(gone.message))) {
+          await c.auth.signOut({ scope: 'local' });
+          const { error } = await c.auth.signInAnonymously();
+          if (error) throw error;
+          ({ data: s } = await c.auth.getSession());
+          uid = s.session!.user.id;
+          found = null;
+        }
+      }
       if (found) {
         me = found as Profile;
         if (me.name !== name || me.skin !== save.skin) {

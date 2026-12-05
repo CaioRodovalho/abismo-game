@@ -92,8 +92,9 @@ import {
 import { exitApp, haptic, isNative, setHaptics } from '../game/platform.ts';
 import { dailyLevel } from '../game/pool.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
-import { persist, resetSave, save } from '../game/save.ts';
-import { accountSlot, fillAccount } from './accountUi.ts';
+import { isBlankSave, persist, resetSave, save } from '../game/save.ts';
+import { accountSlot, fillAccount, googleButton, guestLoss, guestModal, startGoogle } from './accountUi.ts';
+import { account, guestDaysLeft } from '../online/account.ts';
 import { creativePage, fillFriendCaves } from './creative.ts';
 import { $, $$, closeModal, esc, hideScreen, modalOpen, openModal, showScreen, stars, toast } from './dom.ts';
 import { animateRewards, gemBurst, gemCounterLocked, holdGemCounter } from './fx.ts';
@@ -121,7 +122,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '8.5';
+const VERSION = '8.6';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
@@ -269,6 +270,12 @@ function refreshChrome(frame: HTMLElement, tab: Tab) {
     fr.querySelector('.badge-dot')?.remove();
     const n = pendingChallenges.length + pendingRequests.length;
     if (n) fr.insertAdjacentHTML('beforeend', `<span class="badge-dot">${n}</span>`);
+  }
+  // Conta temporária (sem Google) com progresso: "!" na engrenagem, onde fica o botão do Google.
+  const gear = frame.querySelector<HTMLElement>('[data-act=gear]');
+  if (gear) {
+    gear.querySelector('.badge-dot')?.remove();
+    if (guestDaysLeft() !== null && !isBlankSave()) gear.insertAdjacentHTML('beforeend', '<span class="badge-dot warn">!</span>');
   }
   // Loja e Perfil não estão na barra de baixo: a luz some.
   frame.style.setProperty('--tab', String(TABS.indexOf(tab)));
@@ -614,6 +621,7 @@ export function home(focus?: RegionId, atTrail = false) {
            <span><b>Missões</b><small>${pending ? `${pending} prêmio${pending > 1 ? 's' : ''} para pegar` : `${save.missions.claimed.length}/${MISSIONS.length} feitas hoje`}</small></span>
          </button>
        </div>
+       ${onlineEnabled() ? '<div class="dz-guest" data-guest hidden></div>' : ''}
        ${onlineEnabled() ? '<button class="dz-friends" data-act="friends"><span class="dzf-faces" data-faces></span><span class="dzf-text"><b>Amigos</b><small data-friends-line>Compare recordes com seus amigos</small></span><i class="go">›</i></button>' : ''}
        ${SURFACE_SVG}
      </section>
@@ -641,10 +649,12 @@ export function home(focus?: RegionId, atTrail = false) {
     sfx('dig');
     haptic('light');
   });
-  if (!maybeSamsungTip() && !announceRegions()) {
+  const prompted = maybeSamsungTip() || announceRegions();
+  if (!prompted) {
     if (canInstall()) maybeOfferInstall();
     else maybeOfferPush();
   }
+  void guestCheck(el, prompted);
   void fillFriendsStrip(el);
   // Ao abrir pelo menu, começa no topo. Voltando de uma fase, começa na trilha.
   if (focus && focus !== here.region) scrollToRegion(el, focus);
@@ -2370,6 +2380,7 @@ export function friendsPage(back: () => void = () => home(), tab: FriendsTab = '
     `<div class="mx-col">
        <div class="seg" role="tablist"><button class="${tab === 'friends' ? 'on' : ''}" data-act="ftab" data-t="friends">Amigos${pendingRequests.length ? ` <span class="badge-dot inline">${pendingRequests.length}</span>` : ''}</button><button class="${tab === 'global' ? 'on' : ''}" data-act="ftab" data-t="global">Ranking geral</button></div>
        ${tab === 'global' ? `<div class="seg small" role="tablist">${(Object.keys(RANK_LABEL) as RankMetric[]).map((m) => `<button class="${m === metric ? 'on' : ''}" data-act="metric" data-m="${m}">${RANK_LABEL[m][0]}</button>`).join('')}</div>` : ''}
+       ${guestDaysLeft() !== null ? `<div class="guest-note"><p>${guestLoss(guestDaysLeft()!)}</p>${googleButton('Salvar com Google')}</div>` : ''}
        <div data-friends><p class="muted center">Carregando…</p></div>
      </div>`,
     {
@@ -2526,6 +2537,49 @@ async function turnOnWebPush(toggleBtn?: HTMLElement) {
  * Convite (uma vez) para ligar as notificações na versão instalada na tela inicial,
  * depois que o jogador já jogou um pouco. O pedido do navegador só aparece no toque do botão.
  */
+/**
+ * Conta temporária (sem Google): faixa na tela inicial e avisos em momentos certos.
+ * - Primeira vez que já tem 3 fases vencidas: "Guarde seu progresso".
+ * - Faltando 2 dias ou menos para a conta ser apagada: um aviso por dia.
+ */
+async function guestCheck(el: HTMLElement, prompted: boolean) {
+  // Num aparelho novo a conta temporária só nasce aqui; depois lemos a data de criação dela.
+  if (!(await ensureProfile())) return;
+  const acc = await account();
+  if (!el.isConnected) return;
+  refreshTopBadges();
+  const days = guestDaysLeft(acc);
+  const slot = el.querySelector<HTMLElement>('[data-guest]');
+  if (days === null || isBlankSave()) {
+    if (slot) slot.hidden = true;
+    return;
+  }
+  if (slot) {
+    slot.hidden = false;
+    slot.innerHTML = `<button class="dzg-btn" data-g="link"><span class="dzg-ic">☁️</span><span class="dzg-text"><b>Salve seu progresso</b><small>Conta temporária · ${days === 1 ? 'último dia' : `apagada em ${days} dias`}</small></span><i class="go">›</i></button>`;
+    slot.querySelector<HTMLButtonElement>('[data-g=link]')?.addEventListener('click', () => guestModal(days, false));
+  }
+  if (prompted) return;
+  const done = Object.keys(save.stars).length;
+  const today = dayKey();
+  const first = !save.guestNudged && done >= 3;
+  const urgent = days <= 2 && save.guestNudgeDay !== today;
+  if (!first && !urgent) return;
+  setTimeout(() => {
+    if (!el.isConnected || modalOpen() || document.querySelector('.dz.leaving')) return;
+    save.guestNudged = true;
+    save.guestNudgeDay = today;
+    persist();
+    guestModal(days, first && !urgent);
+  }, 1100);
+}
+
+// Botão do Google dentro do aviso da página de Amigos.
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.guest-note [data-g=link]');
+  if (b) void startGoogle(b);
+});
+
 /**
  * A Internet Samsung aplica o próprio "modo escuro" por cima do jogo (inverte cores, deixa a
  * trilha preta e as montanhas brancas) e ignora o aviso de que o jogo já é escuro. Não há como

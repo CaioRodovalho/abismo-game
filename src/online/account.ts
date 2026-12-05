@@ -32,6 +32,8 @@ export interface AccountInfo {
   id: string;
   anon: boolean;
   email: string | null;
+  /** Quando a conta foi criada (ms). Contas sem Google são apagadas depois de GUEST_DAYS. */
+  createdAt: number;
 }
 
 export interface AuthUi {
@@ -45,7 +47,25 @@ let uploadTimer = 0;
 let lastUploaded = 0;
 let current: AccountInfo | null = null;
 
-const info = (u: User): AccountInfo => ({ id: u.id, anon: !!u.is_anonymous, email: u.email || (u.identities?.find((i) => i.provider === 'google')?.identity_data?.email as string | undefined) || null });
+const info = (u: User): AccountInfo => ({
+  id: u.id,
+  anon: !!u.is_anonymous,
+  email: u.email || (u.identities?.find((i) => i.provider === 'google')?.identity_data?.email as string | undefined) || null,
+  createdAt: Date.parse(u.created_at) || Date.now(),
+});
+
+/** Dias que uma conta sem Google dura no servidor (a limpeza do Supabase apaga depois disso). */
+export const GUEST_DAYS = 7;
+const DAY = 86_400_000;
+
+/** A última conta lida (sem esperar a rede). */
+export const knownAccount = () => current;
+
+/** Dias até a conta temporária ser apagada (1..7), ou null se já está com Google ou não sabemos. */
+export function guestDaysLeft(acc: AccountInfo | null = current): number | null {
+  if (!acc || !acc.anon) return null;
+  return Math.max(1, Math.ceil((acc.createdAt + GUEST_DAYS * DAY - Date.now()) / DAY));
+}
 
 export async function account(): Promise<AccountInfo | null> {
   const c = authClient();

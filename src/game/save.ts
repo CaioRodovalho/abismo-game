@@ -69,6 +69,10 @@ export interface SaveData {
   pushAsked: boolean;
   /** Já mostramos a dica do modo escuro da Internet Samsung (só uma vez). */
   samsungTip: boolean;
+  /** Já mostramos o convite "Guarde seu progresso" depois das primeiras fases. */
+  guestNudged: boolean;
+  /** Dia (AAAA-MM-DD) do último aviso de "sua conta some em X dias". */
+  guestNudgeDay: string;
 }
 
 /** Região mais nova do jogo: quem já jogava antes dela recebe o aviso de que chegou. */
@@ -141,6 +145,8 @@ export const fresh = (): SaveData => ({
   seenOpen: ['forest'],
   pushAsked: false,
   samsungTip: false,
+  guestNudged: false,
+  guestNudgeDay: '',
 });
 
 export let save: SaveData = fresh();
