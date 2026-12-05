@@ -1,8 +1,10 @@
 import { actionIcon } from './actionIcon.ts';
-import { coopStep, decodeCoop, deadWho, encodeMove, parseCoop, ROLE_ICON, ROLE_NAME, type Who } from '../core/coop.ts';
+import { coopStep, decodeCoop, deadWho, encodeMove, parseCoop, ROLE_NAME, type Who } from '../core/coop.ts';
 import { isTimed, settle, type Recorder } from '../core/rules.ts';
 import type { DeathReason, Dir, State } from '../core/types.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
+import { GEM_ART } from '../game/assetPaths.ts';
+import { prefersReducedMotion } from '../game/visualMotion.ts';
 import { addXp, markPlayedToday } from '../game/meta.ts';
 import { haptic } from '../game/platform.ts';
 import { minerPreview } from '../game/art.ts';
@@ -25,6 +27,10 @@ import { boardScene, inGame, quitToMenu, relayout, setBoardBackground, setPlayOv
  */
 
 const COLOR = '#5fe0c2';
+const coopGem = `<img class="coop-gem" src="${GEM_ART}" alt="diamantes">`;
+const roleMark = (who: Who) => `<span class="coop-role-mark ${who === 0 ? 'role-orange' : 'role-blue'}" aria-hidden="true">${actionIcon(who === 0 ? 'pickaxe' : 'armor')}</span>`;
+const roomBack = `<button class="btn stone" data-act="lobby">${actionIcon('friends')} Voltar para a sala</button>`;
+const quitButton = `<button class="btn danger" data-act="quit">${actionIcon('exit')} Sair da sala</button>`;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const GRACE_MS = 4000;
 /** Ritmo do relógio do mundo (igual ao do jogo solo). */
@@ -356,7 +362,7 @@ function startGame(level: number) {
   $('#hud-depth').hidden = true;
   const tip = $('#tip-banner');
   tip.hidden = false;
-  tip.innerHTML = `<b>${ROLE_ICON[myWho()]} Você é o ${ROLE_NAME[myWho()]}</b> ${esc(L.tip)}`;
+  tip.innerHTML = `<b>${roleMark(myWho())} Você é o ${ROLE_NAME[myWho()]}</b> ${esc(L.tip)}`;
   tip.classList.add('auto-hide');
   // A dica some sozinha depois de alguns segundos para o tabuleiro ganhar espaço; tocar nela também fecha.
   clearTimeout(tipTimer);
@@ -409,23 +415,33 @@ function hud() {
   if (!game || !room) return;
   const L = COOP_LEVELS[game.level];
   const s = game.state;
-  $('#hud-mode').innerHTML = `<i>🤝</i><b>Dupla</b><span>fase ${game.level + 1}/${COOP_LEVELS.length}</span>`;
+  const mode = $('#hud-mode');
+  if (mode.querySelector('b')?.textContent !== 'Dupla') {
+    mode.innerHTML = `<i>${actionIcon('friends')}</i><b>Dupla</b>`;
+  }
+  const location = $('#hud-location');
+  const phase = `fase ${game.level + 1}/${COOP_LEVELS.length}`;
+  if (location.textContent !== phase) location.textContent = phase;
   $('#hud-name').textContent = L.name;
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
   const mv = movesOf(game.log);
   $('#hud-moves b').textContent = String(mv);
+  $('#hud-moves small').textContent = 'MOV';
   $('#hud-par').textContent = L.par ? `/${L.par}` : '';
   $('#hud-moves').classList.toggle('over', !!L.par && mv > L.par);
   const me = myWho();
   const chip = (w: Who) => {
     const p = playerOf(w);
-    return `<span class="chip role ${w === 0 ? 'r-fire' : 'r-frost'} ${w === me ? 'me' : ''}">${ROLE_ICON[w]} ${esc(p?.name ?? '…')}${w === me ? ' (você)' : ''}</span>`;
+    return `<span class="chip role ${w === 0 ? 'r-fire' : 'r-frost'} ${w === me ? 'me' : ''}">${roleMark(w)} <span class="coop-role-name">${esc(p?.name || 'Explorador')}</span><small class="coop-role-label">${ROLE_NAME[w]}${w === me ? ' · Você' : ''}</small></span>`;
   };
-  $('#hud-chips').innerHTML = chip(0) + chip(1) + (s.keys > 0 ? `<span class="chip" aria-label="${s.keys} chaves">${actionIcon('key')} ${s.keys}</span>` : '');
-  $('[data-act=undo]').hidden = true;
-  $('[data-act=dynamite]').hidden = true;
-  $('[data-act=restart]').hidden = false;
+  const chips = $('#hud-chips');
+  const html = chip(0) + chip(1) + (s.keys > 0 ? `<span class="chip" aria-label="${s.keys} chaves">${actionIcon('key')} ${s.keys}</span>` : '');
+  if (chips.innerHTML !== html) chips.innerHTML = html;
+  $('#hud [data-act=undo]').hidden = true;
+  $('#hud [data-act=dynamite]').hidden = true;
+  $('#hud [data-act=wait]').hidden = true;
+  $('#hud [data-act=restart]').hidden = false;
 }
 
 function onInput(d: Dir, repeat: boolean) {
@@ -535,15 +551,16 @@ function death(s: State, rec: Recorder | null) {
   const ev = rec?.events.find((e) => e.t === 'death');
   const who: Who = ev && ev.t === 'death' ? deadWho(s, ev.a) : 0;
   const host = room.host;
+  const finished = game;
   setTimeout(() => {
-    if (!game || !room) return;
+    if (game !== finished || !room) return;
     openModal(
-      `<div class="skull">✖</div><h2>${ROLE_ICON[who]} ${who === myWho() ? 'Você' : esc(playerOf(who)?.name ?? 'Seu parceiro')}: ${COOP_DEATH[s.dead!]}</h2>
+      `<div class="skull">${actionIcon('alert')}</div><h2>${roleMark(who)} ${who === myWho() ? 'Você' : esc(playerOf(who)?.name ?? 'Seu parceiro')}: ${COOP_DEATH[s.dead!]}</h2>
        <p class="muted">Uma morte encerra a tentativa dos dois. Tentem de novo juntos.</p>
        <div class="col">
          <button class="btn gold" data-act="retry">${actionIcon('restart')} Tentar de novo</button>
-         ${host ? '<button class="btn stone" data-act="lobby">Voltar para a sala</button>' : ''}
-         <button class="btn danger" data-act="quit">Sair da sala</button>
+         ${host ? roomBack : ''}
+         ${quitButton}
        </div>`,
       {
         retry: (b) => {
@@ -559,7 +576,7 @@ function death(s: State, rec: Recorder | null) {
       },
       { cls: 'blocking' },
     );
-  }, 900);
+  }, prefersReducedMotion() ? 100 : 360);
 }
 
 function win() {
@@ -581,23 +598,24 @@ function win() {
   void pushStats();
   const next = game.level + 1 < COOP_LEVELS.length ? game.level + 1 : -1;
   const host = room.host;
+  const finished = game;
   setTimeout(() => {
-    if (!game || !room) return;
+    if (game !== finished || !room) return;
     openModal(
       `<small class="eyebrow">Modo Dupla · fase ${game.level + 1}</small><h2>${esc(L.name)}: concluída!</h2>
        <div class="big-stars">${stars(got)}</div>
        <p>${moves} movimentos dos dois · meta ${par}</p>
-       ${first ? '<span class="reward">💎 +5</span><span class="reward">⭐ +60 XP</span>' : ''}
-       ${up ? `<p class="muted small">Subiu de nível! +${up * 10} 💎</p>` : ''}
+       ${first ? `<span class="reward">${coopGem} +5</span><span class="reward">${actionIcon('xp')} +60 XP</span>` : ''}
+       ${up ? `<p class="muted small">Subiu de nível! +${up * 10} ${coopGem}</p>` : ''}
        <div class="col" style="margin-top:12px">
          ${
            host
              ? `${next >= 0 ? '<button class="btn gold" data-act="next">Próxima fase ›</button>' : '<p class="muted">Vocês terminaram todas as fases da Dupla!</p>'}
                 <button class="btn stone" data-act="retry">${actionIcon('restart')} Jogar de novo</button>
-                <button class="btn stone" data-act="lobby">Voltar para a sala</button>`
+                ${roomBack}`
              : `<p class="muted">Esperando ${esc(room.mate?.name ?? 'o anfitrião')} escolher a próxima…</p>`
          }
-         <button class="btn danger" data-act="quit">Sair da sala</button>
+         ${quitButton}
        </div>`,
       {
         next: () => hostStart(next),
@@ -607,7 +625,7 @@ function win() {
       },
       { cls: 'blocking' },
     );
-  }, 1100);
+  }, prefersReducedMotion() ? 160 : 700);
 }
 
 function askRestart() {
@@ -639,13 +657,13 @@ function pauseMenu() {
   if (!game || !room || modalOpen()) return;
   const host = room.host;
   openModal(
-    `<small class="eyebrow" style="color:${COLOR}">🤝 Modo Dupla</small><h2>Pausa</h2>
-     <p class="muted">O jogo não para para o seu parceiro.</p>
+    `<small class="eyebrow" style="color:${COLOR}">${actionIcon('friends')} Modo Dupla</small><h2>Pausa</h2>
+     <p class="muted coop-pause-note">${actionIcon('clock')} O jogo não para para o seu parceiro.</p>
      <div class="col">
-       <button class="btn gold" data-act="resume">Continuar</button>
+       <button class="btn gold" data-act="resume">${actionIcon('play')} Continuar</button>
        <button class="btn stone" data-act="restart">${actionIcon('restart')} ${host ? 'Recomeçar (os dois)' : 'Pedir para recomeçar'}</button>
-       ${host ? '<button class="btn stone" data-act="lobby">Voltar para a sala</button>' : ''}
-       <button class="btn danger" data-act="quit">Sair da sala</button>
+       ${host ? roomBack : ''}
+       ${quitButton}
      </div>`,
     {
       resume: () => closeModal(),
@@ -670,24 +688,34 @@ export function showInvite(inv: Invite) {
   const face = inv.from.skin ? minerPreview(inv.from.skin, inv.from.pick ?? 'basic', 96, 'face') : '';
   const el = document.createElement('div');
   el.className = 'invite-banner';
-  el.setAttribute('role', 'alert');
-  el.innerHTML = `${face ? `<img src="${face}" alt="">` : '<span class="ib-ic">🤝</span>'}
-    <div class="ib-text"><b>${esc(inv.from.name)} te chamou!</b><small>Jogar junto · sala ${esc(inv.code)}</small></div>
-    <button class="ib-go" data-act="go">Entrar</button>
-    <button class="ib-x" data-act="x" aria-label="Agora não">×</button>`;
+  el.classList.toggle('ib-still', prefersReducedMotion());
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-label', 'Convite de Dupla');
+  el.innerHTML = `${face ? `<img src="${face}" alt="">` : `<span class="ib-ic">${actionIcon('friends')}</span>`}
+    <div class="ib-text" role="status"><small>Convite de Dupla</small><b>${esc(inv.from.name)} te chamou!</b><span class="ib-code">${actionIcon('code')} Sala <strong>${esc(inv.code)}</strong></span></div>
+    <button class="ib-go" data-act="go">${actionIcon('play')} Entrar</button>
+    <button class="ib-x" data-act="x" aria-label="Agora não">${actionIcon('close')}</button>`;
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add('in'));
+  let expiry = 0;
+  let closing = false;
   const close = () => {
-    el.classList.remove('in');
-    setTimeout(() => el.remove(), 300);
+    if (closing) return;
+    closing = true;
+    clearTimeout(expiry);
+    if (prefersReducedMotion()) el.remove();
+    else {
+      el.classList.remove('in');
+      setTimeout(() => el.remove(), 300);
+    }
   };
-  bannerTimer = window.setTimeout(close, 25000);
+  bannerTimer = expiry = window.setTimeout(close, 25000);
   el.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!b) return;
     if (b.dataset.act === 'x') return close();
     b.setAttribute('disabled', '');
-    b.textContent = '…';
+    b.textContent = 'Entrando…';
     // Sai do que estiver fazendo e entra na sala.
     if (game) leaveRoom();
     else if (inGame()) quitToMenu();

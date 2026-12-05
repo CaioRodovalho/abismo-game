@@ -1,4 +1,5 @@
-import { actionIcon } from './actionIcon.ts';
+import { actionIcon, type ActionIcon } from './actionIcon.ts';
+import { prefersReducedMotion } from '../game/visualMotion.ts';
 import { relicArt } from './relicArt.ts';
 import { GEM_ART } from '../game/assetPaths.ts';
 import { applyCard, cardById, drawCards, newRun, RARITY, type CardDef, type RunState } from '../core/cards.ts';
@@ -43,7 +44,7 @@ import { walletHtml } from './wallet.ts';
 import { dailyShareText, shareText } from './share.ts';
 
 const GEM = `<img src="${GEM_ART}" alt="diamantes">`;
-const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
+const BOLT = '<img src="assets/ui/ico-energy-abismo.svg" alt="energia">';
 /** Cargas de desfazer por tentativa numa fase da campanha (voltam ao recomeçar). */
 const LEVEL_UNDOS = 3;
 /** Intervalo do tempo que corre sozinho nas cavernas com criaturas, bombas e gêiseres. */
@@ -63,12 +64,12 @@ const DEATH_TEXT: Record<DeathReason, string> = {
 type Mode = 'campaign' | 'expedition' | 'daily' | 'special' | 'creative';
 
 /** Como cada modo se apresenta durante a partida (etiqueta, ícone e cor). */
-const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = {
-  campaign: { label: 'Fases', icon: '⛏', color: '#ffc35a' },
-  expedition: { label: 'Infinito', icon: '∞', color: '#59e0ff' },
-  daily: { label: 'Puzzle do dia', icon: '🧩', color: '#c890ff' },
-  special: { label: 'Desafio', icon: '🏆', color: '#ff7a7a' },
-  creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
+const MODE_LOOK: Record<Mode, { label: string; icon: ActionIcon; color: string }> = {
+  campaign: { label: 'Fases', icon: 'pickaxe', color: '#ffc35a' },
+  expedition: { label: 'Infinito', icon: 'map', color: '#59e0ff' },
+  daily: { label: 'Puzzle do dia', icon: 'clock', color: '#c890ff' },
+  special: { label: 'Desafio', icon: 'badge', color: '#ff7a7a' },
+  creative: { label: 'Criativo', icon: 'edit', color: '#7fe08a' },
 };
 
 const BOARD_BG: Record<RegionId, string> = { forest: 'scenes/forest-board.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
@@ -141,6 +142,7 @@ export function initPlay(board: BoardScene) {
     dynamite: () => (overriding() ? undefined : blast()),
     // Tempo congelado: fica parado e deixa o mundo andar um turno (bichos, pavio, gêiseres).
     wait: () => (overriding() || !frozen() ? undefined : void input(4)),
+    'run-cards': () => showRunCards(),
   });
   window.addEventListener('keydown', (e) => {
     if ((!session && !overriding()) || modalOpen() || $('#hud').hidden) return;
@@ -307,7 +309,7 @@ async function descend() {
   region = roomRegion(run.seed, room);
   hideScreen();
   openModal(
-    `<div class="loading"><div class="pick-spin">⛏</div><h2>Caverna ${room}</h2><p>Descendo para ${esc(REGIONS[region].name)}...</p></div>`,
+    `<div class="loading"><img class="shaft-mark" src="icons/abismo-brand-192.png" alt="" width="54" height="54"><p class="shaft-label">Mais fundo · ${room * INF_METERS} m</p><h2>Caverna ${room}</h2><p>Descendo para ${esc(REGIONS[region].name)}…</p></div>`,
     {},
     { cls: 'blocking' },
   );
@@ -326,7 +328,7 @@ async function descend() {
   // Mantém as próximas cavernas sendo geradas enquanto o jogador pensa nesta.
   prefetch(seed, room + 1);
   if (!run || run.room !== room) return;
-  await new Promise((r) => setTimeout(r, 450));
+  // Só a geração da próxima caverna determina a espera.
   closeModal();
   if (!level) {
     toast('Não foi possível gerar a caverna. Tente novamente.');
@@ -451,12 +453,50 @@ function introduce(level: Level, s: State) {
 
 // ---------- HUD ----------
 
+type HudChip = [slot: string, html: string];
+const chipMarkup = new WeakMap<HTMLElement, string>();
+
+function syncHudChips(chips: HudChip[]) {
+  const bar = $('#hud-chips');
+  const rendered = new Map<string, HTMLElement>();
+  const wanted = new Set(chips.map(([slot]) => slot));
+  for (const el of Array.from(bar.children) as HTMLElement[]) {
+    const slot = el.dataset.hudSlot;
+    if (!slot || !wanted.has(slot)) el.remove();
+    else rendered.set(slot, el);
+  }
+  let previous: HTMLElement | null = null;
+  for (const [slot, html] of chips) {
+    let el = rendered.get(slot);
+    if (!el || chipMarkup.get(el) !== html) {
+      const t = document.createElement('template');
+      t.innerHTML = html;
+      const fresh = t.content.firstElementChild as HTMLElement;
+      if (!el) {
+        el = fresh;
+        el.dataset.hudSlot = slot;
+      } else {
+        // Atualizar no mesmo nó preserva o foco do botão de cartas.
+        el.className = fresh.className;
+        const label = fresh.getAttribute('aria-label');
+        if (label) el.setAttribute('aria-label', label);
+        else el.removeAttribute('aria-label');
+        el.replaceChildren(...fresh.childNodes);
+      }
+      chipMarkup.set(el, html);
+    }
+    const target: Element | null = previous ? previous.nextElementSibling : bar.firstElementChild;
+    if (target !== el) bar.insertBefore(el, target);
+    previous = el;
+  }
+}
+
 function hud() {
   if (!session) return;
   const s = session.state;
   const lvl = session.level;
   const daily = mode === 'daily';
-  $('#hud-name').textContent = lvl.name;
+  if ($('#hud-name').textContent !== lvl.name) $('#hud-name').textContent = lvl.name;
   const sp = mode === 'special';
   const look = MODE_LOOK[mode];
   const where = mode === 'creative'
@@ -470,7 +510,12 @@ function hud() {
       : run
         ? `caverna ${run.room}`
         : `fase ${levelIndex + 1}`;
-  $('#hud-mode').innerHTML = `<i>${look.icon}</i><b>${look.label}</b><span>${where}</span>`;
+  const modeTag = $('#hud-mode');
+  if (modeTag.querySelector('b')?.textContent !== look.label) {
+    modeTag.innerHTML = `<i>${actionIcon(look.icon)}</i><b>${look.label}</b>`;
+  }
+  const location = $('#hud-location');
+  if (location.textContent !== where) location.textContent = where;
   $('#hud-gems b').textContent = `${s.gems}/${s.need}`;
   $('#hud-gems').classList.toggle('done', s.gems >= s.need);
   $('#hud-moves b').textContent = String(daily ? gestures : session.moves);
@@ -478,20 +523,18 @@ function hud() {
   $('#hud-moves small').textContent = daily ? 'GESTOS' : 'MOV';
   $('#hud-par').textContent = daily ? `/${gestureLimit}` : moveLimit && sp ? `/${moveLimit}` : lvl.par ? `/${lvl.par}` : '';
   $('#hud-moves').classList.toggle('over', daily ? gestureLimit - gestures <= 3 : sp && moveLimit ? moveLimit - session.moves <= 3 : !!lvl.par && session.moves > lvl.par);
-  const chips: string[] = [];
-  if (mode === 'campaign' || mode === 'expedition') chips.push(`<span class="chip energy ${save.energy <= 1 ? 'warn' : ''}"><img src="assets/ui/ico-bolt.png" alt="">${save.energy}/${MAX_ENERGY}</span>`);
-  if (session.timed && run?.freeze) chips.push('<span class="chip">👁 Tempo congelado</span>');
-  if (s.keys > 0) chips.push(`<span class="chip" aria-label="${s.keys} chaves">${actionIcon('key')} ${s.keys}</span>`);
+  const chips: HudChip[] = [];
+  if (mode === 'campaign' || mode === 'expedition') chips.push(['energy', `<span class="chip energy ${save.energy <= 1 ? 'warn' : ''}">${BOLT}${save.energy}/${MAX_ENERGY}</span>`]);
+  if (session.timed && run?.freeze) chips.push(['freeze', `<span class="chip">${actionIcon('clock')} Tempo congelado</span>`]);
+  if (s.keys > 0) chips.push(['keys', `<span class="chip" aria-label="${s.keys} chaves">${actionIcon('key')} ${s.keys}</span>`]);
   if (run) {
-    chips.unshift(`<span class="chip lives" aria-label="${run.lives} de ${run.maxLives} vidas">${actionIcon('life').repeat(Math.max(0, run.lives))}<i>${actionIcon('life').repeat(Math.max(0, run.maxLives - run.lives))}</i></span>`);
-    chips.push(`<span class="chip">${GEM}${run.diamonds}</span>`);
-    if (s.helmet > 0) chips.push(`<span class="chip">⛑ ${s.helmet}</span>`);
-    if (run.cards.length) chips.push(`<button class="chip" data-act-cards>🂠 ${run.cards.length} cartas</button>`);
+    chips.unshift(['life', `<span class="chip lives" aria-label="${run.lives} de ${run.maxLives} vidas">${actionIcon('life').repeat(Math.max(0, run.lives))}<i>${actionIcon('life').repeat(Math.max(0, run.maxLives - run.lives))}</i></span>`]);
+    chips.push(['runGems', `<span class="chip">${GEM}${run.diamonds}</span>`]);
+    if (s.helmet > 0) chips.push(['helm', `<span class="chip" aria-label="Proteção: ${s.helmet}">${actionIcon('armor')} ${s.helmet}</span>`]);
+    if (run.cards.length) chips.push(['cards', `<button class="chip" data-act="run-cards">${actionIcon('cards')} ${run.cards.length} cartas</button>`]);
   }
   depthHud();
-  const bar = $('#hud-chips');
-  bar.innerHTML = chips.join('');
-  bar.querySelector('[data-act-cards]')?.addEventListener('click', showRunCards);
+  syncHudChips(chips);
 
   const undoBtn = $('[data-act=undo]');
   undoBtn.hidden = daily || (sp && !special!.undo) || mode === 'creative';
@@ -518,6 +561,9 @@ function depthHud() {
   if (!run) return;
   const room = run.room;
   const best = runStartBest;
+  const key = `${room}:${best}:${region}`;
+  if (box.dataset.layout === key) return;
+  box.dataset.layout = key;
   // Recorde = maior caverna concluída. Bater = concluir a caverna best + 1.
   const left = best + 2 - room;
   const pct = best ? Math.min(100, ((room - 1) / (best + 1)) * 100) : 100;
@@ -631,7 +677,7 @@ function undo() {
   queued = null;
   sfx('undo');
   ended = false;
-  scene.jump(s);
+  scene.rewindTo(s);
   hud();
   armTick();
 }
@@ -800,7 +846,7 @@ function win() {
                 ${hasNext ? '<button class="btn stone" data-act="next">Próxima fase</button>' : ''}
               </div>`
            : `<div class="row">
-                <button class="btn stone" data-act="levels">Mapa</button>
+                <button class="btn stone" data-act="levels">${actionIcon('map')} Mapa</button>
                 <button class="btn stone" data-act="again" aria-label="Jogar de novo">${actionIcon('restart')}</button>
                 <button class="btn gold" data-act="next">Próxima</button>
               </div>`
@@ -814,8 +860,8 @@ function win() {
       },
     );
     popStars(m);
-    animateRewards(m, 1000);
-  }, 420);
+    animateRewards(m, got === 3 ? 420 : 120);
+  }, prefersReducedMotion() ? 0 : got === 3 ? 280 : 100);
 }
 
 /** Exige energia para começar outra partida (fases já concluídas são grátis). */
@@ -1077,7 +1123,7 @@ function death(why: DeathReason) {
     run.phoenix--;
     setTimeout(() => {
       openModal(
-        `<div class="skull phoenix">${cardIcon('phoenix')}</div><h2>${DEATH_TEXT[why]}</h2>
+        `<div class="skull phoenix">${cardIcon('phoenix')}</div><small class="eyebrow journey-kicker">Fim da tentativa</small><h2>${DEATH_TEXT[why]}</h2>
          ${costList([
            { icon: cardIcon('phoenix'), label: 'Pena de Fênix', value: '−1', note: `restam ${run!.phoenix}`, kind: 'skill' },
            { icon: BOLT, label: 'Energia', value: '0', note: 'a pena protegeu você', kind: 'free' },
@@ -1088,15 +1134,15 @@ function death(why: DeathReason) {
           ok: () => {
             closeModal();
             const s = session!.undo();
-            if (s) scene.jump(s);
+            if (s) scene.rewindTo(s);
             ended = false;
             hud();
             armTick();
           },
         },
-        { cls: 'blocking' },
+        { cls: 'blocking journey-modal' },
       );
-    }, 650);
+    }, prefersReducedMotion() ? 0 : 240);
     return;
   }
   hud();
@@ -1107,7 +1153,7 @@ function death(why: DeathReason) {
     if (run) {
       const last = run.lives <= 1;
       openModal(
-        `<div class="skull">${actionIcon('alert')}</div><h2>${DEATH_TEXT[why]}</h2>
+        `<div class="skull">${actionIcon('alert')}</div><small class="eyebrow journey-kicker">Fim da tentativa</small><h2>${DEATH_TEXT[why]}</h2>
          ${costList([freeEnergy()])}
          <div class="choices">
            ${choice('undo', `${actionIcon('undo')} Voltar um passo`, undoNote, canUndo, !canUndo)}
@@ -1140,7 +1186,7 @@ function death(why: DeathReason) {
     const helps = deaths >= HINT_AFTER;
     const canPath = helps && !session!.timed;
     openModal(
-      `<div class="skull">${actionIcon('alert')}</div><h2>${DEATH_TEXT[why]}</h2>
+      `<div class="skull">${actionIcon('alert')}</div><small class="eyebrow journey-kicker">Fim da tentativa</small><h2>${DEATH_TEXT[why]}</h2>
        ${helps ? hintBox(lvl, why) : costList([freeEnergy()])}
        <div class="choices">
          ${canPath ? choice('hint', `${artIcon('icon-hint.webp')} Recomeçar com o caminho`, 'Grátis · mostra os primeiros passos da solução', true) : ''}
@@ -1163,7 +1209,7 @@ function death(why: DeathReason) {
         menu: () => (mode === 'creative' ? leaveCreative() : leave(() => nav.levels(region))),
       },
     );
-  }, 650);
+  }, prefersReducedMotion() ? 0 : 240);
 }
 
 function undoAfterDeath() {
@@ -1176,7 +1222,7 @@ function undoAfterDeath() {
   ended = false;
   queued = null;
   sfx('undo');
-  scene.jump(s);
+  scene.rewindTo(s);
   hud();
   armTick();
 }
@@ -1253,12 +1299,14 @@ function cardChoice(choiceIndex: number) {
   const rng = new Rng(hashSeed(run.seed, 'cards', choiceIndex));
   const options = drawCards(run, choiceIndex, rng);
   let revealed = false;
+  let picked = false;
   const m = openModal(
     `<small class="eyebrow">Caverna ${run.room - 1} concluída</small>
      <h2>Escolha uma carta</h2><p class="muted" id="card-help">Toque para revelar</p>
      <div class="card-row">${options.map((c, i) => cardHtml(c, true, i)).join('')}</div>`,
     {
       pick: (el) => {
+        if (picked) return;
         if (!revealed) {
           revealed = true;
           sfx('card');
@@ -1269,6 +1317,9 @@ function cardChoice(choiceIndex: number) {
           return;
         }
         const c = options[Number(el.dataset.i)];
+        if (!c) return;
+        picked = true;
+        m.querySelectorAll('.card').forEach((card) => card.setAttribute('disabled', ''));
         applyCard(run!, c.id);
         if (!save.cardsFound.includes(c.id)) save.cardsFound.push(c.id);
         persist();
@@ -1277,7 +1328,7 @@ function cardChoice(choiceIndex: number) {
         setTimeout(() => {
           closeModal();
           void descend();
-        }, 550);
+        }, prefersReducedMotion() ? 0 : 250);
       },
     },
     { cls: 'blocking' },
@@ -1306,12 +1357,12 @@ export function pause() {
   if (!session || modalOpen()) return;
   const quitLabel = mode === 'creative' ? (creative?.kind === 'test' ? 'Voltar ao editor' : 'Sair da caverna') : mode === 'daily' ? 'Desistir do desafio' : mode === 'special' || run ? mode === 'special' ? 'Abandonar desafio' : 'Encerrar descida' : 'Sair para as fases';
   openModal(
-    `<small class="eyebrow" style="color:${MODE_LOOK[mode].color}">${MODE_LOOK[mode].icon} ${MODE_LOOK[mode].label}</small><h2>Pausa</h2><p class="muted">${esc(session.level.name)}</p>
-     <div class="col">
-      <button class="btn gold" data-act="resume">Continuar</button>
+    `<small class="eyebrow journey-kicker" style="color:${MODE_LOOK[mode].color}">${actionIcon(MODE_LOOK[mode].icon)} ${MODE_LOOK[mode].label}</small><h2>Pausa</h2><p class="muted journey-context">${esc(session.level.name)}</p>
+     <div class="journey-actions">
+      <button class="btn gold" data-act="resume">${actionIcon('play')} Continuar</button>
       ${mode === 'daily' || (mode === 'special' && !special?.undo) ? '' : `<button class="btn stone" data-act="restart">${actionIcon('restart')} Recomeçar</button>`}
-      <button class="btn stone" data-act="settings">⚙ Ajustes</button>
-      <button class="btn ${mode === 'campaign' ? 'stone' : 'danger'}" data-act="quit">${quitLabel}</button>
+      <button class="btn stone" data-act="settings">${actionIcon('gear')} Ajustes</button>
+      <button class="btn ${mode === 'campaign' ? 'stone' : 'danger'}" data-act="quit">${actionIcon('exit')} ${quitLabel}</button>
      </div>`,
     {
       resume: () => closeModal(),
@@ -1333,6 +1384,7 @@ export function pause() {
         else leave(() => nav.levels(region));
       },
     },
+    { cls: 'journey-modal' },
   );
 }
 

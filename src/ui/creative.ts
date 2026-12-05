@@ -1,9 +1,10 @@
 import { actionIcon } from './actionIcon.ts';
 import { parseLevel } from '../core/legend.ts';
 import type { Level, RegionId } from '../core/types.ts';
-import { minerPreview } from '../game/art.ts';
+import { boardPreview, minerPreview } from '../game/art.ts';
 import { BoardScene } from '../game/BoardScene.ts';
 import { sfx } from '../game/audio.ts';
+import { GEM_ART } from '../game/assetPaths.ts';
 import { addXp } from '../game/meta.ts';
 import { haptic } from '../game/platform.ts';
 import { REGION_ORDER, REGIONS } from '../game/regions.ts';
@@ -182,18 +183,74 @@ let myCaves: PublishedCave[] | null = null;
 
 const regionIcon = (r: RegionId) => REGIONS[r] ? artIcon(regionMedal(r), REGIONS[r].name) : artIcon('btn-picks.png');
 
+const PREVIEW_LIMIT = 48;
+const previewCache = new Map<string, string>();
+const gemIcon = `<img class="creative-gem" src="${GEM_ART}" alt="diamantes">`;
+
+function previewOf(c: PublishedCave): string | undefined {
+  const { rows, region } = c;
+  if (!Object.hasOwn(REGIONS, region) || !Array.isArray(rows) || rows.length < MIN_H || rows.length > MAX_H) return;
+  const width = typeof rows[0] === 'string' ? rows[0].length : 0;
+  if (width < MIN_W || width > MAX_W || !rows.every((r) => typeof r === 'string' && r.length === width)) return;
+  const key = `${c.id}|${region}|${rowsKey(rows)}`;
+  const cached = previewCache.get(key);
+  if (cached) {
+    previewCache.delete(key);
+    previewCache.set(key, cached);
+    return cached;
+  }
+  try {
+    const preview = boardPreview(rows, region, 10);
+    if (!preview.startsWith('data:image/png;')) return;
+    previewCache.set(key, preview);
+    if (previewCache.size > PREVIEW_LIMIT) previewCache.delete(previewCache.keys().next().value!);
+    return preview;
+  } catch {
+    // Uma entrada inválida do servidor mantém a medalha e não trava o catálogo.
+    return;
+  }
+}
+
+/** Renderiza em pequenos lotes depois que a lista fica utilizável. */
+function fillPublishedPreviews(box: HTMLElement, list: PublishedCave[]) {
+  const byId = new Map(list.map((c) => [c.id, c]));
+  const slots = [...box.querySelectorAll<HTMLElement>('[data-cave-preview]')];
+  let i = 0;
+  function batch() {
+    if (!box.isConnected) return;
+    const end = Math.min(i + 3, slots.length);
+    for (; i < end; i++) {
+      const slot = slots[i]!;
+      if (!slot.isConnected) continue;
+      const cave = byId.get(Number(slot.dataset.cavePreview));
+      const src = cave && previewOf(cave);
+      if (!src) continue;
+      const img = new Image();
+      img.className = 'cave-preview-img';
+      img.alt = '';
+      img.decoding = 'async';
+      img.onload = () => {
+        if (slot.isConnected) slot.replaceChildren(img);
+      };
+      img.src = src;
+    }
+    if (i < slots.length) requestAnimationFrame(batch);
+  }
+  if (slots.length) requestAnimationFrame(batch);
+}
+
 function caveStats(c: PublishedCave) {
-  return `▶ ${c.plays} · 🏁 ${c.wins} · meta ${c.par} mov`;
+  return `<span class="cave-stats"><span><span class="cave-sr">${c.plays} partidas</span><span aria-hidden="true">${actionIcon('play')} ${c.plays}</span></span><span><span class="cave-sr">${c.wins} vitórias</span><span aria-hidden="true">${actionIcon('badge')} ${c.wins}</span></span><span>Meta ${c.par} mov</span></span>`;
 }
 
 function publishedCard(c: PublishedCave, mine: boolean) {
   const done = save.creative.won[String(c.id)];
-  return `<div class="slab cave-card">
-    <span class="cave-ic">${regionIcon(c.region)}</span>
-    <span class="cave-text"><b>${esc(c.name)}</b><small>${mine ? caveStats(c) : `por <a data-act="owner" data-id="${c.owner}">${esc(c.ownerName)}</a> · ${caveStats(c)}`}</small>${done ? `<em>✔ Vencida em ${done} mov</em>` : ''}</span>
+  return `<div class="slab cave-card cave-illustrated">
+    <span class="cave-ic cave-preview" data-cave-preview="${c.id}" aria-hidden="true">${regionIcon(c.region)}</span>
+    <span class="cave-text"><b>${esc(c.name)}</b><small>${mine ? '' : `por <a data-act="owner" data-id="${esc(c.owner)}">${esc(c.ownerName)}</a> · `}${caveStats(c)}</small>${done ? `<em>✔ Vencida em ${done} mov</em>` : ''}</span>
     <span class="cave-btns">
-      <button class="btn gold small" data-act="play" data-id="${c.id}">Jogar</button>
-      ${mine ? `<button class="btn stone small" data-act="copy" data-id="${c.id}" aria-label="Editar uma cópia">✎</button><button class="btn danger small" data-act="del" data-id="${c.id}" aria-label="Apagar">🗑</button>` : ''}
+      <button class="btn gold small" data-act="play" data-id="${c.id}">${actionIcon('play')} Jogar</button>
+      ${mine ? `<button class="btn stone small" data-act="copy" data-id="${c.id}" aria-label="Editar uma cópia">${actionIcon('edit')}</button><button class="btn danger small" data-act="del" data-id="${c.id}" aria-label="Apagar">${actionIcon('delete')}</button>` : ''}
     </span>
   </div>`;
 }
@@ -245,7 +302,7 @@ export function creativePage(): void {
           return `<div class="slab cave-card draft">
             <span class="cave-ic">${regionIcon(d.region)}</span>
             <span class="cave-text"><b>${esc(d.name)}</b><small>${d.rows[0].length}×${d.rows.length} · ${ready ? `✔ testada em ${d.tested!.moves} mov` : 'rascunho'}</small></span>
-            <span class="cave-btns"><button class="btn gold small" data-act="edit" data-id="${d.id}">Editar</button><button class="btn danger small" data-act="drop" data-id="${d.id}" aria-label="Apagar">🗑</button></span>
+            <span class="cave-btns"><button class="btn gold small" data-act="edit" data-id="${d.id}">Editar</button><button class="btn danger small" data-act="drop" data-id="${d.id}" aria-label="Apagar">${actionIcon('delete')}</button></span>
           </div>`;
         })
         .join('')
@@ -320,10 +377,11 @@ export function creativePage(): void {
       myCaves = list;
       if (!list) return void (box.innerHTML = `<p class="muted small center">Não deu para carregar.${lastError ? `<br><small>${esc(lastError)}</small>` : ''}</p>`);
       box.innerHTML = list.length ? list.map((c) => publishedCard(c, true)).join('') : '<p class="muted small center">Teste e publique um rascunho para ele aparecer aqui e no seu perfil.</p>';
+      fillPublishedPreviews(box, list);
       const pay = creatorPending(list);
       const payBox = el.querySelector<HTMLElement>('[data-pay]');
       if (payBox && pay.gems > 0)
-        payBox.innerHTML = `<button class="slab duel lit" data-act="claim"><span class="duel-ic">💎</span><span><b>Resgatar 💎 ${pay.gems}</b><small>${pay.wins} vitória${pay.wins > 1 ? 's' : ''} nova${pay.wins > 1 ? 's' : ''} nas suas cavernas</small></span><i class="go">›</i></button>`;
+        payBox.innerHTML = `<button class="slab duel lit" data-act="claim"><span class="duel-ic">${gemIcon}</span><span><b>Resgatar ${gemIcon} ${pay.gems}</b><small>${pay.wins} vitória${pay.wins > 1 ? 's' : ''} nova${pay.wins > 1 ? 's' : ''} nas suas cavernas</small></span><i class="go">›</i></button>`;
     });
   } else {
     void exploreCaves(exploreSort).then((list) => {
@@ -333,6 +391,7 @@ export function creativePage(): void {
       if (!list) return void (box.innerHTML = `<p class="muted small center">Não deu para carregar.${lastError ? `<br><small>${esc(lastError)}</small>` : ''}</p>`);
       const me = myProfile()?.id;
       box.innerHTML = list.length ? list.map((c) => publishedCard(c, c.owner === me)).join('') : '<p class="muted small center">Ninguém publicou ainda. Seja o primeiro!</p>';
+      fillPublishedPreviews(box, list);
     });
   }
 }
@@ -383,6 +442,7 @@ export async function fillFriendCaves(box: HTMLElement, ownerId: string, ownerNa
     return;
   }
   box.innerHTML = list.map((c) => publishedCard(c, false)).join('');
+  fillPublishedPreviews(box, list);
   box.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act=play]');
     if (!b) return;
@@ -417,10 +477,10 @@ export function playCave(c: PublishedCave, back: () => void) {
          <h2>${esc(c.name)}: vencida!</h2>
          <p class="moves-line">${moves} movimentos · recorde do criador <b>${c.par}</b></p>
          <p class="muted small">${beat ? (moves < c.par ? 'Você fez melhor que o criador! 🏆' : 'Igualou o criador!') : `Faltaram ${moves - c.par} para igualar o criador.`}</p>
-         ${first ? `<span class="reward gem-reward">💎 +<b>${WIN_REWARD}</b></span><span class="reward">⭐ +15 XP</span>` : ''}
+         ${first ? `<span class="reward gem-reward">${gemIcon} +<b>${WIN_REWARD}</b></span><span class="reward">${actionIcon('xp')} +15 XP</span>` : ''}
          ${up ? '<p class="muted small">Subiu de nível!</p>' : ''}
          <div data-rec class="cave-records"><p class="muted small">Carregando recordes…</p></div>
-         <div class="row"><button class="btn stone" data-act="again">↻ De novo</button><button class="btn gold" data-act="ok">Continuar</button></div>
+         <div class="row"><button class="btn stone" data-act="again">${actionIcon('restart')} De novo</button><button class="btn gold" data-act="ok">Continuar</button></div>
          ${mine ? '' : '<button class="link-btn" data-act="report">⚑ Denunciar esta caverna</button>'}`,
         {
           ok: () => closeModal(),
@@ -632,7 +692,7 @@ export function openEditor(d: CaveDraft) {
   el.innerHTML = `
     <header class="ed-top">
       <button class="icon-btn" data-act="close" aria-label="Voltar">${actionIcon('back')}</button>
-      <button class="ed-name" data-act="rename"><b>${esc(d.name)}</b><span>✎</span></button>
+      <button class="ed-name" data-act="rename"><b>${esc(d.name)}</b>${actionIcon('edit')}</button>
       <button class="btn gold small ed-test" data-act="test">${actionIcon('play')} Testar</button>
     </header>
     <div class="ed-bar">
@@ -642,9 +702,9 @@ export function openEditor(d: CaveDraft) {
     <div class="ed-board" aria-label="Tabuleiro: toque ou arraste para pintar"></div>
     <div class="ed-tools">
       <button data-act="undo">${actionIcon('undo')} <small>Desfazer</small></button>
-      <button data-act="clear">🧹 <small>Limpar</small></button>
+      <button data-act="clear">${actionIcon('broom')} <small>Limpar</small></button>
       <p class="ed-status" data-status></p>
-      <button class="btn teal small" data-act="publish" hidden>Publicar</button>
+      <button class="btn teal small" data-act="publish" hidden>${actionIcon('share')} Publicar</button>
     </div>
     <div class="ed-palette">${paletteHtml()}</div>`;
   $('#app').appendChild(el);

@@ -128,3 +128,55 @@
   .boot-dust { display: none; }
   .boot-track::after { width: 100%; opacity: .6; }
 }
+
+/* O letreiro é arte (com texto alternativo), mas o facho é leve e separado. */
+.boot-emblem {
+  width: clamp(58px, 9.5vh, 76px);
+  border-radius: 23%;
+  box-shadow: 0 0 18px #ffc56235;
+}
+.boot-wordmark {
+  width: min(100%, 408px);
+}
+.boot-logo {
+  position: relative;
+  width: min(100%, 408px);
+  line-height: 0;
+}
+.boot-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 5px 5px #05070c);
+}
+.boot-logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(103deg, transparent 38%, #fff0aab0 50%, transparent 57%) right / 240% 100%;
+  mask: url('/assets/ui/scenes/abismo-wordmark.webp') center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  animation: boot-letter-light 1.05s 70ms ease-out both;
+}
+.boot-subtitle {
+  font-size: clamp(10px, 2.9vw, 13px);
+  letter-spacing: .15em;
+  animation: boot-subtitle-enter 380ms 90ms ease-out both;
+}
+@keyframes boot-letter-light {
+  0% { background-position: 105% 50%; opacity: 0; }
+  22% { opacity: .8; }
+  75% { opacity: .65; }
+  100% { background-position: -8% 50%; opacity: 0; }
+}
+@keyframes boot-subtitle-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-logo::after { display: none; }
+  .boot-subtitle { animation: none; }
+}
+html[data-reduce-effects] .boot-logo::after { display: none; }
+html[data-reduce-effects] .boot-subtitle { animation: none !important; }

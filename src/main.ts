@@ -27,8 +27,13 @@ import './style.css';
 import './menu-parts.css';
 import './menu.css';
 import './ui-visual.css';
+import './icon-kit.css';
+import './game-hud.css';
+import './ui/menu-polish.css';
+import './social-editor.css';
 import './boot.css';
 import './map-markers.css';
+import { prefersReducedMotion } from './game/visualMotion.ts';
 
 /**
  * Rede de segurança para Android: se o app instalado ocupa a tela inteira (atrás da barra de
@@ -176,7 +181,7 @@ async function boot() {
 function dismissBoot() {
   const el = $('#boot');
   el.setAttribute('aria-hidden', 'true');
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (prefersReducedMotion()) {
     el.remove();
     return;
   }

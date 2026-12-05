@@ -1,4 +1,5 @@
-import { actionIcon } from './actionIcon.ts';
+import { actionIcon, type ActionIcon } from './actionIcon.ts';
+import { getReducedEffects, prefersReducedMotion, setReducedEffects } from '../game/visualMotion.ts';
 import { relicArt } from './relicArt.ts';
 import { GEM_ART } from '../game/assetPaths.ts';
 import { CARDS, RARITY, type Rarity } from '../core/cards.ts';
@@ -142,7 +143,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.1.5';
+const VERSION = '9.1.6';
 const UI = (n: string) => `assets/ui/${n}`;
 const MODE_ART: Record<Feature, string> = {
   infinite: 'mode-infinite.webp',
@@ -171,7 +172,7 @@ function centerOf(el: Element | null | undefined): Pt | undefined {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduceMotion = prefersReducedMotion;
 
 // =====================================================================
 // Moldura: barra superior e cinto de ferramentas (fixos), páginas que deslizam
@@ -476,11 +477,10 @@ function rewardModal(r: RewardShow, after: () => void) {
         const from = centerOf(m.querySelector('.gem-reward'));
         closeModal();
         after();
-        release();
         if (r.gems) void gemBurst(r.gems, from, { label: false });
       },
     },
-    { cls: 'celebrate blocking' },
+    { cls: 'celebrate blocking', onClose: release },
   );
   animateRewards(m, 300);
 }
@@ -627,7 +627,7 @@ export function home(focus?: RegionId, atTrail = false) {
     { tab: 'home', key: 'home', cls: 'dz' },
     `<section class="dz-surface">
        <div class="dz-sky"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-       <h1 class="dz-logo">Abismo<small>Guardiões das Profundezas</small></h1>
+       <h1 class="dz-logo"><img class="dz-wordmark-art" src="${UI('scenes/abismo-wordmark.webp')}" alt="Abismo" width="240" height="70"><small>Guardiões das Profundezas</small></h1>
        ${streakChip()}
        <div class="dz-doors">
          <button class="dz-door d-camp" data-act="fases">
@@ -675,7 +675,7 @@ export function home(focus?: RegionId, atTrail = false) {
   );
   el.insertAdjacentHTML(
     'beforeend',
-    `<button class="dz-go" data-act="go"><span class="dz-go-icon">⛏</span><span><b>Continuar</b><small>${REGIONS[here.region].name} · fase ${here.index + 1} · ${levelCost(here.region, here.index) ? `${BOLT}1` : 'grátis'}</small></span></button>`,
+    `<button class="dz-go" data-act="go" aria-label="Continuar · ${REGIONS[here.region].name} · fase ${here.index + 1}"><span class="dz-go-icon">${actionIcon('play')}</span><span><b>Continuar</b><small>Fase ${here.index + 1} · ${levelCost(here.region, here.index) ? `${BOLT}1` : 'grátis'}</small></span></button>`,
   );
   const [me] = puppets(el);
   el.querySelector('.dz-me')?.addEventListener('click', () => {
@@ -828,7 +828,7 @@ function wireDepth(root: HTMLElement) {
   const out = root.querySelector<HTMLElement>('[data-depth]');
   const box = root.querySelector<HTMLElement>('.dz-depth');
   if (!sc || !out || !box) return;
-  const marks = $$('.dz-node', root).map((n) => ({ y: yIn(sc, n), depth: Number(n.dataset.depth) }));
+  const marks = $$('.dz-node', root).map((n) => ({ el: n, y: yIn(sc, n), depth: Number(n.dataset.depth) }));
   const heads = $$('.dz-head', root).map((h) => yIn(sc, h));
   const me = root.querySelector('.dz-me');
   const meY = me ? yIn(sc, me) : -1;
@@ -851,7 +851,23 @@ function wireDepth(root: HTMLElement) {
     box.classList.toggle('show', sc.scrollTop > 160 && !overHead);
     // "Continuar" sai da frente quando o explorador já está na tela (dá para tocar nele direto).
     const meVisible = meY > sc.scrollTop + topH && meY < sc.scrollTop + sc.clientHeight - 120;
-    go?.classList.toggle('tucked', meVisible);
+    if (go && go.offsetParent) {
+      // Mede a âncora, não a caixa animada; evita piscar se a transição mudar sua posição.
+      const parent = go.offsetParent.getBoundingClientRect();
+      const gx = parent.left + go.offsetLeft;
+      const gy = parent.top + go.offsetTop;
+      const scTop = sc.getBoundingClientRect().top;
+      const nearby = gy - scTop + sc.scrollTop;
+      const coversLevel = marks.some(({ el, y }) => {
+        if (y < nearby - 68 || y > nearby + go.offsetHeight + 12) return false;
+        const pin = el.getBoundingClientRect();
+        return pin.left < gx + go.offsetWidth + 5 && pin.right > gx - 5 &&
+          pin.top < gy + go.offsetHeight + 5 && pin.bottom > gy - 5;
+      });
+      const tucked = meVisible || coversLevel;
+      go.classList.toggle('tucked', tucked);
+      go.toggleAttribute('inert', tucked);
+    }
   };
   sc.addEventListener(
     'scroll',
@@ -860,7 +876,10 @@ function wireDepth(root: HTMLElement) {
       // Enquanto rola, o botão fica transparente para não esconder as fases de baixo.
       go?.classList.add('scrolling');
       clearTimeout(idle);
-      idle = window.setTimeout(() => go?.classList.remove('scrolling'), 450);
+      idle = window.setTimeout(() => {
+        go?.classList.remove('scrolling');
+        if (!raf) raf = requestAnimationFrame(update);
+      }, 220);
     },
     { passive: true },
   );
@@ -880,8 +899,11 @@ function levelSheet(r: RegionId, i: number) {
   const best = save.moves[l.id];
   openModal(
     `<span class="sh-grip"></span>
-     <p class="sh-where" style="--ac:${REGIONS[r].accent}">${REGIONS[r].name} · fase ${i + 1} · ${globalIndex(r, i) * METERS} m</p>
-     <h2>${esc(l.name)}</h2>
+     <header class="sh-biome" style="--ac:${REGIONS[r].accent};--sh-art:url('${new URL(UI(`region-${r}.webp`), document.baseURI)}')">
+       <img src="${UI(`markers/${r}.svg`)}" alt="" width="48" height="48">
+       <div><p class="sh-where">${REGIONS[r].name} · fase ${i + 1} · ${globalIndex(r, i) * METERS} m</p>
+         <h2>${esc(l.name)}</h2></div>
+     </header>
      <div class="big-stars">${stars(st)}</div>
      <div class="sh-facts">
        <div><b>${l.par ?? '—'}</b><small>meta de movimentos</small></div>
@@ -897,10 +919,8 @@ function levelSheet(r: RegionId, i: number) {
         withEnergy(() => nav.playCampaign(r, i), levelCost(r, i));
       },
     },
-    { cls: 'sheet' },
+    { cls: 'sheet sheet-regional' },
   );
-  // As estrelas que você já tem acendem uma a uma (sem o "pop" elas ficavam apagadas).
-  $$('.modal .big-stars .star.on').forEach((s, k) => setTimeout(() => s.classList.add('pop'), 180 + k * 120));
   void levelStat(l.id).then((st) => {
     const p = document.querySelector<HTMLElement>('#modal [data-community]');
     if (!p || !st || st.players < 2) return;
@@ -1167,8 +1187,8 @@ function dailyRewardsPage() {
       sub: 'Entre todo dia para ganhar diamantes e Cristais do Abismo.',
     },
     `<div class="mx-col">
-       <section class="slab">
-         <div class="slab-title"><h2>Sequência de 7 dias</h2><span class="timer">${done}/7</span></div>
+       <section class="slab polished-checkin">
+         <div class="slab-title"><h2>${actionIcon('badge')} Sequência de 7 dias</h2><span class="timer">${done}/7</span></div>
          <div class="ci-grid">${days}</div>
          ${
            ready
@@ -1447,7 +1467,8 @@ const PACKS: [number, string, string, string][] = [
 export function shopPage() {
   page(
     { tab: 'shop', key: 'shop', title: 'Loja', sub: 'Diamantes liberam regiões, roupas e recargas de energia.' },
-    `<div class="mx-col">
+    `<div class="mx-col polished-shop">
+       <p class="dev-note shop-test-note">${actionIcon('badge')} <span><b>Loja de teste</b><br>Os pacotes são gratuitos. Nenhuma cobrança é feita.</span></p>
        <div class="packs">${PACKS.map(
          ([n, price, art, flag]) => `<div class="pack ${flag ? 'flagged' : ''}">${flag ? `<span class="flag">${flag}</span>` : ''}
            <img class="pack-art" src="${UI(`treasure/${art}.svg`)}" alt=""><b>${n} ${GEM_INLINE}</b><button class="btn gold small" data-act="buy" data-n="${n}">${price}</button></div>`,
@@ -1457,7 +1478,6 @@ export function shopPage() {
          <span><b>Energia ${save.energy}/${MAX_ENERGY}</b><small>Recarregue quando acabar</small></span>
          <i class="go">›</i>
        </button>
-       <p class="dev-note">Modo de desenvolvimento: os pacotes são creditados de graça para testar a economia. Nenhuma cobrança é feita.</p>
      </div>`,
     {
       buy: (el) => {
@@ -1550,7 +1570,7 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
   const el = page(
     { tab: 'forge', key: 'forge', title: 'Visual', sub: 'Roupas e picaretas aparecem no explorador dentro das cavernas.' },
     `<div class="mx-col">
-       <section class="forge-stage" style="--rc:${rc}">
+       <section class="forge-stage polished-forge" style="--rc:${rc}">
          <button class="stage" data-act="poke" aria-label="Fazer o explorador cavar">
            <span class="stage-glow"></span><span class="pedestal"></span>
            <canvas data-puppet data-size="220" data-mode="${anim}" data-skin="${skinId}" data-pick="${pickId}"></canvas>
@@ -1571,7 +1591,7 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
            }
          </div>
        </section>
-       <div class="seg" role="tablist"><button class="${isSkin ? 'on' : ''}" data-act="ftab" data-t="skins">Roupas${readySkins().length ? ` <span class="badge-dot inline">${readySkins().length}</span>` : ''}</button><button class="${isSkin ? '' : 'on'}" data-act="ftab" data-t="picks">Picaretas${readyPicks().length ? ` <span class="badge-dot inline">${readyPicks().length}</span>` : ''}</button></div>
+       <div class="seg" role="tablist"><button class="${isSkin ? 'on' : ''}" data-act="ftab" data-t="skins">${actionIcon('armor')} Roupas${readySkins().length ? ` <span class="badge-dot inline">${readySkins().length}</span>` : ''}</button><button class="${isSkin ? '' : 'on'}" data-act="ftab" data-t="picks">${actionIcon('pickaxe')} Picaretas${readyPicks().length ? ` <span class="badge-dot inline">${readyPicks().length}</span>` : ''}</button></div>
        <div class="item-grid">${items
          .map(
            (it) => `<button class="item ${it.id === sel.id ? 'sel' : ''} ${owned.includes(it.id) ? '' : 'not-owned'}" data-act="sel" data-id="${it.id}" style="--rc:${RARITY[it.rarity].color}">
@@ -1937,7 +1957,7 @@ function renameModal() {
 }
 
 function askName(then: () => void) {
-  showScreen(`<div class="welcome"><div class="dz-sky"><i></i><i></i><i></i><i></i><i></i><i></i></div><h1 class="dz-logo">Abismo<small>Guardiões das Profundezas</small></h1>${SURFACE_SVG}</div>`, {}, 'mx');
+  showScreen(`<div class="welcome"><div class="dz-sky"><i></i><i></i><i></i><i></i><i></i><i></i></div><h1 class="dz-logo"><img class="dz-wordmark-art" src="${UI('scenes/abismo-wordmark.webp')}" alt="Abismo" width="240" height="70"><small>Guardiões das Profundezas</small></h1>${SURFACE_SVG}</div>`, {}, 'mx');
   current = null;
   const m = openModal(
     `<small class="eyebrow">Bem-vindo ao Abismo</small><h2>Como devemos chamar você?</h2>
@@ -2174,8 +2194,8 @@ export function togetherPage(): void {
     { tab: 'modes', key: 'together', back: modesPage, title: 'Jogar junto', sub: 'Escolha o modo. Cada um joga no seu celular.' },
     `<div class="mx-col">
        ${canPlayTogether() ? `<div class="online-pill"><i></i>${online ? `${online} ${online === 1 ? 'jogador online' : 'jogadores online'} agora` : 'Ninguém online agora'}</div>` : ''}
-       <button class="mp-mode live tap" data-act="duo">
-         <div class="mp-head"><span class="mp-duo"><i>⛏</i><i>⛏</i></span><div><small class="chal-tag">Cooperativo</small><b>Dupla</b><p>As mesmas regras do jogo, mas sozinho ninguém passa: um segura a placa, o outro atravessa.</p></div><i class="go">›</i></div>
+       <button class="mp-mode live tap duo-feature" data-act="duo">
+         <div class="mp-head"><span class="duo-illustration"><img src="${UI('mode-coop.webp')}" alt=""></span><div><small class="chal-tag">Cooperativo</small><b>Dupla</b><p>Um segura a placa, o outro atravessa. Explorem juntos.</p></div><i class="go">›</i></div>
          <p class="mp-progress">${done}/${COOP_LEVELS.length} fases · ★ ${coopStarsTotal()}/${COOP_LEVELS.length * 3}</p>
        </button>
        <section class="mp-mode soon">
@@ -2198,7 +2218,8 @@ export function duoPage(): void {
   page(
     { tab: 'modes', key: 'duo', back: togetherPage, title: 'Dupla', sub: 'Mesmas regras do jogo. Um precisa do outro.' },
     `<div class="mx-col">
-       <section class="mp-mode live">
+       <section class="mp-mode live duo-feature">
+         <div class="duo-banner"><img src="${UI('mode-coop.webp')}" alt=""><span>Dois exploradores, uma saída</span></div>
          <ul class="duo-rules">
            <li><b>🟠🔵</b><span>Cada um controla o seu explorador, ao mesmo tempo.</span></li>
            <li><b>⬛</b><span>Quem fica em cima de uma placa segura a porta aberta para o outro.</span></li>
@@ -2209,8 +2230,8 @@ export function duoPage(): void {
        </section>
        ${
          canPlayTogether()
-           ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">＋</span><span><b>Criar sala</b><small>Depois convide quem está online ou mande o código</small></span><i class="go">›</i></button>
-              <button class="big3d b-sky" data-act="join"><span class="b3-ic">⌨</span><span><b>Entrar com código</b><small>Recebeu um código? Digite aqui</small></span><i class="go">›</i></button>`
+           ? `<button class="big3d b-teal" data-act="create"><span class="b3-ic">${actionIcon('friends')}</span><span><b>Criar sala</b><small>Depois convide quem está online ou mande o código</small></span><i class="go">›</i></button>
+              <button class="big3d b-sky" data-act="join"><span class="b3-ic">${actionIcon('code')}</span><span><b>Entrar com código</b><small>Recebeu um código? Digite aqui</small></span><i class="go">›</i></button>`
            : offlineNote()
        }
      </div>`,
@@ -2265,7 +2286,7 @@ export function roomPage(): void {
     const p = playerOf(w);
     return `<div class="seat ${w === 0 ? 'd-fire' : 'd-frost'} ${w === me ? 'me' : ''} ${p ? '' : 'empty'}">
       <span class="seat-role">${ROLE_ICON[w]} ${ROLE_NAME[w]}</span>
-      ${p ? `<img src="${faceOf(p.skin, p.pick)}" alt=""><b>${esc(p.name)}</b><small>${w === me ? 'você' : 'parceiro'}</small>` : '<span class="seat-wait">?</span><b>Vaga livre</b><small>chame alguém</small>'}
+      ${p ? `<img src="${faceOf(p.skin, p.pick)}" alt=""><b>${esc(p.name)}</b><small class="duo-seat-status">${w === me ? 'Você · conectado' : 'Parceiro · conectado'}</small>` : `<span class="seat-wait">${actionIcon('friends')}</span><b>Vaga livre</b><small>Aguardando jogador</small>`}
     </div>`;
   };
   const L = COOP_LEVELS[r.level];
@@ -2288,20 +2309,20 @@ export function roomPage(): void {
     : '<p class="muted center small" style="margin:4px 0">Ninguém mais online agora. Mande o código pelo WhatsApp.</p>';
   page(
     { tab: 'modes', key: 'room', back: () => leaveRoomConfirm(), title: 'Sala da Dupla', sub: r.host ? 'Você criou a sala: escolha o lado e a fase.' : 'Quem criou a sala escolhe os lados e a fase.' },
-    `<div class="mx-col">
+    `<div class="mx-col duo-room">
+       <div class="duo-room-state ${full ? 'full' : ''}">
+         <span class="duo-state-count">${full ? '2/2' : '1/2'}</span>
+         <span><b>${full ? 'Dupla completa' : 'Aguardando parceiro'}</b>
+         <small>${full ? (r.host ? 'Escolha a fase e comece quando quiser.' : 'O anfitrião vai iniciar a partida.') : 'Envie o código para preencher a vaga.'}</small></span>
+       </div>
        <div class="seats">${seat(0)}${r.host ? '<button class="swap" data-act="swap" aria-label="Trocar de lado">⇄</button>' : '<span class="swap ghost">⇄</span>'}${seat(1)}</div>
-       ${
-         !full
-           ? `<section class="slab room-invite">
-                <div class="slab-title"><h2>Chame alguém</h2><span class="online-pill small"><i></i>${others.length} online</span></div>
-                ${onlineHtml}
-                <div class="room-code">
-                  <div><small>ou mande o código</small><b class="code">${r.code}</b></div>
-                  <div class="code-actions"><button class="btn stone small" data-act="copy">Copiar</button><button class="btn gold small" data-act="share">WhatsApp</button></div>
-                </div>
-              </section>`
-           : ''
-       }
+       <section class="slab room-invite">
+         <div class="room-code duo-code">
+           <div><small>Código da sala</small><b class="code">${esc(r.code)}</b></div>
+           ${!full ? `<div class="code-actions"><button class="btn stone small" data-act="copy">${actionIcon('clipboard')} Copiar</button><button class="btn gold small" data-act="share">${actionIcon('share')} Compartilhar</button></div>` : ''}
+         </div>
+         ${!full ? `<div class="slab-title duo-invite-title"><h2>Chame alguém</h2><span class="online-pill small"><i></i>${others.length} online</span></div>${onlineHtml}` : ''}
+       </section>
        <section class="slab room-level">
          <div class="slab-title"><h2>Fase ${r.level + 1}: ${esc(L.name)}</h2></div>
          <p class="muted small" style="margin:-4px 0 10px">${esc(L.tip)}</p>
@@ -2310,14 +2331,16 @@ export function roomPage(): void {
        ${
          r.host
            ? full
-             ? '<button class="big3d b-teal start" data-act="start"><span class="b3-ic">▶</span><span><b>Começar</b><small>Os dois entram juntos</small></span></button>'
-             : '<p class="muted center">O botão de começar aparece quando alguém entrar.</p>'
-           : '<p class="muted center">Esperando quem criou a sala começar…</p>'
+             ? `<button class="big3d b-teal start" data-act="start"><span class="b3-ic">${actionIcon('play')}</span><span><b>Começar</b><small>Os dois entram juntos</small></span></button>`
+             : `<button class="big3d b-teal start duo-start-wait" disabled><span class="b3-ic">${actionIcon('clock')}</span><span><b>Começar</b><small>Disponível quando o parceiro entrar</small></span></button>`
+           : ''
        }
-       ${full ? `<p class="muted center small">Sala ${r.code}</p>` : ''}
      </div>`,
     {
-      copy: () => void navigator.clipboard?.writeText(r.code).then(() => toast('Código copiado!'), () => toast(`Código: ${r.code}`)),
+      copy: () => {
+        if (!navigator.clipboard) return toast(`Código: ${r.code}`);
+        void navigator.clipboard.writeText(r.code).then(() => toast('Código copiado!'), () => toast(`Código: ${r.code}`));
+      },
       share: () => void shareText(roomText(r.code)),
       swap: () => swapRoles(),
       lvl: (b) => pickLevel(Number(b.dataset.i)),
@@ -2933,8 +2956,10 @@ export function friendProfilePage(id: string, back: () => void) {
 
 export function settings(back: () => void, inGame = false) {
   const st = save.settings;
-  const toggle = (k: keyof typeof st, label: string, icon: string) =>
-    `<button class="toggle ${st[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" role="switch" aria-checked="${st[k]}"><span>${icon} ${label}</span><i></i></button>`;
+  const systemReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const toggle = (k: keyof typeof st, label: string, icon: ActionIcon) =>
+    `<button class="toggle ${st[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" role="switch" aria-checked="${st[k]}"><span>${actionIcon(icon)} ${label}</span><i aria-hidden="true"></i></button>`;
+  const reduced = prefersReducedMotion();
   const el = page(
     {
       tab: current?.tab ?? 'home',
@@ -2948,18 +2973,20 @@ export function settings(back: () => void, inGame = false) {
     },
     `<div class="mx-col">
        ${inGame ? '' : accountSlot()}
-       <section class="slab toggles">
-         ${toggle('sound', 'Efeitos sonoros', '🔊')}
-         ${toggle('music', 'Música', '🎵')}
-         ${toggle('haptics', 'Vibração', '📳')}
+       <section class="slab toggles polished-settings">
+         ${toggle('sound', 'Efeitos sonoros', 'sound')}
+         ${toggle('music', 'Música', 'music')}
+         ${toggle('haptics', 'Vibração', 'haptics')}
+         <button class="toggle ${reduced ? 'on' : ''}" data-act="reduce-effects" role="switch" aria-checked="${reduced}" aria-describedby="effects-caption" ${systemReduced ? 'disabled' : ''}><span>${actionIcon('motion')} Reduzir efeitos visuais</span><i aria-hidden="true"></i></button>
+         <p id="effects-caption" class="muted small">${systemReduced ? 'Ativo pela configuração de acessibilidade do aparelho.' : 'Diminui animações, brilhos e movimentos decorativos, sem alterar as regras.'}</p>
          ${
            // Na versão web, só aparece ligado se o navegador deu permissão de verdade.
            webPushSupported() && st.notify && webPushPermission() !== 'granted'
-             ? toggle('notify', 'Notificações', '🔔').replace(' on"', '"').replace('aria-checked="true"', 'aria-checked="false"')
-             : toggle('notify', 'Notificações', '🔔')
+             ? toggle('notify', 'Notificações', 'bell').replace(' on"', '"').replace('aria-checked="true"', 'aria-checked="false"')
+             : toggle('notify', 'Notificações', 'bell')
          }
          ${!isNative && !webPushSupported() ? '<p class="muted small" style="margin:4px 4px 0">Notificações com o jogo fechado: instale o Abismo na tela inicial.</p>' : ''}
-         ${webPushSupported() ? '<button class="btn stone small" data-act="push-test" style="margin-top:6px">🔔 Testar notificação</button>' : ''}
+         ${webPushSupported() ? `<button class="btn stone small" data-act="push-test" style="margin-top:6px">${actionIcon('bell')} Testar notificação</button>` : ''}
        </section>
        <section class="slab">
          <h2 class="slab-h">Como jogar</h2>
@@ -2976,7 +3003,7 @@ export function settings(back: () => void, inGame = false) {
          <h2 class="slab-h">Onde fica cada coisa</h2>
          <ul class="howto">
            <li><b>Início</b>: as Fases (uma mecânica nova por vez) e o Modo Infinito.</li>
-           <li><b>Modos</b>: Puzzle do dia (com o placar), Desafios da semana, Jogar junto e Modo Criativo.</li>
+           <li>${actionIcon('map')} <b>Modos</b>: Puzzle do dia (com o placar), Desafios da semana, Jogar junto e Modo Criativo.</li>
            <li><b>Recompensas</b>: prêmio do dia, missões, medalhas das regiões e conquistas.</li>
            <li><b>Visual</b>: roupas e picaretas.</li>
            <li><b>No alto</b>: seu personagem abre o Perfil; ⚡ a energia; 💎 a Loja; 👥 os amigos; ⚙ estes ajustes.</li>
@@ -2988,6 +3015,13 @@ export function settings(back: () => void, inGame = false) {
      </div>`,
     {
       'push-test': (b) => void pushTest(b as HTMLButtonElement),
+      'reduce-effects': (b) => {
+        if (systemReduced) return;
+        setReducedEffects(!getReducedEffects());
+        const on = prefersReducedMotion();
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', String(on));
+      },
       toggle: (b) => {
         const k = b.dataset.k as keyof typeof st;
         if (k === 'notify' && webPushSupported() && !b.classList.contains('on')) {

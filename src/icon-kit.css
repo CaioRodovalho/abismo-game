@@ -1,0 +1,20 @@
+/* Ícones funcionais adicionais. Herdam cor, escala e posicionamento de .ai. */
+.ai-pickaxe { --ai: url('/assets/ui/actions/pickaxe.svg'); }
+.ai-clock { --ai: url('/assets/ui/actions/clock.svg'); }
+.ai-armor { --ai: url('/assets/ui/actions/armor.svg'); }
+.ai-cards { --ai: url('/assets/ui/actions/cards.svg'); }
+.ai-map { --ai: url('/assets/ui/actions/map.svg'); }
+.ai-gear { --ai: url('/assets/ui/actions/gear.svg'); }
+.ai-sound { --ai: url('/assets/ui/actions/sound.svg'); }
+.ai-music { --ai: url('/assets/ui/actions/music.svg'); }
+.ai-haptics { --ai: url('/assets/ui/actions/haptics.svg'); }
+.ai-bell { --ai: url('/assets/ui/actions/bell.svg'); }
+.ai-code { --ai: url('/assets/ui/actions/code.svg'); }
+.ai-clipboard { --ai: url('/assets/ui/actions/clipboard.svg'); }
+.ai-edit { --ai: url('/assets/ui/actions/edit.svg'); }
+.ai-delete { --ai: url('/assets/ui/actions/delete.svg'); }
+.ai-share { --ai: url('/assets/ui/actions/share.svg'); }
+.ai-broom { --ai: url('/assets/ui/actions/broom.svg'); }
+.ai-badge { --ai: url('/assets/ui/actions/badge.svg'); }
+.ai-xp { --ai: url('/assets/ui/actions/xp.svg'); }
+.ai-motion { --ai: url('/assets/ui/actions/motion.svg'); }

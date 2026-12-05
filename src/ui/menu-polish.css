@@ -1,0 +1,178 @@
+/* Descida: atalho curto, deixando os nós da trilha livres. */
+.dz-go {
+  bottom: calc(var(--dock-h) + 16px);
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 6px;
+  color: #f4deb1;
+  background: linear-gradient(180deg, #3b3020, #241c18);
+  box-shadow: inset 0 1px #ffe1a22b, inset 0 0 0 1px #b97b44a8, 0 5px 15px #060b14b8;
+}
+.dz-go-icon {
+  width: 32px;
+  height: 32px;
+  background: #eaba61;
+  color: #342016;
+  font-size: 16px;
+}
+.dz-go-icon .ai { display: inline-block; }
+.dz-go b { font-size: 16px; }
+.dz-go small { font-size: 10px; color: #dfc7a2; }
+.dz-go.scrolling,
+.dz-go.tucked { visibility: hidden; }
+
+/* Ficha: a região entra na composição, sem mudar ações nem o fluxo. */
+.sheet-regional .sheet-x { z-index: 1; }
+.sh-biome {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--ac) 38%, transparent);
+  border-radius: 17px;
+  background: linear-gradient(90deg, #0a1221f7 15%, #0a1221d8 62%, #0a122199),
+    var(--sh-art) center / cover, #101c2e;
+}
+.sh-biome img { display: block; filter: drop-shadow(0 3px 2px #080d14d4); }
+.sh-biome .sh-where { font-size: 11px; font-weight: 800; line-height: 1.25; }
+.sheet-regional .sh-biome h2 {
+  overflow-wrap: anywhere;
+  font-size: clamp(18px, 5.25vw, 25px);
+  margin: 4px 0 0;
+}
+.sheet-regional .sh-facts > div {
+  border: 1px solid #becffa29;
+  box-shadow: inset 0 1px #ffffff0b;
+}
+.sheet-regional .sheet-x { background: #17253c; box-shadow: inset 0 0 0 1px #97b4dc50; }
+
+/* Dupla: estado, parceiros e código têm hierarquia própria. */
+.duo-illustration {
+  display: grid;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 15px;
+  box-shadow: 0 0 0 1px #77e4c076, 0 5px 12px #02080dc9;
+}
+.duo-illustration img { width: 100%; height: 100%; object-fit: cover; }
+.duo-banner {
+  display: grid;
+  position: relative;
+  min-height: 65px;
+  align-items: end;
+  margin: 0 0 12px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #9af4d355;
+}
+.duo-banner img { position: absolute; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.duo-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent, #08111ddf 80%);
+}
+.duo-banner span {
+  padding: 8px 10px;
+  color: #fff0c7;
+  font: 400 16px/1.2 var(--display);
+  text-shadow: 0 2px #080d14;
+}
+.duo-room-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #9fc5f74c;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #26354b, #121d2f);
+}
+.duo-room-state.full {
+  border-color: #89e5bd70;
+  background: linear-gradient(135deg, #25413f, #12242d);
+}
+.duo-state-count {
+  flex: none;
+  padding: 7px 8px;
+  border-radius: 9px;
+  color: #f9dfa9;
+  background: #101c2c;
+  font: 400 15px/1 var(--display);
+}
+.duo-room-state b, .duo-room-state small { display: block; }
+.duo-room-state small { color: #d2ddeb; margin-top: 2px; line-height: 1.25; }
+.duo-room .room-invite .duo-code {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.duo-room .room-invite .duo-code .code {
+  padding-top: 4px;
+  color: #ffdd99;
+  letter-spacing: .25em;
+  font-size: clamp(24px, 8vw, 34px);
+}
+.duo-room .duo-invite-title { margin-top: 12px; padding-top: 10px; border-top: 1px solid #dbecfb29; }
+.duo-room .seat-wait { display: grid; place-items: center; }
+.duo-start-wait { filter: saturate(.42); }
+
+/* Ajustes e Loja: ícones pequenos e etiquetas claras. */
+.polished-settings .toggle > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.polished-settings .toggle .ai {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: #ecd18c;
+}
+.polished-settings #effects-caption { margin: -2px 10px 6px; line-height: 1.4; }
+.polished-shop .pack .pack-art { object-fit: contain; }
+.polished-shop .flag { letter-spacing: .025em; }
+@media (max-width: 370px) {
+  .sh-biome { grid-template-columns: 41px minmax(0, 1fr); gap: 8px; padding-inline: 9px; }
+  .sh-biome img { width: 41px; height: 41px; }
+  .duo-room .room-invite .duo-code .code { letter-spacing: .15em; }
+}
+.polished-shop .shop-test-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #ddaa6550;
+  border-radius: 12px;
+  text-align: left;
+  color: #eedfc2;
+  background: #33281999;
+  line-height: 1.25;
+}
+.shop-test-note .ai { flex: none; width: 18px; height: 18px; color: #ffd992; }
+.polished-checkin .slab-title h2 .ai { color: #fadc9b; }
+.polished-checkin .ci-day.today {
+  box-shadow: inset 0 0 0 1.5px #ffe0a699, inset 0 4px 16px #edb1582e, 0 0 18px #edb15828;
+}
+.forge-stage.polished-forge {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 40%, transparent), 0 12px 24px #080c15a8;
+}
+
+/* A abertura e o portal reutilizam a mesma marca, sem embutir o subtítulo. */
+.dz-logo .dz-wordmark-art {
+  display: block;
+  width: min(67vw, 240px);
+  height: clamp(53px, 18vw, 70px);
+  object-fit: contain;
+  margin-inline: auto;
+}
+.dz-logo:has(.dz-wordmark-art) { filter: drop-shadow(0 6px 14px #080d16bf); }
+.dz-logo:has(.dz-wordmark-art) small { margin-top: 4px; }
