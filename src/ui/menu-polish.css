@@ -176,3 +176,82 @@
 }
 .dz-logo:has(.dz-wordmark-art) { filter: drop-shadow(0 6px 14px #080d16bf); }
 .dz-logo:has(.dz-wordmark-art) small { margin-top: 4px; }
+
+/* Portal e Modos: a cor identifica o cartão, sem disputar espaço com a arte. */
+.dz-surface :is(.dz-door, .dz-pill, .dz-friends),
+.mx-page .chal {
+  --card-metal: #bd9564;
+  --card-grain: #322b26;
+  --card-foot: #100f16;
+  --b-hi: #ffebc9;
+  --b-ink: #fff0d8;
+  --b-soft: #dbcfbf;
+  --b-edge: color-mix(in srgb, var(--card-metal) 55%, #191a24);
+  --b-lip: var(--card-foot);
+  color: var(--b-ink);
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--card-metal) 15%, transparent), transparent 72%),
+    linear-gradient(148deg, var(--card-grain) 0%, #1c2029 60%, #141923 100%);
+  box-shadow: inset 0 1px 0 #fff5d326, inset 0 -2px 0 #0507116b, 0 0 0 1px var(--b-edge),
+    0 4px 0 var(--card-foot), 0 10px 17px #0508128c;
+}
+.dz-surface .dz-door.d-camp { --card-metal: #cfa46f; --card-grain: #342a22; }
+.dz-surface .dz-door.d-inf { --card-metal: #b498c4; --card-grain: #302636; }
+.dz-surface .dz-pill[data-act="missions"] { --card-metal: #a9aa82; --card-grain: #2d322e; }
+.dz-surface .dz-pill.ready { --card-metal: #ffc97b; --card-grain: #3c2d21; }
+.dz-surface .dz-friends { --card-metal: #92afb0; --card-grain: #26353b; }
+.mx-page .chal.c-daily { --card-metal: #b9a0d0; --card-grain: #332a3d; }
+.mx-page .chal.c-week { --card-metal: #d6a075; --card-grain: #392a26; }
+.mx-page .chal.c-coop { --card-metal: #9cbdad; --card-grain: #243632; }
+.mx-page .chal.c-creative { --card-metal: #a8b391; --card-grain: #2b3327; }
+
+.dz-surface :is(.dz-door, .dz-pill, .dz-friends):active,
+.mx-page .chal:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 #fff5d334, inset 0 -1px 0 #05071180, 0 0 0 1px var(--b-edge),
+    0 2px 0 var(--card-foot), 0 4px 9px #0508128c;
+}
+.dz-surface :is(.dz-door, .dz-pill, .dz-friends):focus-visible,
+.mx-page .chal:focus-visible {
+  outline: 2px solid #ffe6ad;
+  outline-offset: 4px;
+}
+.dz-surface .dz-door small,
+.dz-surface .dz-pill small,
+.dz-surface .dzf-text small,
+.mx-page .chal small:not(.chal-tag),
+.mx-page .chal em { color: var(--b-soft); }
+.dz-surface .dz-door-stat:first-of-type,
+.dz-surface .dz-pill.ready small,
+.dz-surface .dz-friends .go { color: #f5cc92; }
+.dz-surface .dz-door > img,
+.mx-page .chal .chal-art {
+  box-shadow: 0 0 0 1px var(--b-edge), 0 4px 7px #060811aa;
+}
+.mx-page .chal .chal-tag {
+  background: #0a0d16b3;
+  color: var(--card-metal) !important;
+  box-shadow: inset 0 0 0 1px var(--b-edge);
+}
+.mx-page .chal .chal-cta {
+  background: linear-gradient(180deg, #3d3126, #262024);
+  color: #ffe3b1;
+  box-shadow: inset 0 0 0 1px #ad8a5d7b, 0 2px 0 #100c13;
+}
+.mx-page .chal.locked .chal-cta { font-size: 15px; }
+.mx-page .chal .badge-dot {
+  background: linear-gradient(180deg, #a86548, #693627);
+  border-color: #f5d0a9;
+  color: #fff6e1;
+}
+.mx-top .res > i {
+  color: #252019;
+  background: linear-gradient(180deg, #e9c189, #af804b);
+  box-shadow: inset 0 1px 0 #fff1c999;
+}
+.dz-surface .dzf-faces:empty::before {
+  content: '';
+  width: 36px;
+  height: 36px;
+  background: url('/assets/ui/ico-friends-abismo.svg') center / contain no-repeat;
+}
