@@ -3,6 +3,8 @@ import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
+import { DIG_END, diggingFrame, digImpact, digMovement, walkFrame } from './minerMotion.ts';
+import { buildSoilPieces, soilPieceKey, SOIL_PIECES } from './soilArt.ts';
 import { sfx } from './audio.ts';
 import type { View } from './miner.ts';
 import { haptic } from './platform.ts';
@@ -72,6 +74,11 @@ export class BoardScene extends Phaser.Scene {
   private feedbackOffsets = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
   private exitCue?: Phaser.GameObjects.Image;
   private rewindGhost?: Phaser.GameObjects.Image;
+  private boardVisuals = new Set<() => void>();
+  private soilRegion?: RegionId;
+  private soilHits = new Set<number>();
+  private walkTail = -1;
+  private walkAxis = 0;
   busy = false;
   /** Chamado quando o jogador faz um gesto de movimento. */
   /** `repeat` = passo extra de um arrasto contínuo (não entra na fila se o explorador estiver ocupado). */
@@ -343,6 +350,8 @@ export class BoardScene extends Phaser.Scene {
     this.clearTurnCues();
     this.region = region;
     this.state = state;
+    if (!prefersReducedMotion()) this.prepareSoil();
+    this.soilHits.clear();
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.floorImgs.forEach((f) => f.destroy());
     this.floorImgs = [];
@@ -412,6 +421,7 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.mate);
     this.mView = 'front';
     this.mFacing = 1;
+    this.mSteps = 0;
     this.m.hop = 0;
     this.m.squash = 0;
     this.m.size = 1;
@@ -427,6 +437,8 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.player);
     this.view = 'front';
     this.facing = 1;
+    this.steps = 0;
+    this.walkTail = -1;
     this.pl.hop = 0;
     this.pl.squash = 0;
     this.pl.size = 1;
@@ -467,16 +479,15 @@ export class BoardScene extends Phaser.Scene {
     switch (this.act) {
       case 'walk': {
         const prog = Math.min(1, t / Math.max(1, this.actDur));
-        const phase = ((this.steps % 2) * 0.5 + prog * 0.5) % 1;
-        key = `miner:${v}:walk${Math.floor(phase * 4) % 4}`;
-        this.pl.hop = reduced ? 0 : Math.sin(prog * Math.PI) * this.cs * 0.07;
+        key = `miner:${v}:walk${walkFrame(this.steps, t, this.actDur)}`;
+        this.pl.hop = reduced ? 0 : Math.sin(prog * Math.PI) * this.cs * 0.025;
         if (prog >= 1) this.setAct('idle');
         break;
       }
       case 'jump': {
         // Salto do cogumelo: arco de parábola, estica subindo, inclina para a frente e achata ao pousar.
         const prog = Math.min(1, t / Math.max(1, this.actDur));
-        key = prog < 0.5 ? `miner:${v}:walk1` : `miner:${v}:walk3`;
+        key = prog < 0.5 ? `miner:${v}:walk3` : `miner:${v}:walk9`;
         this.pl.hop = 4 * this.jumpH * prog * (1 - prog);
         this.pl.squash = prog < 0.45 ? -0.13 * (1 - prog / 0.45) : prog > 0.8 ? -0.06 : 0;
         this.player.setAngle(v === 'side' ? this.facing * 9 * Math.sin(prog * Math.PI) : 0);
@@ -490,8 +501,8 @@ export class BoardScene extends Phaser.Scene {
         break;
       }
       case 'dig':
-        key = t < this.actDur * 0.4 ? `miner:${v}:dig0` : `miner:${v}:dig1`;
-        if (t > this.actDur + 110) this.setAct('idle');
+        key = `miner:${v}:dig${diggingFrame(t, this.actDur)}`;
+        if (t >= DIG_END) this.setAct('idle');
         break;
       case 'push':
         key = `miner:${v}:push`;
@@ -512,6 +523,7 @@ export class BoardScene extends Phaser.Scene {
         if (this.pl.hop > 0 && !this.tweens.isTweening(this.pl)) this.pl.hop *= 0.7;
       }
     }
+    if (reduced && this.act !== 'hurt' && this.act !== 'cheer') key = `miner:${v}:idle0`;
     if (this.player.texture.key !== key) this.player.setTexture(key);
     if (Math.abs(this.pl.squash) > 0.002) this.pl.squash *= 0.84;
     else this.pl.squash = 0;
@@ -537,15 +549,14 @@ export class BoardScene extends Phaser.Scene {
     switch (this.mAct) {
       case 'walk': {
         const prog = Math.min(1, t / Math.max(1, this.mDur));
-        const phase = ((this.mSteps % 2) * 0.5 + prog * 0.5) % 1;
-        key = `mate:${v}:walk${Math.floor(phase * 4) % 4}`;
-        this.m.hop = reduced ? 0 : Math.sin(prog * Math.PI) * this.cs * 0.07;
+        key = `mate:${v}:walk${walkFrame(this.mSteps, t, this.mDur)}`;
+        this.m.hop = reduced ? 0 : Math.sin(prog * Math.PI) * this.cs * 0.025;
         if (prog >= 1) this.mAct = 'idle';
         break;
       }
       case 'jump': {
         const prog = Math.min(1, t / Math.max(1, this.mDur));
-        key = prog < 0.5 ? `mate:${v}:walk1` : `mate:${v}:walk3`;
+        key = prog < 0.5 ? `mate:${v}:walk3` : `mate:${v}:walk9`;
         this.m.hop = 4 * this.jumpH * prog * (1 - prog);
         this.m.squash = prog < 0.45 ? -0.13 * (1 - prog / 0.45) : 0;
         if (prog >= 1) {
@@ -556,8 +567,8 @@ export class BoardScene extends Phaser.Scene {
         break;
       }
       case 'dig':
-        key = t < this.mDur * 0.4 ? `mate:${v}:dig0` : `mate:${v}:dig1`;
-        if (t > this.mDur + 110) this.mAct = 'idle';
+        key = `mate:${v}:dig${diggingFrame(t, this.mDur)}`;
+        if (t >= DIG_END) this.mAct = 'idle';
         break;
       case 'push':
         key = `mate:${v}:push`;
@@ -573,6 +584,7 @@ export class BoardScene extends Phaser.Scene {
         key = `mate:${v}:idle${Math.floor((time + 310) / 620) % 2}`;
         if (this.m.hop > 0 && !this.tweens.isTweening(this.m)) this.m.hop *= 0.7;
     }
+    if (reduced && this.mAct !== 'hurt' && this.mAct !== 'cheer') key = `mate:${v}:idle0`;
     if (this.mate.texture.key !== key && this.textures.exists(key)) this.mate.setTexture(key);
     if (Math.abs(this.m.squash) > 0.002) this.m.squash *= 0.84;
     else this.m.squash = 0;
@@ -761,7 +773,8 @@ export class BoardScene extends Phaser.Scene {
 
   private async playFrames(frames: State[], final: State, events: GameEvent[]) {
     this.jumpGfx?.clear();
-    this.turn = { dig: events.some((e) => e.t === 'dig'), push: events.some((e) => e.t === 'push') };
+    this.soilHits = new Set(events.flatMap(e => e.t === 'dig' ? [e.a] : []));
+    this.turn = { dig: this.soilHits.size > 0, push: events.some((e) => e.t === 'push') };
     this.soundsFor(events);
     let prev = this.state;
     this.fallingIds.clear();
@@ -866,7 +879,7 @@ export class BoardScene extends Phaser.Scene {
       if (seen.has(id)) continue;
       this.objs.delete(id);
       if (immediate) o.img.destroy();
-      else this.removeObj(o, next);
+      else this.removeObj(o, next, dur);
     }
     if (dur > 0) this.fallingIds = stillFalling;
 
@@ -884,24 +897,33 @@ export class BoardScene extends Phaser.Scene {
         this.facing = Math.sign(dx);
         this.player.setFlipX(this.facing < 0);
         this.view = 'side';
-      } else if (dy < 0) this.view = 'back';
-      else if (dy > 0) this.view = 'front';
+      } else if (dy !== 0) {
+        this.view = dy < 0 ? 'back' : 'front';
+        this.player.setFlipX(false);
+      }
       const p = this.pos(next.p);
       if (teleport) {
         tasks.push(this.animateTeleport(p, next));
         if (!prefersReducedMotion()) this.sparks.explode(14, p.x, p.y);
       } else {
         const sliding = prev.floor[next.p] === Floor.ICE || next.floor[next.p] === Floor.ICE;
+        const digHere = this.turn.dig && this.soilHits.has(next.p);
+        const axis = Math.sign(dx) + 2 * Math.sign(dy);
+        const chained = this.time.now <= this.walkTail && this.walkAxis === axis;
+        this.walkAxis = axis;
+        this.walkTail = !sliding && !digHere && !this.turn.push ? this.time.now + dur + 38 : -1;
         if (this.act === 'jump') {
           /* o salto já cuida do quadro e da altura */
         } else if (this.turn.push) this.setAct('push', dur);
-        else if (this.turn.dig && !sliding) this.setAct('dig', dur);
+        else if (digHere && !sliding) this.setAct('dig', dur);
         else if (!sliding) {
           this.steps++;
           this.setAct('walk', dur);
           this.puff(prev.p, 1);
         }
-        tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease: playerEase ?? (sliding ? 'Linear' : 'Sine.easeOut') }));
+        const ease = playerEase ?? (digHere && !sliding && !prefersReducedMotion() && dur > 0
+          ? (p: number) => digMovement(p, dur) : sliding || chained ? 'Linear' : 'Sine.easeOut');
+        tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease }));
       }
     }
 
@@ -913,8 +935,10 @@ export class BoardScene extends Phaser.Scene {
         this.mFacing = Math.sign(dx);
         this.mate.setFlipX(this.mFacing < 0);
         this.mView = 'side';
-      } else if (dy < 0) this.mView = 'back';
-      else if (dy > 0) this.mView = 'front';
+      } else if (dy !== 0) {
+        this.mView = dy < 0 ? 'back' : 'front';
+        this.mate.setFlipX(false);
+      }
       const q = this.pos(next.p2);
       if (teleport && Math.abs(dx) + Math.abs(dy) > 1) {
         this.m.x = q.x;
@@ -922,14 +946,17 @@ export class BoardScene extends Phaser.Scene {
         if (!prefersReducedMotion()) this.sparks.explode(14, q.x, q.y);
       } else {
         const sliding = prev.floor[next.p2] === Floor.ICE && next.role2 !== ROLE.FROST;
+        const digHere = this.turn.dig && this.soilHits.has(next.p2);
         if (!sliding && this.mAct !== 'jump') {
           this.mSteps++;
-          this.mAct = this.turn.dig ? 'dig' : this.turn.push ? 'push' : 'walk';
+          this.mAct = digHere ? 'dig' : this.turn.push ? 'push' : 'walk';
           this.mT0 = this.time.now;
           this.mDur = dur;
           this.puff(prev.p2, 1);
         }
-        tasks.push(tween({ targets: this.m, x: q.x, y: q.y, ease: playerEase ?? (sliding ? 'Linear' : 'Sine.easeOut') }));
+        const ease = playerEase ?? (digHere && !sliding && !prefersReducedMotion() && dur > 0
+          ? (p: number) => digMovement(p, dur) : sliding ? 'Linear' : 'Sine.easeOut');
+        tasks.push(tween({ targets: this.m, x: q.x, y: q.y, ease }));
       }
     }
     return Promise.all(tasks).then(() => undefined);
@@ -1002,7 +1029,7 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  private removeObj(o: ObjSprite, next: State) {
+  private removeObj(o: ObjSprite, next: State, dur: number) {
     const img = o.img;
     const p = { x: img.x, y: img.y };
     if (prefersReducedMotion()) {
@@ -1017,16 +1044,22 @@ export class BoardScene extends Phaser.Scene {
         const t = this.gemTarget();
         img.setDepth(DEPTH.top);
         this.sparks.setParticleTint(0x9ff3ff);
-        this.sparks.explode(7, p.x, p.y);
-        this.tweens.add({
-          targets: img,
-          x: t.x,
-          y: t.y,
-          scale: img.scale * 0.5,
-          duration: 340,
-          ease: 'Cubic.easeIn',
-          onComplete: () => img.destroy(),
-        });
+        this.sparks.explode(4, p.x, p.y);
+        const glint = this.add.image(p.x, p.y, 'ring').setDepth(DEPTH.fx)
+          .setDisplaySize(this.cs * .48, this.cs * .48).setTint(0xa0effc).setAlpha(.68);
+        const dispose = () => {
+          if (!this.boardVisuals.delete(dispose)) return;
+          this.tweens.killTweensOf([img, glint]);
+          img.destroy();
+          glint.destroy();
+        };
+        this.boardVisuals.add(dispose);
+        this.tweens.add({ targets: glint, displayWidth: this.cs * .88, displayHeight: this.cs * .88, alpha: 0, duration: 170, ease: 'Sine.easeOut' });
+        const size = img.scale;
+        this.tweens.chain({ targets: img, onComplete: dispose, tweens: [
+          { scale: size * 1.16, duration: 60, ease: 'Sine.easeOut' },
+          { x: t.x, y: t.y, scale: size * .48, duration: 245, ease: 'Cubic.easeIn' },
+        ] });
         return;
       }
       case Obj.KEY:
@@ -1034,9 +1067,8 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.explode(12, p.x, p.y);
         break;
       case Obj.DIRT:
-        this.chunks.setParticleTint(tint(pal.dirt));
-        this.chunks.explode(4, p.x, p.y + this.cs * 0.18);
-        break;
+        this.breakSoil(o, this.soilHits.has(o.cell) && dur > 0 ? digImpact(dur) : 0);
+        return;
       case Obj.ROOT1:
       case Obj.ROOT:
         this.chunks.setParticleTint(tint(pal.root));
@@ -1065,6 +1097,78 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.explode(12, p.x, p.y);
     }
     this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 1.25, duration: 140, onComplete: () => img.destroy() });
+  }
+
+  private prepareSoil() {
+    if (this.soilRegion === this.region) return;
+    // Só a região corrente mantém esses recortes na memória.
+    if (this.soilRegion) {
+      for (let v = 0; v < 3; v++) for (let i = 0; i < SOIL_PIECES.length; i++) {
+        this.textures.remove(soilPieceKey(this.soilRegion, v, i));
+      }
+      this.textures.remove('dirt:impact');
+    }
+    buildSoilPieces({ add: (key, canvas) => this.textures.addCanvas(key, canvas) }, this.region);
+    this.soilRegion = this.region;
+  }
+
+  private breakSoil(o: ObjSprite, delay: number) {
+    this.prepareSoil();
+    const tile = o.img;
+    const x = tile.x, y = tile.y, size = tile.displayWidth;
+    const crack = this.add.image(x, y, 'dirt:impact').setDepth(DEPTH.obj + 1)
+      .setDisplaySize(size, size).setAlpha(0);
+    const pieces: Phaser.GameObjects.Image[] = [];
+    const progress = { t: 0 };
+    let timer: Phaser.Time.TimerEvent | undefined;
+    let hit = false;
+    const dispose = () => {
+      if (!this.boardVisuals.delete(dispose)) return;
+      timer?.remove(false);
+      this.tweens.killTweensOf([crack, progress]);
+      if (!hit) {
+        tile.destroy();
+        crack.destroy();
+      }
+      for (const piece of pieces) piece.destroy();
+    };
+    this.boardVisuals.add(dispose);
+    const split = () => {
+      timer = undefined;
+      if (delay > 0) {
+        sfx('dig');
+        haptic('light');
+      }
+      if (prefersReducedMotion()) { dispose(); return; }
+      this.tweens.killTweensOf(crack);
+      tile.destroy();
+      crack.destroy();
+      hit = true;
+      for (const [i, part] of SOIL_PIECES.entries()) {
+        pieces.push(this.add.image(x + size * (part.cx / 64 - .5), y + size * (part.cy / 64 - .5),
+          soilPieceKey(this.region, this.variant(o.cell), i))
+          .setOrigin(part.cx / 64, part.cy / 64).setDepth(DEPTH.obj + 2).setDisplaySize(size, size));
+      }
+      this.dust.setParticleTint(Phaser.Display.Color.HexStringToColor(REGIONS[this.region].palette.dirt).color);
+      this.dust.explode(2, x, y + size * .15);
+      this.tweens.add({ targets: progress, t: 1, duration: 255, ease: 'Linear', onUpdate: () => {
+        const t = progress.t;
+        const away = 1 - (1 - t) ** 3;
+        const lift = .18 * Math.sin(Math.PI * Math.min(1, t * 1.24));
+        for (const [i, piece] of pieces.entries()) {
+          const { cx, cy, tilt } = SOIL_PIECES[i];
+          piece.setPosition(x + size * (cx / 64 - .5) * (1 + .85 * away),
+            y + size * ((cy / 64 - .5) * (1 + .65 * away) - lift + .08 * t));
+          piece.setAngle(tilt * away).setDisplaySize(size * (1 - .32 * t), size * (1 - .32 * t));
+          piece.setAlpha(t < .25 ? 1 : 1 - (t - .25) / .75);
+        }
+      }, onComplete: dispose });
+    };
+    if (delay <= 0) split();
+    else {
+      this.tweens.add({ targets: crack, alpha: 1, delay: delay * .32, duration: delay * .60 });
+      timer = this.time.delayedCall(delay, split);
+    }
   }
 
   private explosion(x: number, y: number) {
@@ -1103,8 +1207,10 @@ export class BoardScene extends Phaser.Scene {
     for (const e of events) {
       switch (e.t) {
         case 'dig':
-          sfx('dig');
-          haptic('light');
+          if (prefersReducedMotion()) {
+            sfx('dig');
+            haptic('light');
+          }
           break;
         case 'move':
           sfx('walk');
@@ -1352,6 +1458,8 @@ export class BoardScene extends Phaser.Scene {
 
   private clearTurnCues() {
     this.clearRewindGhost();
+    for (const dispose of this.boardVisuals) dispose();
+    this.soilHits.clear();
     const cue = this.exitCue;
     this.exitCue = undefined;
     if (!cue) return;
@@ -1367,6 +1475,11 @@ export class BoardScene extends Phaser.Scene {
     const ring = this.add.image(p.x, p.y, 'ring').setDepth(DEPTH.fx)
       .setDisplaySize(this.cs * 0.92, this.cs * 0.92).setTint(0x8fffc4).setAlpha(0.85);
     this.exitCue = ring;
+    // Mantém a arte da porta original e só destaca o momento em que ela fica utilizável.
+    if (!prefersReducedMotion()) {
+      this.sparks.setParticleTint(0xb0ffcb);
+      this.sparks.explode(5, p.x, p.y - this.cs * .06);
+    }
     const end = () => {
       if (this.exitCue !== ring) return;
       this.exitCue = undefined;
@@ -1375,7 +1488,7 @@ export class BoardScene extends Phaser.Scene {
     if (prefersReducedMotion()) this.time.delayedCall(480, end);
     else this.tweens.add({
       targets: ring, displayWidth: this.cs * 1.55, displayHeight: this.cs * 1.55,
-      alpha: 0, duration: 480, ease: 'Quad.easeOut', onComplete: end,
+      alpha: 0, duration: 535, ease: 'Quad.easeOut', onComplete: end,
     });
   }
 
@@ -1492,6 +1605,8 @@ export class BoardScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, fw, fh, r);
     g.lineStyle(Math.max(1.5, pad * 0.2), this.modeColor, 0.9);
     g.strokeRoundedRect(x + pad * 0.45, y + pad * 0.45, fw - pad * 0.9, fh - pad * 0.9, r * 0.8);
+    g.lineStyle(Math.max(1, pad * .13), 0xffe8c8, .28);
+    g.lineBetween(x + r, y + pad * .74, x + fw - r, y + pad * .74);
   }
 
   // ---------- Ambiente ----------

@@ -130,6 +130,8 @@ export function artFloor(i: number) {
     const y = 5 + ((n * 3 + j * 17) % 54);
     ellipse(x, y, 1.2 + (j % 2), 0.8, '#a8c1d114');
   }
+  // Friso discreto: ajuda a ler a grade sem redesenhar o piso.
+  line([[4, 2], [60, 2]], '#b9c9d31a', 1);
   line([[3, 63], [63, 63]], '#0003', 1);
 }
 
@@ -226,6 +228,8 @@ export function artEarth(i: number) {
   ]));
   line([[7, 7], [20, 4], [43, 5], [56, 10]], '#fff3', 2);
   line([[5, 51], [12, 57], [49, 57], [58, 50]], '#0005', 3);
+  line([[9, 12], [15, 8], [29, 8]], '#ffe6bd34', 1.2);
+  line([[15, 53], [27, 54], [40, 54], [48, 51]], '#fff2', 1);
   for (let j = 0; j < 10; j++) {
     const x = 8 + ((i * 41 + j * 23) % 48);
     const y = 10 + ((i * 17 + j * 31) % 42);

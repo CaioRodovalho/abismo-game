@@ -1,3 +1,5 @@
+import { DIG_FRAMES, WALK_FRAMES, digSwing } from './minerMotion.ts';
+import { prefersReducedMotion } from './visualMotion.ts';
 import type { PickColors, SkinColors } from './legacyArt.ts';
 
 /**
@@ -216,11 +218,12 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
   if (pose.shadow) dot(0, 0.5, 13, 3.2, 'rgba(0,0,0,.32)');
 
   // Corpo sobe e desce na passada; respiração ergue ombros e cabeça.
-  const bob = -Math.abs(Math.sin(ph)) * 1.5 * stride;
+  const bob = -Math.abs(Math.sin(ph)) * 1.08 * stride;
+  const sway = Math.sin(ph) * stride;
   const hipY = -12.5 + bob;
   const sh = -25.5 + bob - breath * 0.7;
   const hem = -10.2 + bob;
-  const hx = side ? 1.6 + lean * 1.2 : 0;
+  const hx = side ? 1.6 + lean * 1.2 + sway * .45 : sway * .34;
   const hy = -38 + bob - breath * 0.45 + lean * 0.8;
   const kit: KitCtx | null = v.kit && v.kit !== 'classic' ? { kit: v.kit, view, sh, hem, hx, hy, ph, stride, lean, v } : null;
   if (kit) kitBehind(kit);
@@ -229,7 +232,7 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
   // ----- Atrás do corpo -----
   if (side) {
     // Ponta do cachecol esvoaçando para trás.
-    const fl = Math.sin(ph * 2) * 1.4 * stride;
+    const fl = Math.sin(ph * 2 - .65) * 1.6 * stride + swing * .64;
     cel(() => {
       c.moveTo(-3, sh - 1.5);
       c.quadraticCurveTo(-9, sh - 2 + fl, -14.5, sh + 0.6 + fl * 1.6);
@@ -291,7 +294,7 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
     for (const k of [-1, 1] as const) {
       const p = ph + (k > 0 ? 0 : Math.PI);
       const fx = Math.sin(p) * 4.4 * stride + k * 0.6 + lean * 0.8;
-      const lift = Math.max(0, Math.cos(p)) * 2.6 * stride;
+      const lift = Math.max(0, Math.cos(p)) ** 1.25 * 2.7 * stride;
       const dark = k < 0;
       limb(k * 0.8, hipY, fx, -4.6 - lift, 2.8, dark ? tone(v.pants, -0.25) : v.pants);
       boot(fx, -2.8 - lift, dark);
@@ -382,6 +385,17 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
     // Fivela do cinto.
     cel(() => c.roundRect(side ? 3 : -2.6, belt - 0.6, 5.2, 4.4, 1.2), v.trim, { lw: 1.1, dx: -0.6, dy: -0.8 });
   }
+  if (!kit && !back) {
+    // Linha de costura curta e um rebite, mantendo o colete claro e as tiras originais.
+    c.beginPath();
+    const seam = side ? -4.9 : -9.2;
+    c.moveTo(seam, sh + 7.1);
+    c.quadraticCurveTo(seam - .44, sh + 10, seam + .16, hem - 3.8);
+    c.strokeStyle = tone(v.coat, -.28) + 'aa';
+    c.lineWidth = .67;
+    c.stroke();
+    dot(side ? 4.8 : 5, belt + .42, .55, .55, tone(v.trim, .31));
+  }
   if (kit) kitChest(kit);
   c.restore();
 
@@ -389,7 +403,7 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
   const nx = side ? 1 : 0;
   cel(() => c.ellipse(nx, sh - 0.4, side ? 8 : 9.6, 3.3, 0, 0, Math.PI * 2), v.scarf, { lw: 1.4, shade: -0.3 });
   if (!side && !back) {
-    const fl = Math.sin(ph * 2) * 0.8 * stride;
+    const fl = Math.sin(ph * 2 - .46) * stride + swing * .55;
     cel(() => {
       c.moveTo(3, sh + 1.4);
       c.quadraticCurveTo(7.6 + fl, sh + 4.5, 6.6 + fl, sh + 9.2);
@@ -530,7 +544,10 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
     c.fill();
     outline(1.1);
     dot(lx - 0.9 + (side ? 1.3 : 0), ly - 1.2, 0.9, 0.7, '#fff');
-    glow(lx + (side ? 3 : 0), ly, side ? 11 : 9.5, 'rgba(255,232,160,.42)');
+    glow(lx + (side ? 3 : 0), ly, side ? 11 : 9.5, 'rgba(255,232,160,.39)');
+    // Dois brilhos finos dão material à borda da mesma lanterna, sem mudar as cores do traje.
+    dot(lx - (side ? 2.0 : 2.7), ly + 1.8, .43, .6, '#fff0b99e');
+    dot(lx + (side ? 1.4 : 2.6), ly - 2.4, .47, .44, '#fcdb8d9e');
   }
 
   if (kit) kitHelmet(kit);
@@ -539,13 +556,17 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
   // ----- Braço da picareta (por cima de tudo) -----
   if (!back) {
     const arm = mood === 'cheer' ? { a: 2.85, p: 0.15 } : mood === 'hurt' ? { a: 1.2, p: 1.6 } : pickArm(view, swing);
+    if (!swing && stride && mood === 'calm') {
+      arm.a += (side ? .48 : .27) * sway;
+      arm.p += .16 * sway;
+    }
     const sx = side ? 0.6 + lean : 10.4;
     const sy = sh + 2.5;
     const out = side ? 1 : 0.78;
     const hxA = sx + Math.sin(arm.a) * 8 * out;
     const hyA = sy + Math.cos(arm.a) * 8;
     limb(sx, sy, hxA, hyA, 3, v.coat);
-    drawPick(c, pick, hxA, hyA, arm.p + (side ? 0 : 0), 0.82);
+    drawPick(c, pick, hxA, hyA, arm.p, 0.82);
     c = ctx;
     cel(() => c.arc(hxA, hyA, 3.3, 0, Math.PI * 2), glove, { lw: 1.3, dx: -0.8, dy: -0.9 });
   }
@@ -556,6 +577,7 @@ export function drawMiner(ctx: CanvasRenderingContext2D, v: SkinColors, pick: Pi
   /** De costas, a picareta fica na mão direita, na lateral. */
   function freeArmBackPick() {
     const arm = pickArm('back', swing);
+    if (!swing) { arm.a -= .29 * sway; arm.p += .13 * sway; }
     const sx = 10.4;
     const sy = sh + 2.4;
     const hxA = sx + Math.sin(arm.a) * 8 * 0.78;
@@ -675,9 +697,13 @@ export function minerFrames(): FrameDef[] {
     out.push({ key: `miner:${view}:idle0`, pose: { view, breath: 0 } });
     out.push({ key: `miner:${view}:idle1`, pose: { view, breath: 1 } });
     out.push({ key: `miner:${view}:blink`, pose: { view, breath: 0.5, blink: 1 } });
-    for (let i = 0; i < 4; i++) out.push({ key: `miner:${view}:walk${i}`, pose: { view, walk: i / 4 + 0.125, stride: 1 } });
-    out.push({ key: `miner:${view}:dig0`, pose: { view, swing: -1, mood: 'effort' } });
-    out.push({ key: `miner:${view}:dig1`, pose: { view, swing: 1, mood: 'effort', lean: 0.4 } });
+    for (let i = 0; i < WALK_FRAMES; i++) {
+      out.push({ key: `miner:${view}:walk${i}`, pose: { view, walk: i / WALK_FRAMES, stride: 1 } });
+    }
+    for (let i = 0; i < DIG_FRAMES; i++) {
+      const swing = digSwing(i / (DIG_FRAMES - 1));
+      out.push({ key: `miner:${view}:dig${i}`, pose: { view, swing, lean: .48 * Math.max(0, swing), mood: i > 0 && i < 7 ? 'effort' : 'calm' } });
+    }
     out.push({ key: `miner:${view}:push`, pose: { view, walk: 0.375, stride: 0.7, lean: 1, mood: 'effort' } });
   }
   out.push({ key: 'miner:hurt', pose: { view: 'front', mood: 'hurt' } });
@@ -703,6 +729,8 @@ export class MinerPuppet {
   private digAt = -1;
   private cheerAt = -1;
   private raf = 0;
+  private lastDraw = 0;
+  private lastReducedOutfit = false;
   readonly canvas: HTMLCanvasElement;
   private skin: SkinColors;
   private pick: PickColors;
@@ -722,6 +750,7 @@ export class MinerPuppet {
   setOutfit(skin: SkinColors, pick: PickColors) {
     this.skin = skin;
     this.pick = pick;
+    this.lastReducedOutfit = false;
   }
 
   /** Golpe de picareta (toque). */
@@ -740,7 +769,12 @@ export class MinerPuppet {
   private loop(now: number) {
     if (!this.canvas.isConnected) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (document.hidden) return;
+    if (document.hidden || !this.canvas.getClientRects().length) return;
+    const reduced = prefersReducedMotion();
+    if (reduced && this.lastReducedOutfit) return;
+    if (!reduced && now - this.lastDraw < 13) return;
+    this.lastDraw = now;
+    this.lastReducedOutfit = reduced;
     const t = (now - this.t0) / 1000;
     const pose: Pose = { view: this.view, breath: (Math.sin(t * 2.6) + 1) / 2, shadow: true };
     // Piscar de vez em quando.
@@ -757,14 +791,14 @@ export class MinerPuppet {
     } else if (this.mode === 'dig') {
       const k = (t * 1.25) % 1;
       pose.view = 'side';
-      pose.swing = k < 0.45 ? -Math.sin((k / 0.45) * Math.PI * 0.5) : k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      pose.swing = digSwing(k);
       pose.mood = 'effort';
     }
     const dt = this.digAt > 0 ? now - this.digAt : 1e9;
     if (dt < 520) {
       pose.view = this.mode === 'idle' ? 'front' : 'side';
       pose.mood = 'effort';
-      pose.swing = dt < 180 ? -dt / 180 : dt < 300 ? 1 : 1 - (dt - 300) / 220;
+      pose.swing = digSwing(dt / 520);
       pose.lean = dt > 180 && dt < 360 ? 0.5 : 0;
     }
     const ct = this.cheerAt > 0 ? now - this.cheerAt : 1e9;
@@ -780,8 +814,8 @@ export class MinerPuppet {
     ctx.clearRect(0, 0, w, h);
     const s = Math.min(w, h) / fs;
     ctx.setTransform(s, 0, 0, s, (w - fs * s) / 2 - fx * s, h - fs * s - fy * s);
-    if (hop) ctx.translate(0, -hop);
-    drawMiner(ctx, this.skin, this.pick, pose);
+    if (hop && !reduced) ctx.translate(0, -hop);
+    drawMiner(ctx, this.skin, this.pick, reduced ? { view: this.mode === 'idle' ? this.view : 'side', shadow: true } : pose);
   }
 }
 
