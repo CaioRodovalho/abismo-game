@@ -133,7 +133,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '8.7';
+const VERSION = '8.8';
 const UI = (n: string) => `assets/ui/${n}`;
 const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;

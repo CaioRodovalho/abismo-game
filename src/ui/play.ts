@@ -1125,8 +1125,7 @@ function death(why: DeathReason) {
        ${helps ? hintBox(lvl, why) : costList([freeEnergy()])}
        <div class="choices">
          ${canPath ? choice('hint', '💡 Recomeçar com o caminho', 'Grátis · mostra os primeiros passos da solução', true) : ''}
-         ${mode === 'creative' ? '' : choice('undo', '↶ Desfazer', undoNote, canUndo && !canPath, !canUndo)}
-         ${choice('retry', '↻ Recomeçar', mode === 'creative' ? 'Grátis · aqui não dá para desfazer' : `Grátis · devolve as ${LEVEL_UNDOS} cargas`, !canUndo && !canPath)}
+         ${choice('retry', '↻ Recomeçar a fase', mode === 'creative' ? 'Grátis · volta para o começo da caverna' : 'Grátis · volta para o começo da fase', !canPath)}
          ${choice('menu', mode === 'creative' ? (creative?.kind === 'test' ? '✎ Voltar ao editor' : '⌂ Sair da caverna') : '⌂ Voltar ao menu', 'Sai sem gastar nada')}
        </div>`,
       {
