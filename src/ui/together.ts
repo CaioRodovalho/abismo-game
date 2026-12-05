@@ -1,3 +1,4 @@
+import { actionIcon } from './actionIcon.ts';
 import { coopStep, decodeCoop, deadWho, encodeMove, parseCoop, ROLE_ICON, ROLE_NAME, type Who } from '../core/coop.ts';
 import { isTimed, settle, type Recorder } from '../core/rules.ts';
 import type { DeathReason, Dir, State } from '../core/types.ts';
@@ -421,7 +422,7 @@ function hud() {
     const p = playerOf(w);
     return `<span class="chip role ${w === 0 ? 'r-fire' : 'r-frost'} ${w === me ? 'me' : ''}">${ROLE_ICON[w]} ${esc(p?.name ?? '…')}${w === me ? ' (você)' : ''}</span>`;
   };
-  $('#hud-chips').innerHTML = chip(0) + chip(1) + (s.keys > 0 ? `<span class="chip">🔑 ${s.keys}</span>` : '');
+  $('#hud-chips').innerHTML = chip(0) + chip(1) + (s.keys > 0 ? `<span class="chip" aria-label="${s.keys} chaves">${actionIcon('key')} ${s.keys}</span>` : '');
   $('[data-act=undo]').hidden = true;
   $('[data-act=dynamite]').hidden = true;
   $('[data-act=restart]').hidden = false;
@@ -540,7 +541,7 @@ function death(s: State, rec: Recorder | null) {
       `<div class="skull">✖</div><h2>${ROLE_ICON[who]} ${who === myWho() ? 'Você' : esc(playerOf(who)?.name ?? 'Seu parceiro')}: ${COOP_DEATH[s.dead!]}</h2>
        <p class="muted">Uma morte encerra a tentativa dos dois. Tentem de novo juntos.</p>
        <div class="col">
-         <button class="btn gold" data-act="retry">↻ Tentar de novo</button>
+         <button class="btn gold" data-act="retry">${actionIcon('restart')} Tentar de novo</button>
          ${host ? '<button class="btn stone" data-act="lobby">Voltar para a sala</button>' : ''}
          <button class="btn danger" data-act="quit">Sair da sala</button>
        </div>`,
@@ -592,7 +593,7 @@ function win() {
          ${
            host
              ? `${next >= 0 ? '<button class="btn gold" data-act="next">Próxima fase ›</button>' : '<p class="muted">Vocês terminaram todas as fases da Dupla!</p>'}
-                <button class="btn stone" data-act="retry">↻ Jogar de novo</button>
+                <button class="btn stone" data-act="retry">${actionIcon('restart')} Jogar de novo</button>
                 <button class="btn stone" data-act="lobby">Voltar para a sala</button>`
              : `<p class="muted">Esperando ${esc(room.mate?.name ?? 'o anfitrião')} escolher a próxima…</p>`
          }
@@ -642,7 +643,7 @@ function pauseMenu() {
      <p class="muted">O jogo não para para o seu parceiro.</p>
      <div class="col">
        <button class="btn gold" data-act="resume">Continuar</button>
-       <button class="btn stone" data-act="restart">↻ ${host ? 'Recomeçar (os dois)' : 'Pedir para recomeçar'}</button>
+       <button class="btn stone" data-act="restart">${actionIcon('restart')} ${host ? 'Recomeçar (os dois)' : 'Pedir para recomeçar'}</button>
        ${host ? '<button class="btn stone" data-act="lobby">Voltar para a sala</button>' : ''}
        <button class="btn danger" data-act="quit">Sair da sala</button>
      </div>`,

@@ -1,3 +1,4 @@
+import { actionIcon } from './actionIcon.ts';
 import { sfx } from '../game/audio.ts';
 import type { CardId } from '../core/cards.ts';
 import type { MECHANICS } from '../core/mechanics.ts';
@@ -73,7 +74,7 @@ export function openModal(html: string, actions: Record<string, (el: HTMLElement
  */
 function dismissableSheet(modal: HTMLElement) {
   const card = modal.querySelector<HTMLElement>('.modal-card')!;
-  card.insertAdjacentHTML('afterbegin', '<button class="sheet-x" aria-label="Fechar">✕</button>');
+  card.insertAdjacentHTML('afterbegin', `<button class="sheet-x" aria-label="Fechar">${actionIcon('close')}</button>`);
   card.querySelector('.sheet-x')!.addEventListener('click', () => closeModal());
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
@@ -123,5 +124,6 @@ export function toast(text: string, ms = 1800) {
 }
 
 export function stars(n: number, max = 3) {
-  return Array.from({ length: max }, (_, i) => `<i class="star ${i < n ? 'on' : ''}">★</i>`).join('');
+  return `<span class="sr-only">${n} de ${max} estrelas</span>` +
+    Array.from({ length: max }, (_, i) => `<i class="star ${i < n ? 'on' : ''}">${actionIcon('star')}</i>`).join('');
 }

@@ -1,6 +1,7 @@
+import { GEM_ART } from '../game/assetPaths.ts';
 import { save } from '../game/save.ts';
 
-const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
+const GEM = `<img src="${GEM_ART}" alt="diamantes">`;
 
 /**
  * Carteira em destaque nas telas que cobram diamantes para continuar:

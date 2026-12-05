@@ -26,6 +26,7 @@ import { showInvite } from './ui/together.ts';
 import './style.css';
 import './menu-parts.css';
 import './menu.css';
+import './ui-visual.css';
 
 /**
  * Rede de segurança para Android: se o app instalado ocupa a tela inteira (atrás da barra de

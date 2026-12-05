@@ -1,3 +1,4 @@
+import { actionIcon } from './actionIcon.ts';
 import { parseLevel } from '../core/legend.ts';
 import type { Level, RegionId } from '../core/types.ts';
 import { minerPreview } from '../game/art.ts';
@@ -630,9 +631,9 @@ export function openEditor(d: CaveDraft) {
   el.id = 'editor';
   el.innerHTML = `
     <header class="ed-top">
-      <button class="icon-btn" data-act="close" aria-label="Voltar">‹</button>
+      <button class="icon-btn" data-act="close" aria-label="Voltar">${actionIcon('back')}</button>
       <button class="ed-name" data-act="rename"><b>${esc(d.name)}</b><span>✎</span></button>
-      <button class="btn gold small ed-test" data-act="test">▶ Testar</button>
+      <button class="btn gold small ed-test" data-act="test">${actionIcon('play')} Testar</button>
     </header>
     <div class="ed-bar">
       <div class="ed-theme">${themeHtml()}</div>
@@ -640,7 +641,7 @@ export function openEditor(d: CaveDraft) {
     </div>
     <div class="ed-board" aria-label="Tabuleiro: toque ou arraste para pintar"></div>
     <div class="ed-tools">
-      <button data-act="undo">↶ <small>Desfazer</small></button>
+      <button data-act="undo">${actionIcon('undo')} <small>Desfazer</small></button>
       <button data-act="clear">🧹 <small>Limpar</small></button>
       <p class="ed-status" data-status></p>
       <button class="btn teal small" data-act="publish" hidden>Publicar</button>

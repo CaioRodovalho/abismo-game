@@ -823,7 +823,7 @@ img[src$='.png']:not(.hard) {
   text-shadow: 0 3px 0 #8a4a0e, 0 0 20px rgba(255, 216, 74, 0.8);
   transform: scale(1);
 }
-.big-stars .star:nth-child(2) {
+.big-stars .star:nth-of-type(2) {
   font-size: 68px;
   margin-top: -12px;
 }

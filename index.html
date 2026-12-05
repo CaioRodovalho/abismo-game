@@ -29,13 +29,13 @@
 
       <div id="hud" hidden>
         <header class="hud-top">
-          <button class="icon-btn" data-act="pause" aria-label="Pausar">❚❚</button>
+          <button class="icon-btn" data-act="pause" aria-label="Pausar"><span class="ai ai-pause" aria-hidden="true"></span></button>
           <div class="hud-title">
             <span id="hud-mode" class="mode-tag"></span>
             <b id="hud-name"></b>
           </div>
           <div class="hud-stats">
-            <div class="stat" id="hud-gems" aria-label="Diamantes"><img src="assets/ui/ico-gem.png" alt=""><b>0/0</b></div>
+            <div class="stat" id="hud-gems" aria-label="Diamantes"><img src="assets/ui/gem-abismo.svg" alt=""><b>0/0</b></div>
             <div class="stat" id="hud-moves" aria-label="Movimentos"><small>MOV</small><b>0</b><small id="hud-par"></small></div>
           </div>
         </header>
@@ -43,10 +43,10 @@
         <div id="hud-chips" class="hud-chips"></div>
         <div id="tip-banner" class="tip-banner" hidden></div>
         <footer class="hud-bottom">
-          <button data-act="undo" aria-label="Desfazer"><span>↶</span><small>Desfazer</small><em></em></button>
-          <button data-act="restart" aria-label="Recomeçar"><span>↻</span><small>Recomeçar</small></button>
-          <button data-act="dynamite" aria-label="Dinamite" hidden><span>🧨</span><small>Dinamite</small><em></em></button>
-          <button data-act="wait" aria-label="Esperar um turno" hidden><span>⏳</span><small>Esperar</small></button>
+          <button data-act="undo" aria-label="Desfazer"><span class="ai ai-undo" aria-hidden="true"></span><small>Desfazer</small><em></em></button>
+          <button data-act="restart" aria-label="Recomeçar"><span class="ai ai-restart" aria-hidden="true"></span><small>Recomeçar</small></button>
+          <button data-act="dynamite" aria-label="Dinamite" hidden><span class="ai ai-blast" aria-hidden="true"></span><small>Dinamite</small><em></em></button>
+          <button data-act="wait" aria-label="Esperar um turno" hidden><span class="ai ai-wait" aria-hidden="true"></span><small>Esperar</small></button>
         </footer>
       </div>
 

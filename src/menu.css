@@ -798,8 +798,7 @@ img.bolt {
   margin: 0 auto;
   padding: 14px 16px 4px;
 }
-.dz-ruins .dz-head,
-.dz-hive .dz-head {
+.dz-head {
   padding: 14px 16px;
   border-radius: 14px;
   background: linear-gradient(90deg, #0a121cf2, #0a121cc4 55%, #0a121c8c), var(--region-art) center / cover;

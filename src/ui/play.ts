@@ -1,8 +1,10 @@
+import { actionIcon } from './actionIcon.ts';
+import { relicArt } from './relicArt.ts';
+import { GEM_ART } from '../game/assetPaths.ts';
 import { applyCard, cardById, drawCards, newRun, RARITY, type CardDef, type RunState } from '../core/cards.ts';
 import { MECHANICS, mechanicsIn } from '../core/mechanics.ts';
 import { hashSeed, Rng } from '../core/rng.ts';
 import type { DeathReason, Dir, GameEvent, Level, RegionId, State } from '../core/types.ts';
-import { relicIcon } from '../game/art.ts';
 import { setMusicScene, sfx } from '../game/audio.ts';
 import { BoardScene } from '../game/BoardScene.ts';
 import { CAMPAIGN, refreshUnlocks, starsFor } from '../game/campaign.ts';
@@ -40,7 +42,7 @@ import { pushStats, submitDaily, trackLevel } from '../online/online.ts';
 import { walletHtml } from './wallet.ts';
 import { dailyShareText, shareText } from './share.ts';
 
-const GEM = '<img src="assets/ui/ico-gem.png" alt="💎">';
+const GEM = `<img src="${GEM_ART}" alt="diamantes">`;
 const BOLT = '<img src="assets/ui/ico-bolt.png" alt="⚡">';
 /** Cargas de desfazer por tentativa numa fase da campanha (voltam ao recomeçar). */
 const LEVEL_UNDOS = 3;
@@ -69,15 +71,18 @@ const MODE_LOOK: Record<Mode, { label: string; icon: string; color: string }> = 
   creative: { label: 'Criativo', icon: '🛠', color: '#7fe08a' },
 };
 
-const BOARD_BG: Record<RegionId, string> = { forest: 'exp-ruins.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
+const BOARD_BG: Record<RegionId, string> = { forest: 'scenes/forest-board.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
 
 export function setBoardBackground(region: RegionId, editor = false) {
   const root = $('#game-root');
   const illustrated = region === 'ruins' || region === 'hive';
+  const forestShade = editor
+    ? 'rgba(5,9,18,.72), rgba(5,9,18,.84)'
+    : 'rgba(5,9,18,.34), rgba(5,9,18,.5)';
   const standardShade = editor ? 'rgba(5,9,18,.8), rgba(5,9,18,.92)' : 'rgba(5,9,18,.78), rgba(5,9,18,.9)';
   const shade = illustrated
     ? 'rgba(5,9,18,.83), rgba(5,9,18,.46) 42%, rgba(5,9,18,.72)'
-    : standardShade;
+    : region === 'forest' ? forestShade : standardShade;
   root.classList.toggle('illustrated', illustrated);
   root.style.backgroundImage = `linear-gradient(180deg, ${shade}), url(assets/ui/${BOARD_BG[region]})`;
 }
@@ -476,9 +481,9 @@ function hud() {
   const chips: string[] = [];
   if (mode === 'campaign' || mode === 'expedition') chips.push(`<span class="chip energy ${save.energy <= 1 ? 'warn' : ''}"><img src="assets/ui/ico-bolt.png" alt="">${save.energy}/${MAX_ENERGY}</span>`);
   if (session.timed && run?.freeze) chips.push('<span class="chip">👁 Tempo congelado</span>');
-  if (s.keys > 0) chips.push(`<span class="chip">🔑 ${s.keys}</span>`);
+  if (s.keys > 0) chips.push(`<span class="chip" aria-label="${s.keys} chaves">${actionIcon('key')} ${s.keys}</span>`);
   if (run) {
-    chips.unshift(`<span class="chip lives">${'❤'.repeat(Math.max(0, run.lives))}<i>${'❤'.repeat(Math.max(0, run.maxLives - run.lives))}</i></span>`);
+    chips.unshift(`<span class="chip lives" aria-label="${run.lives} de ${run.maxLives} vidas">${actionIcon('life').repeat(Math.max(0, run.lives))}<i>${actionIcon('life').repeat(Math.max(0, run.maxLives - run.lives))}</i></span>`);
     chips.push(`<span class="chip">${GEM}${run.diamonds}</span>`);
     if (s.helmet > 0) chips.push(`<span class="chip">⛑ ${s.helmet}</span>`);
     if (run.cards.length) chips.push(`<button class="chip" data-act-cards>🂠 ${run.cards.length} cartas</button>`);
@@ -791,12 +796,12 @@ function win() {
          reveal
            ? `<button class="btn gold big" data-act="continue" style="width:100%;margin-top:16px">Continuar</button>
               <div class="row" style="margin-top:12px">
-                <button class="btn stone" data-act="again">↻ Jogar de novo</button>
+                <button class="btn stone" data-act="again">${actionIcon('restart')} Jogar de novo</button>
                 ${hasNext ? '<button class="btn stone" data-act="next">Próxima fase</button>' : ''}
               </div>`
            : `<div class="row">
                 <button class="btn stone" data-act="levels">Mapa</button>
-                <button class="btn stone" data-act="again">↻</button>
+                <button class="btn stone" data-act="again" aria-label="Jogar de novo">${actionIcon('restart')}</button>
                 <button class="btn gold" data-act="next">Próxima</button>
               </div>`
        }`,
@@ -865,7 +870,7 @@ function dailyFail(reason: string) {
   persist();
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${reason}</h2>
+      `<div class="skull">${actionIcon('alert')}</div><h2>${reason}</h2>
        ${costList([
          { icon: '🧩', label: 'Tentativa do dia', value: 'usada', note: 'volta amanhã', kind: 'skill' },
          { icon: GEM, label: 'Entrada', value: `${DAILY_ENTRY}`, note: 'paga ao começar, não volta', kind: 'gem' },
@@ -913,7 +918,7 @@ function specialFail(reason: string) {
   ended = true;
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${reason}</h2>
+      `<div class="skull">${actionIcon('alert')}</div><h2>${reason}</h2>
        ${costList([
          { icon: '🏆', label: 'Tentativa do dia', value: 'usada', note: 'tente de novo amanhã', kind: 'skill' },
          { icon: GEM, label: 'Entrada', value: `${special?.entry ?? 0}`, note: 'paga ao entrar, não volta', kind: 'gem' },
@@ -929,10 +934,10 @@ function specialDeath(why: DeathReason) {
   if (!special?.undo) return specialFail(DEATH_TEXT[why]);
   setTimeout(() => {
     openModal(
-      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
+      `<div class="skull">${actionIcon('alert')}</div><h2>${DEATH_TEXT[why]}</h2>
        ${costList([{ icon: BOLT, label: 'Energia', value: '0', note: 'desafios não gastam energia', kind: 'free' }])}
        <div class="choices">
-         ${choice('undo', '↶ Desfazer', 'Grátis neste desafio', true)}
+         ${choice('undo', `${actionIcon('undo')} Desfazer`, 'Grátis neste desafio', true)}
          ${choice('quit', 'Desistir', 'Encerra o desafio de hoje')}
        </div>`,
       {
@@ -974,7 +979,7 @@ function expeditionWin() {
       const res = addRelic(relic);
       sfx('rare');
       openModal(
-        `<div class="relic-found"><small class="eyebrow">Relíquia encontrada!</small><img src="${relicIcon(relic.colors)}" alt=""><h2>${relic.name}</h2>
+        `<div class="relic-found"><small class="eyebrow">Relíquia encontrada!</small><img src="${relicArt(relic)}" alt=""><h2>${relic.name}</h2>
          <p>${res.duplicate ? `Repetida: +${res.diamonds} 💎` : res.setBonus ? `Coleção de ${REGIONS[relic.region].name} completa! +${RELIC_SET_GEMS} 💎` : 'Guardada no museu de relíquias.'}</p>
          <button class="btn gold" data-act="ok" style="width:100%;margin-top:10px">Continuar</button></div>`,
         {
@@ -1102,12 +1107,12 @@ function death(why: DeathReason) {
     if (run) {
       const last = run.lives <= 1;
       openModal(
-        `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
+        `<div class="skull">${actionIcon('alert')}</div><h2>${DEATH_TEXT[why]}</h2>
          ${costList([freeEnergy()])}
          <div class="choices">
-           ${choice('undo', '↶ Voltar um passo', undoNote, canUndo, !canUndo)}
-           ${choice('retry', '↻ Recomeçar a caverna', last ? `Custa ❤ 1 · era sua última vida!` : `Custa ❤ 1 · restam ${run.lives - 1}`, !canUndo)}
-           ${choice('end', '⌂ Encerrar e voltar ao início', `Guarda os ${run.diamonds} 💎 e o recorde desta descida`)}
+           ${choice('undo', `${actionIcon('undo')} Voltar um passo`, undoNote, canUndo, !canUndo)}
+           ${choice('retry', `${actionIcon('restart')} Recomeçar a caverna`, last ? `Custa ❤ 1 · era sua última vida!` : `Custa ❤ 1 · restam ${run.lives - 1}`, !canUndo)}
+           ${choice('end', `${actionIcon('exit')} Encerrar e voltar ao início`, `Guarda os ${run.diamonds} 💎 e o recorde desta descida`)}
          </div>`,
         {
           undo: () => {
@@ -1135,11 +1140,11 @@ function death(why: DeathReason) {
     const helps = deaths >= HINT_AFTER;
     const canPath = helps && !session!.timed;
     openModal(
-      `<div class="skull">✖</div><h2>${DEATH_TEXT[why]}</h2>
+      `<div class="skull">${actionIcon('alert')}</div><h2>${DEATH_TEXT[why]}</h2>
        ${helps ? hintBox(lvl, why) : costList([freeEnergy()])}
        <div class="choices">
          ${canPath ? choice('hint', `${artIcon('icon-hint.webp')} Recomeçar com o caminho`, 'Grátis · mostra os primeiros passos da solução', true) : ''}
-         ${choice('retry', '↻ Recomeçar a fase', mode === 'creative' ? 'Grátis · volta para o começo da caverna' : 'Grátis · volta para o começo da fase', !canPath)}
+         ${choice('retry', `${actionIcon('restart')} Recomeçar a fase`, mode === 'creative' ? 'Grátis · volta para o começo da caverna' : 'Grátis · volta para o começo da fase', !canPath)}
          ${choice('menu', mode === 'creative' ? (creative?.kind === 'test' ? '✎ Voltar ao editor' : '⌂ Sair da caverna') : '⌂ Voltar ao menu', 'Sai sem gastar nada')}
        </div>`,
       {
@@ -1189,13 +1194,13 @@ function offerRevive() {
   if (!run) return;
   const price = 30 * 2 ** revives;
   openModal(
-    `<div class="skull">✖</div><h2>Sem vidas!</h2>
+    `<div class="skull">${actionIcon('alert')}</div><h2>Sem vidas!</h2>
      <p>Renasça na mesma caverna e mantenha a profundidade.</p>
      ${costList([{ icon: GEM, label: 'Renascer', value: `${price}`, note: 'o preço dobra a cada vez', kind: 'gem' }])}
      ${walletHtml(price)}
      <div class="choices">
        ${choice('revive', `Renascer · ${GEM} ${price}`, save.diamonds < price ? 'Diamantes insuficientes' : 'Volta com 1 vida', true, save.diamonds < price)}
-       ${choice('end', '⌂ Encerrar e voltar ao início', `Guarda os ${run.diamonds} 💎 e o recorde desta descida`)}
+       ${choice('end', `${actionIcon('exit')} Encerrar e voltar ao início`, `Guarda os ${run.diamonds} 💎 e o recorde desta descida`)}
      </div>`,
     {
       end: () => gameOver(),
@@ -1232,7 +1237,7 @@ function gameOver() {
 function cardHtml(c: CardDef, faceDown = false, idx = 0) {
   return `<button class="card ${c.rarity} ${faceDown ? 'down' : ''}" data-act="pick" data-i="${idx}" style="--rc:${RARITY[c.rarity].color};--d:${idx * 90}ms">
     <span class="card-inner">
-      <span class="card-back"><i>✦</i></span>
+      <span class="card-back" aria-hidden="true"></span>
       <span class="card-front">
         <span class="card-rarity">${RARITY[c.rarity].name}</span>
         <span class="card-icon">${cardIcon(c.id)}</span>
@@ -1304,7 +1309,7 @@ export function pause() {
     `<small class="eyebrow" style="color:${MODE_LOOK[mode].color}">${MODE_LOOK[mode].icon} ${MODE_LOOK[mode].label}</small><h2>Pausa</h2><p class="muted">${esc(session.level.name)}</p>
      <div class="col">
       <button class="btn gold" data-act="resume">Continuar</button>
-      ${mode === 'daily' || (mode === 'special' && !special?.undo) ? '' : '<button class="btn stone" data-act="restart">↻ Recomeçar</button>'}
+      ${mode === 'daily' || (mode === 'special' && !special?.undo) ? '' : `<button class="btn stone" data-act="restart">${actionIcon('restart')} Recomeçar</button>`}
       <button class="btn stone" data-act="settings">⚙ Ajustes</button>
       <button class="btn ${mode === 'campaign' ? 'stone' : 'danger'}" data-act="quit">${quitLabel}</button>
      </div>`,

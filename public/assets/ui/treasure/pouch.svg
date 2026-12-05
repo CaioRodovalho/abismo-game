@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="136" viewBox="0 0 184 136"><defs><linearGradient id="ice" x2=".78" y2="1"><stop stop-color="#e8ffff"/><stop offset=".45" stop-color="#63f4ed"/><stop offset="1" stop-color="#0d82cc"/></linearGradient><linearGradient id="side" x2=".7" y2="1"><stop stop-color="#189ed7"/><stop offset="1" stop-color="#173c99"/></linearGradient></defs><symbol id="gem" viewBox="0 0 128 128">
+<path d="M29 22h70l18 29-53 59L11 51z" fill="#032a4c" stroke="#083854" stroke-width="8" stroke-linejoin="round"/>
+<path d="M29 22h70l18 29-53 59L11 51z" fill="url(#ice)" stroke="#91fcf7" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="m11 51 53 59-28-59zm81 0-28 59 53-59z" fill="url(#side)"/>
+<path d="m36 51 28 59 28-59z" fill="#28c9e7"/>
+<path d="M29 22h70L83 36H45z" fill="#dbffff"/>
+<path d="m45 36-9 15h56l-9-15z" fill="#83fff6"/>
+<path d="M29 22 11 51h25l9-15zm70 0 18 29H92l-9-15z" fill="#46cef0"/>
+<path d="M14 51h100M36 51l28 56 28-56" fill="none" stroke="#c1fffb" stroke-width="1.7" stroke-opacity=".86" stroke-linecap="round"/>
+<path d="M32 27h21m-30 15 5-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<path d="M105 9q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10z" fill="#c6fffb"/>
+</symbol><defs><linearGradient id="wood" x2=".4" y2="1"><stop stop-color="#aa794b"/><stop offset="1" stop-color="#4d3030"/></linearGradient><linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#ffde9c"/><stop offset=".55" stop-color="#d49242"/><stop offset="1" stop-color="#82502a"/></linearGradient></defs><ellipse cx="92" cy="114" rx="67" ry="12" fill="#071a2d" opacity=".75"/><path d="M67 53 54 33l7-14 16 11 22-13 18 14-15 22c22 9 40 29 36 49-5 23-85 28-99 4-9-19 10-44 28-53z" fill="url(#wood)" stroke="#2e212c" stroke-width="5"/><path d="M64 50q21 9 45-2m-43 9q23 6 42-1" fill="none" stroke="#e9c386" stroke-width="4" stroke-linecap="round"/><path d="M65 66q-14 13-15 26m50-27q21 14 22 30" fill="none" stroke="#c08d58" stroke-width="3" opacity=".7"/><use href="#gem" x="59" y="57" width="45" height="45"/><use href="#gem" x="113" y="73" width="55" height="55"/><use href="#gem" x="19" y="88" width="41" height="41"/></svg>

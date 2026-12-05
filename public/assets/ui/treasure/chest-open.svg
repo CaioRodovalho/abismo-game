@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="136" viewBox="0 0 184 136"><defs><linearGradient id="ice" x2=".78" y2="1"><stop stop-color="#e8ffff"/><stop offset=".45" stop-color="#63f4ed"/><stop offset="1" stop-color="#0d82cc"/></linearGradient><linearGradient id="side" x2=".7" y2="1"><stop stop-color="#189ed7"/><stop offset="1" stop-color="#173c99"/></linearGradient></defs><symbol id="gem" viewBox="0 0 128 128">
+<path d="M29 22h70l18 29-53 59L11 51z" fill="#032a4c" stroke="#083854" stroke-width="8" stroke-linejoin="round"/>
+<path d="M29 22h70l18 29-53 59L11 51z" fill="url(#ice)" stroke="#91fcf7" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="m11 51 53 59-28-59zm81 0-28 59 53-59z" fill="url(#side)"/>
+<path d="m36 51 28 59 28-59z" fill="#28c9e7"/>
+<path d="M29 22h70L83 36H45z" fill="#dbffff"/>
+<path d="m45 36-9 15h56l-9-15z" fill="#83fff6"/>
+<path d="M29 22 11 51h25l9-15zm70 0 18 29H92l-9-15z" fill="#46cef0"/>
+<path d="M14 51h100M36 51l28 56 28-56" fill="none" stroke="#c1fffb" stroke-width="1.7" stroke-opacity=".86" stroke-linecap="round"/>
+<path d="M32 27h21m-30 15 5-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<path d="M105 9q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10z" fill="#c6fffb"/>
+</symbol><defs><linearGradient id="wood" x2=".4" y2="1"><stop stop-color="#aa794b"/><stop offset="1" stop-color="#4d3030"/></linearGradient><linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#ffde9c"/><stop offset=".55" stop-color="#d49242"/><stop offset="1" stop-color="#82502a"/></linearGradient></defs><ellipse cx="92" cy="114" rx="67" ry="12" fill="#071a2d" opacity=".75"/><path d="M34 67 36 42q0-19 25-23h64q23 5 23 23l4 25z" fill="#34264c" stroke="#3c2932" stroke-width="6"/><path d="M44 56 48 39q4-14 17-17m52 0q13 2 18 18l5 17M34 63h117" stroke="url(#gold)" stroke-width="6" fill="none"/><use href="#gem" x="28" y="27" width="54" height="54"/><use href="#gem" x="100" y="26" width="54" height="54"/><use href="#gem" x="56" y="11" width="72" height="72"/><path d="M29 75h126l-6 40H35z" fill="#523b68" stroke="#372536" stroke-width="5"/><path d="M32 77h121m-112 36h103M52 80l3 31m75-31-3 31" fill="none" stroke="url(#gold)" stroke-width="6"/><path d="m79 77 13-4 13 4-3 19-10 6-10-6z" fill="url(#gold)" stroke="#4e302d" stroke-width="2"/><path d="m92 80 7 8-7 8-7-8z" fill="#63e6e6" stroke="#23466c" stroke-width="2"/><use href="#gem" x="122" y="86" width="45" height="45"/><use href="#gem" x="13" y="90" width="43" height="43"/></svg>

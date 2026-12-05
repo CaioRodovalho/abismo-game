@@ -1,3 +1,4 @@
+import { GEM_ART } from './assetPaths.ts';
 import { hashSeed, Rng } from '../core/rng.ts';
 import type { Level, RegionId } from '../core/types.ts';
 import { PICKS, SKINS } from './cosmetics.ts';
@@ -90,13 +91,13 @@ export interface EventReward {
 
 /** Marcos da trilha. Um ciclo de check-in (7 dias) rende 125 cristais. */
 export const EVENT_TRACK: EventReward[] = [
-  { at: 10, kind: 'gems', amount: 10, label: '10 diamantes', icon: 'assets/ui/ico-gem.png' },
+  { at: 10, kind: 'gems', amount: 10, label: '10 diamantes', icon: GEM_ART },
   { at: 25, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
-  { at: 45, kind: 'gems', amount: 20, label: '20 diamantes', icon: 'assets/ui/ico-gem.png' },
+  { at: 45, kind: 'gems', amount: 20, label: '20 diamantes', icon: GEM_ART },
   { at: 70, kind: 'relic', amount: 1, label: 'Relíquia surpresa', icon: 'assets/ui/event-hex.png' },
-  { at: 100, kind: 'gems', amount: 30, label: '30 diamantes', icon: 'assets/ui/gem-pile.png' },
+  { at: 100, kind: 'gems', amount: 30, label: '30 diamantes', icon: 'assets/ui/treasure/handful.svg' },
   { at: 125, kind: 'pick', amount: 80, label: 'Picareta Cristalina', icon: 'assets/ui/pick-crystal.webp' },
-  { at: 155, kind: 'gems', amount: 50, label: '50 diamantes', icon: 'assets/ui/gem-pile.png' },
+  { at: 155, kind: 'gems', amount: 50, label: '50 diamantes', icon: 'assets/ui/treasure/handful.svg' },
   { at: 185, kind: 'energy', amount: MAX_ENERGY, label: 'Energia cheia', icon: 'assets/ui/ico-bolt.png' },
   { at: 215, kind: 'skin', amount: 150, label: 'Skin exclusiva', icon: 'assets/ui/skin-crystal.webp' },
   { at: 250, kind: 'gems', amount: 150, label: 'Baú dos Cristais', icon: 'assets/ui/chest.png' },

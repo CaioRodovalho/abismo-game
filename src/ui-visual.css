@@ -1,0 +1,76 @@
+/* Conjunto de ícones da interface. A cor segue o estado do controle. */
+.ai {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -.2em;
+  background: currentColor;
+  mask: var(--ai) center / contain no-repeat;
+}
+.ai-pause { --ai: url('/assets/ui/actions/pause.svg'); }
+.ai-back { --ai: url('/assets/ui/actions/back.svg'); }
+.ai-close { --ai: url('/assets/ui/actions/close.svg'); }
+.ai-undo { --ai: url('/assets/ui/actions/undo.svg'); }
+.ai-restart { --ai: url('/assets/ui/actions/restart.svg'); }
+.ai-exit { --ai: url('/assets/ui/actions/exit.svg'); }
+.ai-key { --ai: url('/assets/ui/actions/key.svg'); color: #ffdc85; }
+.ai-life { --ai: url('/assets/ui/actions/life.svg'); }
+.ai-star { --ai: url('/assets/ui/actions/star.svg'); }
+.ai-friends { --ai: url('/assets/ui/actions/friends.svg'); }
+.ai-wait { --ai: url('/assets/ui/actions/wait.svg'); }
+.ai-blast { --ai: url('/assets/ui/actions/blast.svg'); }
+.ai-alert { --ai: url('/assets/ui/actions/alert.svg'); }
+.ai-play { --ai: url('/assets/ui/actions/play.svg'); }
+
+.hud-bottom button .ai { width: 24px; height: 24px; color: #ffd48c; }
+.hud-bottom button:disabled .ai { color: #aeb6c3; }
+.hud-bottom button:active:not(:disabled) .ai { color: #fff0b7; }
+.hud-top .ai-pause { width: 23px; height: 23px; }
+.mx-gear .ai-friends { width: 22px; height: 22px; color: #f4d0a0; }
+.chip.lives i { display: inline-flex; gap: 3px; }
+.star .ai { width: .86em; height: .86em; }
+.star.on .ai { filter: drop-shadow(0 1px 0 #754315) drop-shadow(0 0 2px #ffd84a80); }
+.skull .ai-alert { width: 40px; height: 40px; }
+.choice b .ai, .btn .ai { margin-right: .15em; }
+.btn[aria-label] .ai:only-child { margin-right: 0; }
+img.ui-gem-inline, .pack img.ui-gem-inline {
+  width: 1.18em;
+  height: 1.18em;
+  vertical-align: -.23em;
+  object-fit: contain;
+  filter: none;
+}
+.pack img.pack-art { width: 116px; height: 78px; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#hud button:focus-visible,
+.mx-dock button:focus-visible,
+.mx-gear:focus-visible,
+.modal button:focus-visible,
+.ed-tools button:focus-visible {
+  outline: 2px solid #9affee;
+  outline-offset: 3px;
+}
+
+.dz-surface, .welcome {
+  background:
+    linear-gradient(180deg, #070d1df0 3%, #08131eb5 51%, #17172650 80%, #1812219c),
+    url('/assets/ui/scenes/surface-mine.webp') right 58% / cover no-repeat,
+    #0e182b;
+}
+.welcome { background-position: center, center bottom; }
+
+.card-back {
+  /* Virada, a carta tem o mesmo verso em todas as raridades. */
+  background: #152138 url('/assets/ui/cards/back-abismo.svg') center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 0 2px #98683b, 0 0 14px #d592402b;
+}

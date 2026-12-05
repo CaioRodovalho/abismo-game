@@ -1,7 +1,10 @@
+import { actionIcon } from './actionIcon.ts';
+import { relicArt } from './relicArt.ts';
+import { GEM_ART } from '../game/assetPaths.ts';
 import { CARDS, RARITY, type Rarity } from '../core/cards.ts';
 import { MECHANICS } from '../core/mechanics.ts';
 import type { RegionId } from '../core/types.ts';
-import { boardPreview, minerPreview, pickIcon, relicIcon } from '../game/art.ts';
+import { boardPreview, minerPreview, pickIcon } from '../game/art.ts';
 import { configureAudio, setMusicScene, sfx } from '../game/audio.ts';
 import { CAMPAIGN, completedIn, levelOpen, previousRegion, refreshUnlocks, starsIn } from '../game/campaign.ts';
 import { PICKS, pickById, SKINS, skinById } from '../game/cosmetics.ts';
@@ -139,7 +142,7 @@ import {
   swapRoles,
 } from './together.ts';
 
-const VERSION = '9.1';
+const VERSION = '9.1.1';
 const UI = (n: string) => `assets/ui/${n}`;
 const MODE_ART: Record<Feature, string> = {
   infinite: 'mode-infinite.webp',
@@ -148,7 +151,8 @@ const MODE_ART: Record<Feature, string> = {
   together: 'mode-coop.webp',
   creative: 'mode-creative.webp',
 };
-const GEM = `<img src="${UI('ico-gem.png')}" alt="💎">`;
+const GEM = `<img src="${GEM_ART}" alt="diamantes">`;
+const GEM_INLINE = `<img class="ui-gem-inline" src="${GEM_ART}" alt="diamantes">`;
 const CRYSTAL = `<img src="${UI('event-hex.png')}" alt="🔮">`;
 /** Metros de profundidade por fase (régua da Descida). */
 const METERS = 12;
@@ -202,15 +206,15 @@ function frameHtml() {
         <span class="mx-me-text"><b data-name></b><small data-lv></small></span>
       </button>
       <button class="res" data-act="energy" aria-label="Energia"><img src="${UI('ico-bolt.png')}" alt=""><span data-energy></span><small data-refill></small></button>
-      <button class="res" data-act="gems" aria-label="Diamantes"><img src="${UI('ico-gem.png')}" alt=""><span data-gems></span><i>+</i></button>
-      ${onlineEnabled() ? '<button class="mx-gear mx-friends" data-act="friends" aria-label="Amigos"><span aria-hidden="true">👥</span></button>' : ''}
+      <button class="res" data-act="gems" aria-label="Diamantes"><img src="${GEM_ART}" alt=""><span data-gems></span><i>+</i></button>
+      ${onlineEnabled() ? `<button class="mx-gear mx-friends" data-act="friends" aria-label="Amigos">${actionIcon('friends')}</button>` : ''}
       <button class="mx-gear" data-act="gear" aria-label="Ajustes"><img src="${UI('ico-gear.png')}" alt=""></button>
     </header>
     <main class="mx-stage"></main>
     <nav class="mx-dock" aria-label="Navegação">
       <span class="mx-lamp" aria-hidden="true"></span>
       <button data-act="tab" data-tab="home"><img src="${UI('nav-home.png')}" alt=""><span>Início</span></button>
-      <button data-act="tab" data-tab="modes"><img src="${UI('mode-puzzle.png')}" alt=""><span>Modos</span></button>
+      <button data-act="tab" data-tab="modes"><img src="${UI('nav-modes.svg')}" alt=""><span>Modos</span></button>
       <button data-act="tab" data-tab="rewards"><img src="${UI('nav-trophy.png')}" alt=""><span>Recompensas</span></button>
       <button data-act="tab" data-tab="forge"><img src="${UI('nav-forge.png')}" alt=""><span>Visual</span></button>
     </nav>
@@ -335,7 +339,7 @@ export function page(o: PageOpts, body: string, acts: Actions): HTMLElement {
   refreshChrome(frame, o.tab);
 
   const head = o.title
-    ? `<header class="mx-head">${o.back ? '<button class="mx-back" data-act="back" aria-label="Voltar">‹</button>' : ''}<div><h1>${o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ''}</div></header>`
+    ? `<header class="mx-head">${o.back ? `<button class="mx-back" data-act="back" aria-label="Voltar">${actionIcon('back')}</button>` : ''}<div><h1>${o.title}</h1>${o.sub ? `<p>${o.sub}</p>` : ''}</div></header>`
     : '';
   const fresh = document.createElement('section');
   fresh.className = `mx-page ${o.cls ?? ''}`;
@@ -562,7 +566,7 @@ export function home(focus?: RegionId, atTrail = false) {
   let g0 = 0;
   const layers = REGION_ORDER.map((r) => {
     const def = REGIONS[r];
-    const art = r === 'ruins' || r === 'hive' ? `;--region-art:url('${new URL(UI(`region-${r}.webp`), document.baseURI)}')` : '';
+    const art = `;--region-art:url('${new URL(UI(`region-${r}.webp`), document.baseURI)}')`;
     const list = CAMPAIGN[r];
     const open = save.unlocked.includes(r);
     const startG = g0;
@@ -1022,7 +1026,7 @@ export function modesPage() {
          .join('')}
        <button class="chal c-daily" data-act="daily">
          <span class="chal-art"><img src="${UI(MODE_ART.daily)}" alt=""></span>
-         <span class="chal-text"><small class="chal-tag">Todo dia</small><b>Puzzle do dia</b><small>${dailyLine}</small><em>Aposte 💎${DAILY_ENTRY} · ganhe 💎${DAILY_REWARD.toLocaleString('pt-BR')}</em></span>
+         <span class="chal-text"><small class="chal-tag">Todo dia</small><b>Puzzle do dia</b><small>${dailyLine}</small><em>Aposte ${GEM_INLINE}${DAILY_ENTRY} · ganhe ${GEM_INLINE}${DAILY_REWARD.toLocaleString('pt-BR')}</em></span>
          <span class="chal-cta">${dailyCta}</span>
          ${daily === 'none' ? '<span class="badge-dot">!</span>' : ''}
        </button>
@@ -1146,7 +1150,7 @@ function dailyRewardsPage() {
     const big = i === CHECKIN.length - 1;
     return `<div class="ci-day ${state} ${big ? 'big' : ''}">
       <span class="ci-label">${state === 'today' ? 'Hoje' : `Dia ${i + 1}`}</span>
-      <img src="${UI(big ? 'chest.png' : 'ico-gem.png')}" alt="">
+      <img src="${big ? UI('chest.png') : GEM_ART}" alt="">
       <b>${GEM}${d.gems}</b>
       <small>${CRYSTAL}${d.crystals}</small>
       ${state === 'done' ? '<span class="ci-check">✔</span>' : ''}
@@ -1198,7 +1202,7 @@ function dailyRewardsPage() {
           {
             eyebrow: `Recompensa diária · dia ${got.day}`,
             title: got.day === 7 ? 'Baú da semana!' : 'Prêmio do dia!',
-            img: UI(got.day === 7 ? 'chest.png' : 'gem-pile.png'),
+            img: UI(got.day === 7 ? 'treasure/chest-open.svg' : 'treasure/handful.svg'),
             gems: got.gems,
             crystals: got.crystals,
             note: got.day === 7 ? 'Sequência completa! Amanhã começa um novo ciclo.' : `Volte amanhã para o dia ${got.day + 1}.`,
@@ -1330,7 +1334,7 @@ function dailyPage() {
          <div class="daily-board">
            <div class="pv"><img class="preview-img ${status === 'none' ? 'hidden-board' : ''}" src="${preview}" alt="Prévia da caverna">${status === 'none' ? '<span>A caverna aparece<br>quando você começar</span>' : ''}</div>
            <div>
-             <div class="rule-chip"><img src="${UI('ico-gem.png')}" alt=""><div><small>Entrada</small><b>${DAILY_ENTRY} diamantes</b></div></div>
+             <div class="rule-chip"><img src="${GEM_ART}" alt=""><div><small>Entrada</small><b>${DAILY_ENTRY} diamantes</b></div></div>
              <div class="rule-chip"><img src="${UI('chest.png')}" alt=""><div><small>Prêmio</small><b>${DAILY_REWARD.toLocaleString('pt-BR')} diamantes</b></div></div>
              <div class="rule-chip"><span class="ic">⇄</span><div><small>Limite</small><b>${limit} gestos</b></div></div>
            </div>
@@ -1431,11 +1435,11 @@ function specialsPage() {
 // Loja e energia
 // =====================================================================
 
-const PACKS: [number, string, number, string][] = [
-  [60, 'R$ 4,90', 0.62, ''],
-  [150, 'R$ 9,90', 0.78, ''],
-  [350, 'R$ 19,90', 0.9, 'Mais vendido'],
-  [800, 'R$ 39,90', 1, 'Melhor valor'],
+const PACKS: [number, string, string, string][] = [
+  [60, 'R$ 4,90', 'handful', ''],
+  [150, 'R$ 9,90', 'pouch', ''],
+  [350, 'R$ 19,90', 'crate', 'Mais vendido'],
+  [800, 'R$ 39,90', 'chest-open', 'Melhor valor'],
 ];
 
 export function shopPage() {
@@ -1443,8 +1447,8 @@ export function shopPage() {
     { tab: 'shop', key: 'shop', title: 'Loja', sub: 'Diamantes liberam regiões, roupas e recargas de energia.' },
     `<div class="mx-col">
        <div class="packs">${PACKS.map(
-         ([n, price, s, flag]) => `<div class="pack ${flag ? 'flagged' : ''}">${flag ? `<span class="flag">${flag}</span>` : ''}
-           <img src="${UI('gem-pile.png')}" alt="" style="transform:scale(${s})"><b>${n} 💎</b><button class="btn gold small" data-act="buy" data-n="${n}">${price}</button></div>`,
+         ([n, price, art, flag]) => `<div class="pack ${flag ? 'flagged' : ''}">${flag ? `<span class="flag">${flag}</span>` : ''}
+           <img class="pack-art" src="${UI(`treasure/${art}.svg`)}" alt=""><b>${n} ${GEM_INLINE}</b><button class="btn gold small" data-act="buy" data-n="${n}">${price}</button></div>`,
        ).join('')}</div>
        <button class="slab energy-row" data-act="energy">
          <img src="${UI('ico-bolt.png')}" alt="">
@@ -1635,12 +1639,6 @@ function forgePage(tab?: 'skins' | 'picks', selected?: string, anim: PuppetMode 
 
 type ProfileTab = 'ach' | 'regions' | 'relics' | 'cards' | 'guide';
 
-const relicArt = new Map<string, string>();
-function relicImg(id: string) {
-  if (!relicArt.has(id)) relicArt.set(id, relicIcon(RELICS.find((r) => r.id === id)!.colors));
-  return relicArt.get(id)!;
-}
-
 const RELIC_RARITY: Record<string, Rarity> = { common: 'common', rare: 'rare', epic: 'epic' };
 
 /** Conquistas sem as medalhas das regiões (essas ficam só em "Medalhas das regiões", para não contar duas vezes). */
@@ -1764,7 +1762,7 @@ function relicsBody() {
           .map((x) => {
             const n = save.relics[x.id] ?? 0;
             const rc = RARITY[RELIC_RARITY[x.rarity]].color;
-            return `<div class="relic ${n ? '' : 'missing'}" style="--rc:${rc}"><img src="${relicImg(x.id)}" alt=""><b>${n ? x.name : '???'}</b><small>${RARITY[RELIC_RARITY[x.rarity]].name}${n > 1 ? ` · ×${n}` : ''}</small></div>`;
+            return `<div class="relic ${n ? '' : 'missing'}" style="--rc:${rc}"><img src="${relicArt(x)}" alt=""><b>${n ? x.name : '???'}</b><small>${RARITY[RELIC_RARITY[x.rarity]].name}${n > 1 ? ` · ×${n}` : ''}</small></div>`;
           })
           .join('')}</div>
       </section>`;

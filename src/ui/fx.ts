@@ -1,3 +1,4 @@
+import { GEM_ART } from '../game/assetPaths.ts';
 import { sfx } from '../game/audio.ts';
 import { haptic } from '../game/platform.ts';
 import { save } from '../game/save.ts';
@@ -8,7 +9,7 @@ import { save } from '../game/save.ts';
  * Tudo com Web Animations (transform/opacity), leve para celular.
  */
 
-const GEM_SRC = 'assets/ui/ico-gem.png';
+const GEM_SRC = GEM_ART;
 /** Enquanto > 0, a barra superior não sobrescreve o número de diamantes. */
 let gemLocks = 0;
 export const gemCounterLocked = () => gemLocks > 0;

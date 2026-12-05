@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 240">
+<defs><radialGradient id="night"><stop stop-color="#293e64"/><stop offset="1" stop-color="#10162e"/></radialGradient><pattern id="engrave" width="18" height="18" patternUnits="userSpaceOnUse"><path d="m0 9 9-9 9 9-9 9z" fill="none" stroke="#6da29f" stroke-width=".65" opacity=".32"/></pattern></defs>
+<rect width="160" height="240" fill="url(#night)"/><rect width="160" height="240" fill="url(#engrave)"/>
+<path d="M25 12h110l13 13v190l-13 13H25l-13-13V25z" fill="none" stroke="#cc9451" stroke-width="3"/>
+<path d="M32 20h96l12 12v176l-12 12H32l-12-12V32z" fill="none" stroke="#88613e" stroke-width="1.4"/>
+<path d="M80 32v35m0 106v35M32 120h21m54 0h21" stroke="#c08c4f" stroke-width="2.3" stroke-dasharray="3 4"/>
+<path d="m80 71 43 49-43 49-43-49z" fill="#0f1f3a" stroke="#dfad64" stroke-width="2.5"/>
+<path d="m80 82 33 38-33 39-33-39z" fill="none" stroke="#7a9c9f"/>
+<path d="M63 109h34l9 11-26 27-26-27z" fill="#3188b5" stroke="#8ef8e8" stroke-width="2"/>
+<path d="m63 109 5 11 12 27 12-27 5-11z" fill="#54e3db"/><path d="M57 120h46m-39-11h32" stroke="#c3fbef" stroke-width="1.8"/>
+<path d="m80 93 2.8 5.2 5.2 2.8-5.2 2.8-2.8 5.2-2.8-5.2-5.2-2.8 5.2-2.8z" fill="#ffd584"/>
+<g fill="#d5a75f"><circle cx="80" cy="30" r="3"/><circle cx="80" cy="210" r="3"/><circle cx="29" cy="120" r="2"/><circle cx="131" cy="120" r="2"/></g></svg>

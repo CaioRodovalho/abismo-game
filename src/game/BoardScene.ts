@@ -1,3 +1,4 @@
+import { GEM_ART } from './assetPaths.ts';
 import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
@@ -103,6 +104,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.svg('gem', GEM_ART, { width: 128, height: 128 });
     this.load.image('wasp0', 'assets/ui/wasp-sprite-0.webp');
     this.load.image('wasp1', 'assets/ui/wasp-sprite-1.webp');
   }

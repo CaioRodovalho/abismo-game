@@ -258,9 +258,17 @@ export function artCrystal(x: number, y: number, w: number, h: number, base = '#
 }
 
 export function artGem() {
-  artGlow(32, 31, 29, '#58ffe077');
-  artCrystal(32, 31, 42, 47, '#49e9d7', '#e3fffc', '#227e9e');
-  artSpark(17, 12, 4, '#fff');
+  // Prévia em Canvas e reserva caso gem-abismo.svg não carregue no Phaser.
+  artGlow(32, 31, 29, '#58ffe033');
+  const shape: Pt[] = [[14.5, 11], [49.5, 11], [58.5, 25.5], [32, 55], [5.5, 25.5]];
+  path(shape, '#46cef0');
+  path([[5.5, 25.5], [32, 55], [18, 25.5]], '#1879b8');
+  path([[46, 25.5], [32, 55], [58.5, 25.5]], '#173c99');
+  path([[18, 25.5], [32, 55], [46, 25.5]], '#28c9e7');
+  path([[14.5, 11], [49.5, 11], [41.5, 18], [22.5, 18]], '#dbffff');
+  path([[22.5, 18], [41.5, 18], [46, 25.5], [18, 25.5]], '#83fff6');
+  line([[7, 25.5], [57, 25.5]], '#c1fffb', .9);
+  artSpark(52.5, 9.5, 5, '#c6fffb');
 }
 
 export function artKey() {
