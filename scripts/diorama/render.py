@@ -17,11 +17,25 @@ parser.add_argument('--three', required=True, type=Path, help='Path to three/bui
 parser.add_argument('--chromium', help='Optional path to the Chromium executable')
 a = parser.parse_args()
 out = here.parent.parent / 'public/assets/ui/diorama/explorador.webp'
-poses = [(0,0,0,0,''), (0,0,0,0,''), (0,0,0,1,'')]
-poses += [(math.pi / 4 + i * math.pi / 2,1,0,0,'') for i in range(4)]
-poses += [(0,.35,.57,0,''), (1.25,.55,.24,0,''), (0,.34,.4,0,'')]
-order = [(yaw,*pose) for yaw in (0,1.03,math.pi) for pose in poses]
-order += [(0,0,0,0,1,'hurt'), (0,0,0,0,0,'cheer')]
+# 24 poses per heading. Match the ranges in src/game/dioramaMotion.ts.
+# Dig phases are neutral, wind-up, impact, then follow-through and recovery.
+poses = [(0, 0, 0, 0, ''), (0, 0, 0, 0, 'breathe'), (0, 0, 0, 1, '')]
+poses += [(i * math.tau / 12, 1, 0, 0, '') for i in range(12)]
+poses += [
+    (0, 0.00, 0.00, 0, 'dig'),
+    (0, 0.04, 0.47, 0, 'dig'),
+    (0, 0.16, 1.06, 0, 'dig'),
+    (.35, .22, -.66, 0, 'dig'),
+    (1.10, .44, -.78, 0, 'dig'),
+    (1.35, .38, -.37, 0, 'dig'),
+    (1.95, .14, -.11, 0, 'dig'),
+    (0, 0, 0, 0, ''),
+    (0, .22, .59, 0, 'push'),
+]
+order = [(step * math.tau / 8, *pose) for step in range(8) for pose in poses]
+order += [(0, 0, 0, 0, 1, 'hurt'), (0, 0, 0, 0, 0, 'cheer')]
+size = 96
+cols = 15
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -40,17 +54,14 @@ with tempfile.TemporaryDirectory() as directory:
             page = browser.new_page()
             page.goto(f'http://127.0.0.1:{server.server_port}/')
             page.wait_for_function('typeof window.actor === "function"',timeout=15000)
-            sheet = Image.new('RGBA',(8*128,4*128))
+            sheet = Image.new('RGBA',(cols * size, math.ceil(len(order) / cols) * size))
             for i,params in enumerate(order):
                 data = page.evaluate('params=>window.actor(...params)', list(params))
-                actor = Image.open(io.BytesIO(base64.b64decode(data))).convert('RGBA').resize((118,118),Image.Resampling.LANCZOS)
-                if i < 30 and i % 10 == 1:
-                    squashed = actor.resize((118,115),Image.Resampling.LANCZOS)
-                    actor = Image.new('RGBA',(118,118))
-                    actor.alpha_composite(squashed,(0,3))
-                sheet.alpha_composite(actor,(i%8*128+5,i//8*128+5))
+                actor = Image.open(io.BytesIO(base64.b64decode(data))).convert('RGBA')
+                actor = actor.resize((88, 88), Image.Resampling.LANCZOS)
+                sheet.alpha_composite(actor, (i % cols * size + 4, i // cols * size + 4))
             browser.close()
-            sheet.save(out,quality=89,method=6)
+            sheet.save(out,quality=85,method=6)
             print(out)
     finally:
         server.shutdown()

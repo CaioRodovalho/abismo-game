@@ -3,7 +3,8 @@ import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
 import { buildMiner, buildShadow, buildTextures } from './art.ts';
-import { buildDiorama, dioramaFrame, DIORAMA_MINER, DIORAMA_SHEET } from './diorama.ts';
+import { buildDiorama, DIORAMA_MINER, DIORAMA_SHARDS, DIORAMA_SHEET } from './diorama.ts';
+import { DIORAMA_DIG_HIT, DIORAMA_DIG_LENGTH, DIORAMA_SPRITE_SIZE, dioramaDigEase, dioramaFrame, dioramaHeading, turnDiorama, type DioramaAction } from './dioramaMotion.ts';
 import { sfx } from './audio.ts';
 import type { View } from './miner.ts';
 import { haptic } from './platform.ts';
@@ -54,7 +55,10 @@ export class BoardScene extends Phaser.Scene {
   private lantern!: Phaser.GameObjects.Image;
   private sprigs: Phaser.GameObjects.Image[] = [];
   private openingLeaf?: Phaser.GameObjects.Image;
-  private sceneryFx = new Map<Phaser.GameObjects.Image, Phaser.GameObjects.Image>();
+  private sceneryFx = new Set<() => void>();
+  private dioramaYaw = 0;
+  private walkCarriesUntil = -1;
+  private lastWalkAxis = 0;
   private view: View = 'front';
   private act: Act = 'idle';
   private actT0 = 0;
@@ -114,7 +118,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.spritesheet(DIORAMA_MINER, DIORAMA_SHEET, { frameWidth: 128, frameHeight: 128 });
+    this.load.spritesheet(DIORAMA_MINER, DIORAMA_SHEET, { frameWidth: DIORAMA_SPRITE_SIZE, frameHeight: DIORAMA_SPRITE_SIZE });
     this.load.svg('gem', GEM_ART, { width: 128, height: 128 });
     this.load.image('wasp0', 'assets/ui/wasp-sprite-0.webp');
     this.load.image('wasp1', 'assets/ui/wasp-sprite-1.webp');
@@ -450,7 +454,10 @@ export class BoardScene extends Phaser.Scene {
     this.pl.size = 1;
     this.setAct('idle');
     this.player.setVisible(true).setTexture('miner:front:idle0').setAlpha(1).setAngle(0).clearTint().setFlipX(false);
-    this.setPlayerFrame('miner:front:idle0');
+    this.dioramaYaw = 0;
+    this.walkCarriesUntil = -1;
+    if (this.diorama) this.steps = 0;
+    this.setPlayerFrame('miner:front:idle0', 0);
     this.shadow.setVisible(true).setAlpha(1);
   }
 
@@ -475,30 +482,31 @@ export class BoardScene extends Phaser.Scene {
     this.dust.explode(n, p.x, p.y + this.cs * 0.38);
   }
 
-  private setPlayerFrame(key: string) {
-    // Mantém a skin/picareta equipadas quando não são o par padrão ou se o atlas falhar.
+  private setPlayerFrame(key: string, dioramaPose: number) {
+    // Roupas e ferramentas alternativas mantêm as texturas anteriores.
     if (this.diorama && this.outfit === 'classic|basic' && this.textures.exists(DIORAMA_MINER)) {
-      const frame = dioramaFrame(key);
-      if (this.player.texture.key !== DIORAMA_MINER || String(this.player.frame.name) !== String(frame)) {
-        this.player.setTexture(DIORAMA_MINER, frame);
+      if (this.player.texture.key !== DIORAMA_MINER || String(this.player.frame.name) !== String(dioramaPose)) {
+        this.player.setTexture(DIORAMA_MINER, dioramaPose);
       }
+      if (this.player.flipX) this.player.setFlipX(false);
     } else if (this.player.texture.key !== key) this.player.setTexture(key);
   }
 
   /** Escolhe o quadro do explorador e aplica pulo, achatamento e sombra (roda a cada frame). */
-  update(time: number) {
+  update(time: number, delta = 16.7) {
     if (this.coop && this.state) this.updateMate(time);
     if (!this.state || !this.player.visible) return;
     const reduced = prefersReducedMotion();
     const t = time - this.actT0;
     const v = this.view;
+    const action = this.act;
     let key: string;
     switch (this.act) {
       case 'walk': {
         const prog = Math.min(1, t / Math.max(1, this.actDur));
         const phase = ((this.steps % 2) * 0.5 + prog * 0.5) % 1;
         key = `miner:${v}:walk${Math.floor(phase * 4) % 4}`;
-        this.pl.hop = reduced ? 0 : Math.sin(prog * Math.PI) * this.cs * 0.07;
+        this.pl.hop = reduced || this.diorama ? 0 : Math.sin(prog * Math.PI) * this.cs * 0.07;
         if (prog >= 1) this.setAct('idle');
         break;
       }
@@ -520,7 +528,7 @@ export class BoardScene extends Phaser.Scene {
       }
       case 'dig':
         key = t < this.actDur * 0.4 ? `miner:${v}:dig0` : `miner:${v}:dig1`;
-        if (t > this.actDur + 110) this.setAct('idle');
+        if (t >= (this.diorama ? DIORAMA_DIG_LENGTH : this.actDur + 110)) this.setAct('idle');
         break;
       case 'push':
         key = `miner:${v}:push`;
@@ -541,14 +549,22 @@ export class BoardScene extends Phaser.Scene {
         if (this.pl.hop > 0 && !this.tweens.isTweening(this.pl)) this.pl.hop *= 0.7;
       }
     }
-    if (this.diorama && reduced) key = `miner:${v}:idle0`;
-    this.setPlayerFrame(key);
+    let pose = 0;
     if (this.diorama) {
-      const direction = v === 'side' ? this.facing : 0;
-      const front = v === 'back' ? -.23 : (v === 'side' ? .08 : .3);
+      const target = v === 'side' ? dioramaHeading(this.facing, 0) : dioramaHeading(0, v === 'back' ? -1 : 1);
+      this.dioramaYaw = turnDiorama(this.dioramaYaw, target, delta, reduced);
+      const a: DioramaAction = action === 'jump' ? 'walk'
+        : action === 'idle' && key.endsWith(':blink') ? 'blink' : action;
+      pose = dioramaFrame(this.dioramaYaw, reduced ? 'idle' : a, reduced ? 0 : t, this.actDur, this.steps);
+      if (reduced) key = `miner:${v}:idle0`;
+    }
+    this.setPlayerFrame(key, pose);
+    if (this.diorama) {
+      const direction = Math.sin(this.dioramaYaw);
+      const front = .055 + Math.cos(this.dioramaYaw) * .25;
       this.lantern.setPosition(this.pl.x + this.cs * .34 * direction, this.pl.y + this.cs * front)
         .setDisplaySize(this.cs * 1.65, this.cs * 1.10)
-        .setAlpha(this.player.alpha * (v === 'back' ? .24 : .43));
+        .setAlpha(this.player.alpha * (.33 + .10 * Math.cos(this.dioramaYaw)));
       if (this.openingLeaf) {
         const p = this.pos(this.state.floor.indexOf(Floor.EXIT));
         this.openingLeaf.setPosition(p.x, p.y - this.cs * .08);
@@ -910,7 +926,7 @@ export class BoardScene extends Phaser.Scene {
       if (seen.has(id)) continue;
       this.objs.delete(id);
       if (immediate) o.img.destroy();
-      else this.removeObj(o, next);
+      else this.removeObj(o, next, dur);
     }
     if (dur > 0) this.fallingIds = stillFalling;
 
@@ -926,7 +942,7 @@ export class BoardScene extends Phaser.Scene {
       const dy = Math.floor(next.p / next.w) - Math.floor(prev.p / prev.w);
       if (dx !== 0) {
         this.facing = Math.sign(dx);
-        this.player.setFlipX(this.facing < 0);
+        this.player.setFlipX(this.facing < 0 && !(this.diorama && this.outfit === 'classic|basic' && this.textures.exists(DIORAMA_MINER)));
         this.view = 'side';
       } else if (dy !== 0) {
         this.view = dy < 0 ? 'back' : 'front';
@@ -938,16 +954,27 @@ export class BoardScene extends Phaser.Scene {
         if (!prefersReducedMotion()) this.sparks.explode(14, p.x, p.y);
       } else {
         const sliding = prev.floor[next.p] === Floor.ICE || next.floor[next.p] === Floor.ICE;
+        const digHere = this.turn.dig && (!this.diorama || prev.obj[next.p] === Obj.DIRT);
+        const pilotMotion = this.diorama && !prefersReducedMotion() && dur > 0;
+        const axis = Math.sign(dx) + 2 * Math.sign(dy);
+        const chained = this.time.now <= this.walkCarriesUntil && axis === this.lastWalkAxis;
+        this.lastWalkAxis = axis;
+        this.walkCarriesUntil = pilotMotion && !digHere && !sliding && !this.turn.push ? this.time.now + dur + 34 : -1;
         if (this.act === 'jump') {
           /* o salto já cuida do quadro e da altura */
         } else if (this.turn.push) this.setAct('push', dur);
-        else if (this.turn.dig && !sliding) this.setAct('dig', dur);
+        else if (digHere && !sliding) {
+          this.steps++;
+          this.setAct('dig', dur);
+        }
         else if (!sliding) {
           this.steps++;
           this.setAct('walk', dur);
           this.puff(prev.p, 1);
         }
-        tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease: playerEase ?? (sliding ? 'Linear' : 'Sine.easeOut') }));
+        const ease = playerEase ?? (pilotMotion && digHere ? (q: number) => dioramaDigEase(q, dur)
+          : sliding || (pilotMotion && chained) ? 'Linear' : pilotMotion ? 'Sine.easeInOut' : 'Sine.easeOut');
+        tasks.push(tween({ targets: this.pl, x: p.x, y: p.y, ease }));
       }
     }
 
@@ -1048,7 +1075,7 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  private removeObj(o: ObjSprite, next: State) {
+  private removeObj(o: ObjSprite, next: State, dur: number) {
     const img = o.img;
     const p = { x: img.x, y: img.y };
     if (prefersReducedMotion()) {
@@ -1081,16 +1108,7 @@ export class BoardScene extends Phaser.Scene {
         break;
       case Obj.DIRT:
         if (this.diorama) {
-          this.chunks.setParticleTint(0xc18a5b);
-          this.chunks.explode(3, p.x, p.y + this.cs * .12);
-          const crack = this.add.image(p.x, p.y, 'diorama:crack').setDepth(DEPTH.obj + 1);
-          crack.setDisplaySize(this.cs, this.cs);
-          this.sceneryFx.set(crack, img);
-          this.tweens.add({ targets: [img, crack], alpha: 0, duration: 105, onComplete: () => {
-            this.sceneryFx.delete(crack);
-            crack.destroy();
-            img.destroy();
-          }});
+          this.shatterDirt(o, this.turn.dig && next.p === o.cell ? Math.min(DIORAMA_DIG_HIT, dur * .65) : 0);
           return;
         }
         this.chunks.setParticleTint(tint(pal.dirt));
@@ -1124,6 +1142,74 @@ export class BoardScene extends Phaser.Scene {
         this.sparks.explode(12, p.x, p.y);
     }
     this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 1.25, duration: 140, onComplete: () => img.destroy() });
+  }
+
+  /** Visual solto do turno: quebra na batida e termina sozinho, inclusive se o próximo passo já veio. */
+  private shatterDirt(o: ObjSprite, hitDelay: number) {
+    const img = o.img;
+    const center = { x: img.x, y: img.y };
+    const cs = img.displayWidth;
+    const crack = this.add.image(center.x, center.y, 'diorama:crack').setDepth(DEPTH.obj + 1)
+      .setDisplaySize(cs, cs).setAlpha(0);
+    const pieces: Phaser.GameObjects.Image[] = [];
+    const progress = { t: 0 };
+    let timer: Phaser.Time.TimerEvent | undefined;
+    let broken = false;
+    const dispose = () => {
+      if (!this.sceneryFx.delete(dispose)) return;
+      timer?.remove(false);
+      this.tweens.killTweensOf([crack, progress]);
+      if (!broken) {
+        img.destroy();
+        crack.destroy();
+      }
+      for (const piece of pieces) piece.destroy();
+    };
+    this.sceneryFx.add(dispose);
+    const impact = () => {
+      timer = undefined;
+      if (hitDelay > 0) {
+        sfx('dig');
+        haptic('light');
+      }
+      if (prefersReducedMotion()) {
+        dispose();
+        return;
+      }
+      this.tweens.killTweensOf(crack);
+      img.destroy();
+      crack.destroy();
+      broken = true;
+      const dirtKey = `diorama:dirt${this.variant(o.cell)}`;
+      for (const [i, sh] of DIORAMA_SHARDS.entries()) {
+        const x = center.x + (sh.cx / 64 - .5) * cs;
+        const y = center.y + (sh.cy / 64 - .5) * cs;
+        pieces.push(this.add.image(x, y, dirtKey + '-shard' + i).setOrigin(sh.cx / 64, sh.cy / 64)
+          .setDisplaySize(cs, cs).setDepth(DEPTH.obj + 2));
+      }
+      this.dust.setParticleTint(0xb28e64);
+      this.dust.explode(3, center.x, center.y + cs * .12);
+      this.tweens.add({ targets: progress, t: 1, duration: 285, ease: 'Linear',
+        onUpdate: () => {
+          const q = progress.t;
+          const travel = 1 - (1 - q) ** 3;
+          const loft = Math.sin(Math.PI * Math.min(1, q * 1.23));
+          for (const [i, f] of pieces.entries()) {
+            const { cx, cy, spin } = DIORAMA_SHARDS[i];
+            const dx = cx / 64 - .5;
+            const dy = cy / 64 - .5;
+            f.setPosition(center.x + cs * dx * (1 + .82 * travel),
+              center.y + cs * (dy * (1 + .78 * travel) - .25 * loft + .09 * q));
+            f.setAngle(spin * travel).setDisplaySize(cs * (1 - .40 * travel), cs * (1 - .40 * travel));
+            f.setAlpha(q < .27 ? 1 : Math.max(0, 1 - (q - .27) / .73));
+          }
+        }, onComplete: dispose,
+      });
+    };
+    if (hitDelay > 0) {
+      this.tweens.add({ targets: crack, alpha: 1, delay: hitDelay * .31, duration: hitDelay * .61 });
+      timer = this.time.delayedCall(hitDelay, impact);
+    } else impact();
   }
 
   private explosion(x: number, y: number) {
@@ -1162,8 +1248,10 @@ export class BoardScene extends Phaser.Scene {
     for (const e of events) {
       switch (e.t) {
         case 'dig':
-          sfx('dig');
-          haptic('light');
+          if (!this.diorama || prefersReducedMotion()) {
+            sfx('dig');
+            haptic('light');
+          }
           break;
         case 'move':
           sfx('walk');
@@ -1372,6 +1460,7 @@ export class BoardScene extends Phaser.Scene {
     const view = this.view;
     const flip = this.player.flipX;
     const texture = this.player.texture.key;
+    const frame = this.player.frame.name;
     const p = { x: this.player.x, y: this.player.y };
     const dims = { x: this.player.scaleX, y: this.player.scaleY };
     this.clearTurnCues();
@@ -1388,7 +1477,7 @@ export class BoardScene extends Phaser.Scene {
     this.update(this.time.now);
     if (prefersReducedMotion()) return;
     const to = this.pos(state.p);
-    const ghost = this.add.image(p.x, p.y, texture).setDepth(DEPTH.fx - 1)
+    const ghost = this.add.image(p.x, p.y, texture, frame).setDepth(DEPTH.fx - 1)
       .setScale(dims.x, dims.y).setFlipX(flip).setTint(0xa6d6ff).setAlpha(0.48);
     this.rewindGhost = ghost;
     this.tweens.add({
@@ -1420,12 +1509,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private clearDioramaFx() {
-    for (const [crack, dirt] of this.sceneryFx) {
-      this.tweens.killTweensOf([crack, dirt]);
-      crack.destroy();
-      dirt.destroy();
-    }
-    this.sceneryFx.clear();
+    for (const dispose of this.sceneryFx) dispose();
     if (this.openingLeaf) {
       this.tweens.killTweensOf(this.openingLeaf);
       this.openingLeaf.destroy();

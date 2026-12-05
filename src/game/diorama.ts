@@ -3,16 +3,15 @@ import type { TextureSink } from './art.ts';
 export const DIORAMA_LEVEL = 'forest-1';
 export const DIORAMA_MINER = 'diorama-miner';
 export const DIORAMA_SHEET = 'assets/ui/diorama/explorador.webp';
-const POSES = ['idle0', 'idle1', 'blink', 'walk0', 'walk1', 'walk2', 'walk3', 'dig0', 'dig1', 'push'];
-const VIEWS = ['front', 'side', 'back'];
-export function dioramaFrame(key: string) {
-  if (key === 'miner:hurt') return 30;
-  if (key === 'miner:cheer') return 31;
-  const [, view, pose] = key.split(':');
-  const d = VIEWS.indexOf(view);
-  const i = POSES.indexOf(pose);
-  return d >= 0 && i >= 0 ? d * POSES.length + i : 0;
-}
+// As cinco peças repartem a superfície original da célula a partir do ponto de impacto.
+const HIT = [32, 30] as const;
+export const DIORAMA_SHARDS = [
+  { ring: [[0, 23], [0, 0], [21, 0]], cx: 13, cy: 13, spin: -29 },
+  { ring: [[21, 0], [64, 0], [64, 17]], cx: 41, cy: 13, spin: 33 },
+  { ring: [[64, 17], [64, 64], [55, 64]], cx: 54, cy: 38, spin: 47 },
+  { ring: [[55, 64], [16, 64]], cx: 36, cy: 49, spin: -32 },
+  { ring: [[16, 64], [0, 64], [0, 23]], cx: 15, cy: 43, spin: -45 },
+] as const;
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -185,13 +184,34 @@ export function buildDiorama(sink: TextureSink) {
     add('floor' + i, c => floor(c, i));
     add('dirt' + i, c => dirt(c, i));
     add('wall' + i, c => wall(c, i));
+    for (const [j, shard] of DIORAMA_SHARDS.entries()) {
+      add(`dirt${i}-shard${j}`, c => {
+        c.save();
+        c.beginPath();
+        c.moveTo(...HIT);
+        for (const [x, y] of shard.ring) c.lineTo(x, y);
+        c.closePath();
+        c.clip();
+        dirt(c, i);
+        // Uma face escura aparece na linha que acabou de separar do bloco.
+        line(c, '#6d412e', 2.7, () => {
+          c.moveTo(shard.ring[0][0], shard.ring[0][1]);
+          c.lineTo(...HIT);
+          const last = shard.ring[shard.ring.length - 1];
+          c.lineTo(last[0], last[1]);
+        });
+        c.restore();
+      });
+    }
   }
   add('doorPanel', doorPanel);
   add('exit', c => arch(c, false));
   add('exitOpen', c => arch(c, true));
   add('crack', c => line(c, '#573527', 2, () => {
-    c.moveTo(14, 40); c.lineTo(26, 34); c.lineTo(32, 22); c.lineTo(44, 16);
-    c.moveTo(27, 34); c.lineTo(40, 33); c.lineTo(49, 27);
+    c.moveTo(8, 25); c.lineTo(22, 27); c.lineTo(...HIT); c.lineTo(33, 20); c.lineTo(23, 8);
+    c.moveTo(...HIT); c.lineTo(43, 29); c.lineTo(55, 21);
+    c.moveTo(...HIT); c.lineTo(26, 42); c.lineTo(19, 48);
+    c.moveTo(...HIT); c.lineTo(46, 45); c.lineTo(50, 49);
   }));
   add('lamp', c => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);

@@ -54,17 +54,57 @@ const a=grp(rig,d*.223,.844,0);egg(a,navy,0,-.216,.01,.17,.269,.167);
 const c=grp(a,0,-.345,0);egg(c,leather,0,-.122,.031,.177,.203,.174);egg(c,lL,0,-.087,.044,.173,.095,.194);
 const b=grp(c,0,-.319,.048);egg(b,sole,0,-.055,.074,.201,.083,.277);egg(b,lL,0,.003,.097,.193,.113,.262);egg(b,leather,0,.037,.024,.156,.123,.192);tube(b,metal,[[-.098,.076,.178],[0,.089,.196],[.098,.076,.178]],.02);legs.push([a,c,b]);
 }
-window.actor=(yaw,phase,walk,dig,blink,pose='')=>{
- const c=Math.cos(phase),s=Math.sin(phase);
- W.rotation.y=yaw;rig.rotation.x=walk*.042;rig.rotation.z=-walk*.033*c;rig.position.y=-.032+.028*walk*Math.abs(s);
- torso.rotation.y=.101*s*walk;torso.rotation.z=.046*c*walk;
- head.rotation.y=-.10*Math.sin(yaw)+walk*.085*Math.sin(phase-.38);head.rotation.z=walk*.063*Math.sin(phase-.6);head.rotation.x=walk*.04*c+dig*.12;
- pack.rotation.x=walk*.14*Math.sin(phase-.63);pack.rotation.z=walk*.10*Math.cos(phase-.85);
- tail.rotation.y=walk*.32*Math.cos(phase-.55);
- for(let i=0;i<2;i++){const ss=(i?-1:1)*s;const [a,cal,b]=legs[i];a.rotation.x=.52*ss*walk;a.rotation.z=(i?1:-1)*.02;cal.rotation.x=-.53*Math.max(0,-ss)*walk;b.rotation.x=(.23*Math.max(0,-ss)-.09*ss)*walk;arms[i].rotation.z=(i?1:-1)*(.23+.065*c*walk);arms[i].rotation.x=-.41*ss*walk+(i?-.22-dig*1.21:.034);}
- if(pose==='cheer'){arms[0].rotation.z=-1.65;arms[0].rotation.x=-.75;head.rotation.z=.085} else if(pose==='hurt'){head.rotation.x=.22;head.rotation.z=-.23;arms[1].rotation.z=.65}
- for(const e of eyes)e.scale.y=1-.92*blink;
- r.render(scene,cam);
- return r.domElement.toDataURL('image/png').split(',')[1];
+window.actor = (yaw, phase, walk, dig, blink, pose = '') => {
+  const c = Math.cos(phase), s = Math.sin(phase);
+  const loosen = Math.abs(dig);
+  const impact = Math.max(0, -dig);
+  W.rotation.y = yaw;
+  rig.rotation.x = walk * .045 + impact * .15;
+  rig.rotation.z = -walk * .05 * c;
+  rig.position.y = -.034;
+  torso.rotation.y = .14 * s * walk - dig * .17;
+  torso.rotation.z = .047 * c * walk - .075 * dig;
+  torso.position.y = .96 + (pose === 'breathe' ? .021 : 0) - impact * .057;
+  head.rotation.y = -.10 * Math.sin(yaw) + walk * .085 * Math.sin(phase - .38) - dig * .14;
+  head.rotation.z = walk * .071 * Math.sin(phase - .6) + .10 * dig;
+  head.rotation.x = walk * .048 * c + impact * .16 - Math.max(0, dig) * .13;
+  head.position.y = .795 + (pose === 'breathe' ? .008 : 0);
+  pack.rotation.x = walk * .21 * Math.sin(phase - .63) - dig * .12;
+  pack.rotation.z = walk * .14 * Math.cos(phase - .85) + impact * .075;
+  tail.rotation.y = walk * .34 * Math.cos(phase - .55) + .22 * dig;
+  pick.rotation.z = -.58 + .57 * dig;
+  pick.rotation.x = impact * .36;
+  for (let i = 0; i < 2; i++) {
+    const swing = (i ? -1 : 1) * s;
+    const [leg, calf, boot] = legs[i];
+    leg.rotation.x = .64 * swing * walk + (i ? -.04 : .06) * loosen;
+    leg.rotation.z = (i ? 1 : -1) * (.02 + .048 * loosen);
+    calf.rotation.x = -.62 * Math.max(0, -swing) * walk - .14 * impact;
+    boot.rotation.x = (.30 * Math.max(0, -swing) - .13 * swing) * walk + impact * .055;
+    arms[i].rotation.z = (i ? 1 : -1) * (.23 + .068 * c * walk + .08 * impact);
+    arms[i].rotation.x = -.51 * swing * walk + (i ? -.22 - dig * 1.64 : .034 + .32 * dig);
+  }
+  if (pose === 'cheer') {
+    arms[0].rotation.z = -1.65;
+    arms[0].rotation.x = -.75;
+    head.rotation.z = .085;
+  } else if (pose === 'hurt') {
+    head.rotation.x = .22;
+    head.rotation.z = -.23;
+    arms[1].rotation.z = .65;
+  }
+  for (const eye of eyes) eye.scale.y = 1 - .92 * blink;
+  // Apoio no chão: usa a sola que está mais baixa em cada pose como referência.
+  scene.updateMatrixWorld(true);
+  const center = new T.Vector3(0, -.055, .074);
+  let bottom = Infinity;
+  for (const [,,boot] of legs) {
+    const p = center.clone().applyMatrix4(boot.matrixWorld);
+    const e = boot.matrixWorld.elements;
+    bottom = Math.min(bottom, p.y - Math.hypot(e[1] * .201, e[5] * .083, e[9] * .277));
+  }
+  rig.position.y += .025 - bottom;
+  r.render(scene, cam);
+  return r.domElement.toDataURL('image/png').split(',')[1];
 };
-window.actor(.10,0,0,0,0);
+window.actor(.10, 0, 0, 0, 0);

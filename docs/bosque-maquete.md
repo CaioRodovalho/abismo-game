@@ -25,4 +25,4 @@ O atlas WebP já está no repositório. Para editá-lo, veja `scripts/diorama/mo
 python scripts/diorama/render.py --three /caminho/node_modules/three/build
 ```
 
-O atlas tem 32 quadros de 128×128. Para ajustar a ordem em `render.py`, mantenha `dioramaFrame()` em sincronia.
+O atlas tem 194 quadros de 96×96, com oito direções. Para ajustar a ordem em `render.py`, mantenha `dioramaMotion.ts` em sincronia. A picareta entra em contato aos 48 ms, quando o bloco de terra se separa em cinco fragmentos. O efeito termina em paralelo e não altera o tempo do turno.
