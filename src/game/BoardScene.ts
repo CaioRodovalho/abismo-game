@@ -1,3 +1,4 @@
+import { FOREST_PILOT_DIR, FOREST_PILOT_TILES, forestPilotDirt, forestPilotKey } from './forestPilot.ts';
 import { GEM_ART } from './assetPaths.ts';
 import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
@@ -39,6 +40,8 @@ type Act = 'idle' | 'walk' | 'dig' | 'push' | 'hurt' | 'cheer' | 'jump';
  * A cena não conhece as regras: recebe "quadros" (estados intermediários) e os interpola.
  */
 export class BoardScene extends Phaser.Scene {
+  private forestPilot = false;
+  private soilPilot = false;
   private region: RegionId = 'forest';
   private state!: State;
   private cs = 48;
@@ -115,6 +118,8 @@ export class BoardScene extends Phaser.Scene {
   }
 
   preload() {
+    for (const tile of FOREST_PILOT_TILES) this.load.image(forestPilotKey(tile), `${FOREST_PILOT_DIR}/${tile}.webp`);
+    this.load.svg(forestPilotKey('exit-open'), `${FOREST_PILOT_DIR}/exit-open.svg`, { width: 128, height: 128 });
     this.load.svg('gem', GEM_ART, { width: 128, height: 128 });
     this.load.image('wasp0', 'assets/ui/wasp-sprite-0.webp');
     this.load.image('wasp1', 'assets/ui/wasp-sprite-1.webp');
@@ -341,14 +346,17 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private objScale(type: number) {
+    if (this.forestPilot && type === Obj.GEM) return 0.95;
     return type === Obj.WALL || type === Obj.DIRT ? 1.02 : type === Obj.GEM || type === Obj.KEY ? 0.86 : 1;
   }
 
   // ---------- Construção ----------
 
-  loadBoard(state: State, region: RegionId, animate = true) {
+  loadBoard(state: State, region: RegionId, animate = true, forestPilot = false) {
     this.clearTurnCues();
     this.region = region;
+    this.forestPilot = forestPilot && FOREST_PILOT_TILES.every((tile) => this.textures.exists(forestPilotKey(tile)))
+      && this.textures.exists(forestPilotKey('exit-open'));
     this.state = state;
     if (!prefersReducedMotion()) this.prepareSoil();
     this.soilHits.clear();
@@ -617,7 +625,7 @@ export class BoardScene extends Phaser.Scene {
     const r = this.region;
     switch (f) {
       case Floor.EXIT:
-        return exitOpen(s) ? 'exitOpen' : 'exit';
+        return this.forestPilot ? forestPilotKey(exitOpen(s) ? 'exit-open' : 'exit') : exitOpen(s) ? 'exitOpen' : 'exit';
       case Floor.PLATE:
         return 'plate';
       case Floor.ICE:
@@ -671,7 +679,7 @@ export class BoardScene extends Phaser.Scene {
         return ph === 3 ? 'geyserErupt' : ph === 2 ? 'geyserWarn' : 'geyserIdle';
       }
       default:
-        return `${r}:floor${this.variant(i)}`;
+        return this.forestPilot ? forestPilotKey('floor') : `${r}:floor${this.variant(i)}`;
     }
   }
 
@@ -680,13 +688,13 @@ export class BoardScene extends Phaser.Scene {
     const r = this.region;
     switch (o) {
       case Obj.DIRT:
-        return `${r}:dirt${this.variant(i)}`;
+        return this.forestPilot ? forestPilotKey(forestPilotDirt(this.variant(i))) : `${r}:dirt${this.variant(i)}`;
       case Obj.WALL:
-        return `${r}:wall${this.variant(i)}`;
+        return this.forestPilot ? forestPilotKey(FOREST_PILOT_TILES[1 + this.variant(i)]) : `${r}:wall${this.variant(i)}`;
       case Obj.ROCK:
         return `${r}:rock`;
       case Obj.GEM:
-        return 'gem';
+        return this.forestPilot ? forestPilotKey('gem') : 'gem';
       case Obj.KEY:
         return 'key';
       case Obj.GATE:
@@ -1100,7 +1108,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private prepareSoil() {
-    if (this.soilRegion === this.region) return;
+    if (this.soilRegion === this.region && this.soilPilot === this.forestPilot) return;
     // Só a região corrente mantém esses recortes na memória.
     if (this.soilRegion) {
       for (let v = 0; v < 3; v++) for (let i = 0; i < SOIL_PIECES.length; i++) {
@@ -1108,8 +1116,12 @@ export class BoardScene extends Phaser.Scene {
       }
       this.textures.remove('dirt:impact');
     }
-    buildSoilPieces({ add: (key, canvas) => this.textures.addCanvas(key, canvas) }, this.region);
+    const source = this.forestPilot
+      ? (variant: number) => this.textures.get(forestPilotKey(forestPilotDirt(variant))).getSourceImage() as CanvasImageSource
+      : undefined;
+    buildSoilPieces({ add: (key, canvas) => this.textures.addCanvas(key, canvas) }, this.region, source);
     this.soilRegion = this.region;
+    this.soilPilot = this.forestPilot;
   }
 
   private breakSoil(o: ObjSprite, delay: number) {
@@ -1601,9 +1613,9 @@ export class BoardScene extends Phaser.Scene {
     g.fillRoundedRect(x - pad * 0.3, y + pad * 0.8, fw + pad * 0.6, fh + pad * 0.6, r);
     g.fillStyle(0x0b1420, 1);
     g.fillRoundedRect(x, y, fw, fh, r);
-    g.lineStyle(Math.max(2, pad * 0.35), 0x2e4058, 1);
+    g.lineStyle(Math.max(2, pad * 0.35), this.forestPilot ? 0x745037 : 0x2e4058, 1);
     g.strokeRoundedRect(x, y, fw, fh, r);
-    g.lineStyle(Math.max(1.5, pad * 0.2), this.modeColor, 0.9);
+    g.lineStyle(Math.max(1.5, pad * 0.2), this.forestPilot ? 0xc89965 : this.modeColor, 0.9);
     g.strokeRoundedRect(x + pad * 0.45, y + pad * 0.45, fw - pad * 0.9, fh - pad * 0.9, r * 0.8);
     g.lineStyle(Math.max(1, pad * .13), 0xffe8c8, .28);
     g.lineBetween(x + r, y + pad * .74, x + fw - r, y + pad * .74);

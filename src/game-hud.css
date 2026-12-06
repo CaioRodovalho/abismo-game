@@ -117,3 +117,53 @@ html[data-reduce-effects] .fx-spark { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .fx-gem, .fx-label, .fx-flash, .fx-spark { visibility: hidden; }
 }
+
+/* Acabamento piloto do Bosque: preserva a hierarquia e os controles da campanha. */
+#hud.forest-pilot {
+  --pilot-border: #ab774d;
+  --pilot-ink: #ffe9cf;
+  --pilot-stone: linear-gradient(180deg, #2c2a27, #192026 56%, #10151a);
+}
+#hud.forest-pilot .hud-top {
+  padding-top: calc(14px + var(--sat));
+  row-gap: 8px;
+  background: linear-gradient(180deg, #080d14e8, #0a151bb8 73%, transparent);
+}
+.forest-pilot .hud-title { padding-bottom: 3px; border-bottom: 1px solid #bb87594d; }
+.forest-pilot .hud-top #hud-name {
+  color: var(--pilot-ink);
+  font-family: Georgia, serif;
+  font-size: clamp(18px, 5.3vw, 25px);
+  font-weight: 700;
+  text-shadow: 0 2px 3px #000;
+}
+.forest-pilot .hud-top #hud-mode,
+.forest-pilot .hud-top .stat,
+.forest-pilot .hud-top .icon-btn,
+.forest-pilot .chip.energy,
+.forest-pilot .hud-bottom button {
+  border: 1px solid var(--pilot-border);
+  color: var(--pilot-ink);
+  background: var(--pilot-stone);
+  box-shadow: inset 0 1px 0 #f8c99c70, inset 0 -3px 0 #0005, 0 3px 7px #0009;
+}
+.forest-pilot .hud-top .icon-btn .ai,
+.forest-pilot .hud-bottom button[data-act=restart] .ai { color: #ffce94; }
+.forest-pilot #hud-gems.done { border-color: #66beab; }
+.forest-pilot .chip.energy.warn { border-color: #ff8a3c; color: #ffd299; }
+.forest-pilot #hud-location { color: #e2bf98; text-transform: uppercase; letter-spacing: .055em; }
+.forest-pilot .hud-chips { padding-top: 3px; }
+.forest-pilot .tip-banner {
+  color: #efe4d4;
+  background: #111e26ed;
+  box-shadow: 0 0 0 1px #a9774e9c;
+}
+.forest-pilot .tip-banner b { color: #ffd3aa; }
+.forest-pilot .hud-bottom { gap: 12px; padding-bottom: calc(15px + var(--sab)); }
+.forest-pilot .hud-bottom button { max-width: 115px; }
+.forest-pilot .hud-bottom button:disabled { filter: grayscale(.8) brightness(.69); }
+.forest-pilot .hud-bottom button small {
+  color: var(--pilot-ink);
+  font: 700 14px/1.1 Georgia, serif;
+}
+.forest-pilot :is(button, a):focus-visible { outline: 2px solid #f9cc91; outline-offset: 3px; }

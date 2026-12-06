@@ -13,7 +13,7 @@ export const SOIL_PIECES = [
 export const soilPieceKey = (region: RegionId, variant: number, i: number) => `${region}:dirt${variant}:piece${i}`;
 
 /** Recorta o bloco do próprio jogo, com a mesma paleta e os mesmos grãos de cada região. */
-export function buildSoilPieces(sink: TextureSink, region: RegionId) {
+export function buildSoilPieces(sink: TextureSink, region: RegionId, texture?: (variant: number) => CanvasImageSource) {
   for (let v = 0; v < 3; v++) {
     for (const [i, piece] of SOIL_PIECES.entries()) {
       const canvas = document.createElement('canvas');
@@ -26,7 +26,8 @@ export function buildSoilPieces(sink: TextureSink, region: RegionId) {
       c.closePath();
       c.clip();
       A.useContext(c, region);
-      A.artEarth(v * 5 + 2);
+      if (texture) c.drawImage(texture(v), 0, 0, 64, 64);
+      else A.artEarth(v * 5 + 2);
       const a = piece.edge[0];
       const z = piece.edge[piece.edge.length - 1];
       A.line([[a[0], a[1]], origin, [z[0], z[1]]], '#281921aa', 2.6);

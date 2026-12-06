@@ -1,3 +1,4 @@
+import { FOREST_PILOT_DIR } from '../game/forestPilot.ts';
 import { actionIcon, type ActionIcon } from './actionIcon.ts';
 import { prefersReducedMotion } from '../game/visualMotion.ts';
 import { relicArt } from './relicArt.ts';
@@ -74,8 +75,14 @@ const MODE_LOOK: Record<Mode, { label: string; icon: ActionIcon; color: string }
 
 const BOARD_BG: Record<RegionId, string> = { forest: 'scenes/forest-board.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
 
-export function setBoardBackground(region: RegionId, editor = false) {
+export function setBoardBackground(region: RegionId, editor = false, forestPilot = false) {
   const root = $('#game-root');
+  $('#hud').classList.toggle('forest-pilot', forestPilot);
+  if (forestPilot) {
+    root.classList.remove('illustrated');
+    root.style.backgroundImage = `linear-gradient(180deg, #070e1580, #0a15261a 36%, #070e1530 70%, #070e1580), url(${FOREST_PILOT_DIR}/cavern.webp), url(assets/ui/${BOARD_BG[region]})`;
+    return;
+  }
   const illustrated = region === 'ruins' || region === 'hive';
   const forestShade = editor
     ? 'rgba(5,9,18,.72), rgba(5,9,18,.84)'
@@ -352,7 +359,8 @@ function start(level: Level) {
   $('#hud').dataset.mode = mode;
   $('#hud').style.setProperty('--mode', MODE_LOOK[mode].color);
   scene.setModeColor(MODE_LOOK[mode].color);
-  setBoardBackground(region);
+  const forestPilot = mode === 'campaign' && region === 'forest' && level.id === 'forest-1';
+  setBoardBackground(region, false, forestPilot);
   const tip = $('#tip-banner');
   const tipText =
     mode === 'daily'
@@ -372,7 +380,7 @@ function start(level: Level) {
   setMusicScene('game');
   hud();
   relayout();
-  scene.loadBoard(session.state, region);
+  scene.loadBoard(session.state, region, true, forestPilot);
   if (mode !== 'daily' && mode !== 'special') introduce(level, session.state);
   stopClock();
   armTick();
