@@ -7,3 +7,9 @@ O conceito de **Covil Esquecido** foi aplicado apenas à fase `forest-1` da camp
 - Moldura e HUD de pedra e bronze. Atores, skins, controles, preferências de movimento reduzido, dicas e validação das jogadas são os mesmos da Essência.
 
 Para experimentar: **Fases → Bosque Perdido → Fase 1 (Primeiros passos)**. O piloto não cria novos tipos de obstáculo nem muda como os diamantes ou movimentos são contados.
+
+## Expansão da prévia na branch `visual/essencia`
+
+O acabamento agora vale para todos os tabuleiros da campanha. As nove regiões compartilham os sprites-base para chão, parede, terra, diamante e portão, com o terreno repintado pela paleta do bioma em tempo de execução. O Bosque mantém a nova ilustração; os demais usam seus próprios fundos. A terra se parte com a textura do bioma atual.
+
+Pisos e obstáculos especiais (gelo, lava, raízes, trilhos, entre outros) mantêm as artes e sinais já conhecidos. Nenhum nível, regra, save ou modo de jogo foi alterado. A trilha de seleção também fica como estava.

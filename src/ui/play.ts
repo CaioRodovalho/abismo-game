@@ -1,4 +1,4 @@
-import { FOREST_PILOT_DIR } from '../game/forestPilot.ts';
+import { CAMPAIGN_ART_DIR } from '../game/campaignArt.ts';
 import { actionIcon, type ActionIcon } from './actionIcon.ts';
 import { prefersReducedMotion } from '../game/visualMotion.ts';
 import { relicArt } from './relicArt.ts';
@@ -75,12 +75,14 @@ const MODE_LOOK: Record<Mode, { label: string; icon: ActionIcon; color: string }
 
 const BOARD_BG: Record<RegionId, string> = { forest: 'scenes/forest-board.webp', ice: 'exp-ice.webp', fire: 'region-fire.webp', crystal: 'exp-crystal.webp', fungi: 'region-fungi.webp', mine: 'region-mine.webp', shadow: 'region-shadow.webp', ruins: 'region-ruins.webp', hive: 'region-hive.webp' };
 
-export function setBoardBackground(region: RegionId, editor = false, forestPilot = false) {
+export function setBoardBackground(region: RegionId, editor = false, campaignArt = false) {
   const root = $('#game-root');
-  $('#hud').classList.toggle('forest-pilot', forestPilot);
-  if (forestPilot) {
+  $('#hud').classList.toggle('campaign-essencia', campaignArt);
+  if (campaignArt) {
     root.classList.remove('illustrated');
-    root.style.backgroundImage = `linear-gradient(180deg, #070e1580, #0a15261a 36%, #070e1530 70%, #070e1580), url(${FOREST_PILOT_DIR}/cavern.webp), url(assets/ui/${BOARD_BG[region]})`;
+    const biome = `url(assets/ui/${BOARD_BG[region]})`;
+    const art = region === 'forest' ? `url(${CAMPAIGN_ART_DIR}/cavern.webp), ${biome}` : biome;
+    root.style.backgroundImage = `linear-gradient(180deg, #070e15a6, #0a152638 36%, #070e1540 70%, #070e15a6), ${art}`;
     return;
   }
   const illustrated = region === 'ruins' || region === 'hive';
@@ -359,8 +361,8 @@ function start(level: Level) {
   $('#hud').dataset.mode = mode;
   $('#hud').style.setProperty('--mode', MODE_LOOK[mode].color);
   scene.setModeColor(MODE_LOOK[mode].color);
-  const forestPilot = mode === 'campaign' && region === 'forest' && level.id === 'forest-1';
-  setBoardBackground(region, false, forestPilot);
+  const campaignArt = mode === 'campaign';
+  setBoardBackground(region, false, campaignArt);
   const tip = $('#tip-banner');
   const tipText =
     mode === 'daily'
@@ -380,7 +382,7 @@ function start(level: Level) {
   setMusicScene('game');
   hud();
   relayout();
-  scene.loadBoard(session.state, region, true, forestPilot);
+  scene.loadBoard(session.state, region, true, campaignArt);
   if (mode !== 'daily' && mode !== 'special') introduce(level, session.state);
   stopClock();
   armTick();
