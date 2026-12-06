@@ -1567,8 +1567,9 @@ export class BoardScene extends Phaser.Scene {
   }
 
   /** Troca a skin/picareta do explorador (regera as texturas). */
-  setOutfit(skin: string, pick: string) {
-    const key = skin + '|' + pick;
+  setOutfit(skin: string, pick: string, lanternPreview = false) {
+    const lantern = lanternPreview && skin === 'classic';
+    const key = `${skin}|${pick}|${lantern ? 'lantern' : 'standard'}`;
     if (key === this.outfit) return;
     this.outfit = key;
     buildMiner(
@@ -1580,6 +1581,8 @@ export class BoardScene extends Phaser.Scene {
       },
       skin,
       pick,
+      'miner',
+      lantern,
     );
     this.player?.setTexture(`miner:${this.view}:idle0`);
   }

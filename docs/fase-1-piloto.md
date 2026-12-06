@@ -13,3 +13,7 @@ Para experimentar: **Fases → Bosque Perdido → Fase 1 (Primeiros passos)**. O
 O acabamento agora vale para todos os tabuleiros da campanha. As nove regiões compartilham os sprites-base para chão, parede, terra, diamante e portão, com o terreno repintado pela paleta do bioma em tempo de execução. O Bosque mantém a nova ilustração; os demais usam seus próprios fundos. A terra se parte com a textura do bioma atual.
 
 Pisos e obstáculos especiais (gelo, lava, raízes, trilhos, entre outros) mantêm as artes e sinais já conhecidos. Nenhum nível, regra, save ou modo de jogo foi alterado. A trilha de seleção também fica como estava.
+
+## Lanterna Viva
+
+A prévia do explorador 2D usa o conceito **Lanterna Viva** apenas na skin Padrão da fase `forest-1`. A picareta equipada, as animações da Essência e as regras continuam as mesmas. As outras skins, as outras fases e os retratos dos menus não mudam nesta avaliação.

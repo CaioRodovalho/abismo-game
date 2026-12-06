@@ -354,7 +354,7 @@ function start(level: Level) {
   queued = null;
   undosLeft = LEVEL_UNDOS;
   session = new Session(level, run ? 'expedition' : 'campaign', run ?? undefined);
-  scene.setOutfit(save.skin, save.pick);
+  scene.setOutfit(save.skin, save.pick, mode === 'campaign' && level.id === 'forest-1');
   scene.setRendering(true);
   $('#hud').hidden = false;
   $('#app').style.setProperty('--accent', REGIONS[region].accent);

@@ -1,6 +1,7 @@
 import type { RegionId } from '../core/types.ts';
 import { pickById, skinById } from './cosmetics.ts';
 import * as A from './legacyArt.ts';
+import { drawLanternMiner } from './lanternMiner.ts';
 import { drawMiner, drawPick, minerFrames, type Pose } from './miner.ts';
 
 /**
@@ -1001,13 +1002,14 @@ export function buildTextures(sink: TextureSink) {
 
 /** Gera todos os quadros do explorador com a skin e a picareta equipadas. */
 /** Texturas do explorador. `prefix` separa o segundo explorador do Modo Juntos (`mate:`). */
-export function buildMiner(sink: TextureSink, skinId: string, pickId: string, prefix = 'miner') {
+export function buildMiner(sink: TextureSink, skinId: string, pickId: string, prefix = 'miner', lantern = false) {
   const skin = skinById(skinId).colors;
   const pick = pickById(pickId).colors;
   for (const f of minerFrames()) {
     paint(sink, f.key.replace(/^miner/, prefix), (c) => {
       c.scale(T / 64, T / 64);
-      drawMiner(c, skin, pick, f.pose);
+      if (lantern) drawLanternMiner(c, pick, f.pose);
+      else drawMiner(c, skin, pick, f.pose);
     });
   }
 }
