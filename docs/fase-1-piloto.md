@@ -23,3 +23,5 @@ A Lanterna Viva projeta luz âmbar no tabuleiro durante os passos, com sombra de
 A revisão de paleta reduz o contraste da roupa contra a pedra e deixa o âmbar no rosto e no capacete. Entram azul-petróleo, couro escuro e terracota fechado; o reflexo no piso fica mais fraco.
 
 A variante 3/4 mostra mais os planos superiores do capacete, dos ombros e das botas, sem girar ou cisalhar o sprite. Cabeça e tronco compartilham o eixo dos pés; a passada e a picareta continuam animadas separadamente.
+
+A pose de repouso olha de frente: olhos e lente ficam centralizados sob a vista elevada. Ao andar ou cavar, o personagem se vira no sentido do movimento e volta à pose frontal quando o turno termina.

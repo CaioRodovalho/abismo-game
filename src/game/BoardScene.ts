@@ -488,7 +488,9 @@ export class BoardScene extends Phaser.Scene {
     if (!this.state || !this.player.visible) return;
     const reduced = prefersReducedMotion();
     const t = time - this.actT0;
-    const v = this.view;
+    // Só o quadro volta à frente em repouso: a direção do turno fica intacta.
+    const atRest = this.lanternPreview && this.act === 'idle' && !this.busy;
+    const v = atRest ? 'front' : this.view;
     let key: string;
     switch (this.act) {
       case 'walk': {
@@ -538,6 +540,9 @@ export class BoardScene extends Phaser.Scene {
       }
     }
     if (reduced && this.act !== 'hurt' && this.act !== 'cheer') key = `miner:${v}:idle0`;
+    if (this.lanternPreview && this.act !== 'hurt' && this.act !== 'cheer') {
+      this.player.setFlipX(v === 'side' && this.facing < 0);
+    }
     if (this.player.texture.key !== key) this.player.setTexture(key);
     if (Math.abs(this.pl.squash) > 0.002) this.pl.squash *= 0.84;
     else this.pl.squash = 0;

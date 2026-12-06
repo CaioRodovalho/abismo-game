@@ -5,6 +5,7 @@ import { drawPick, type Pose } from './miner.ts';
 export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, pose: Pose) {
   const side = pose.view === 'side';
   const back = pose.view === 'back';
+  const front = pose.view === 'front';
   const step = (pose.walk ?? 0) * Math.PI * 2;
   const stride = pose.stride ?? 0;
   const swing = pose.swing ?? 0;
@@ -111,24 +112,26 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
   if (!back) ellipse(tx + (side ? 3.2 : -.2), shoulder + .35, 2.7, 1.65, '#945035');
 
   // Cabeça grande e macia, com reflexo quente e faixa de sombra sob a aba.
-  const fx = back ? 0 : side ? 2.7 : 2.35;
+  const fx = side ? 2.7 : 0;
   if (!back) {
-    ellipse(-11.9, cy + 1.75, 3.75, 4.0, '#bf8864');
-    ellipse(-12.05, cy + 2.05, 1.85, 2.15, '#995d50');
+    for (const x of (front ? [-12.35, 12.35] : [-11.9])) {
+      ellipse(x, cy + 1.75, front ? 3.0 : 3.75, front ? 3.55 : 4, '#bf8864');
+      ellipse(x, cy + 2.05, 1.45, 1.8, '#995d50');
+    }
   }
   paint(cy - 11, cy + 13, back ? '#86624f' : '#f6d49f', back ? '#5c3f39' : '#e5ad7f',
     back ? '#463139' : '#ad6c5c',
     () => {
       c.moveTo(fx - 13.7, cy - 3.8);
-      c.bezierCurveTo(fx - 14.2, cy - 16, fx + 12.7, cy - 18, fx + (side ? 13.4 : 12.35), cy - 2.25);
-      c.bezierCurveTo(fx + 14.7, cy + 7.5, fx + 8.3, cy + 12.5, fx - .6, cy + 12.1);
+      c.bezierCurveTo(fx - 14.2, cy - 16, fx + 12.7, cy - 18, fx + (side ? 13.4 : 13.7), cy - (side ? 2.25 : 3.8));
+      c.bezierCurveTo(fx + 14.35, cy + 7.5, fx + 8.5, cy + 11.7, fx, cy + 12.1);
       c.quadraticCurveTo(fx - 13, cy + 10.1, fx - 13.7, cy - 3.8); c.closePath();
     }, back ? '#49333b' : '#a96050');
   if (!back) {
     ellipse(fx - 8.9, cy + 5.6, 3.6, 1.6, '#e6896da0');
-    if (!side) ellipse(fx + 9.4, cy + 5.6, 2.65, 1.55, '#e98b70a0');
+    if (front) ellipse(fx + 8.9, cy + 5.6, 3.6, 1.6, '#e6896da0');
     const blink = (pose.blink ?? 0) > .4;
-    const eyes = side ? [[fx + 6.75, 1.45, 1]] : [[fx - 4.15, 2.9, 1], [fx + 6.5, 1.65, .78]];
+    const eyes = side ? [[fx + 6.75, 1.45, 1]] : [[-5.7, 2.8, 1], [5.7, 2.8, 1]];
     for (const [x, dy, k] of eyes) {
       const ey = cy + dy;
       stroke(1.3, '#7a4a38', () => { c.moveTo(x - 2.35, ey - 4.15); c.quadraticCurveTo(x, ey - 5.45, x + 2.25, ey - 4.35); });
@@ -136,15 +139,15 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
         stroke(1.32, '#50333b', () => { c.moveTo(x - 1.9 * k, ey); c.quadraticCurveTo(x, ey + 1.4, x + 1.9 * k, ey - .15); });
       } else {
         ellipse(x, ey, 2.55 * k, 3.32, '#fff0c9');
-        ellipse(x + .56 * k, ey - .07, 1.84 * k, 2.75, '#482d30');
+        ellipse(x + (side ? .56 * k : 0), ey - .07, 1.84 * k, 2.75, '#482d30');
         ellipse(x + .16, ey - 1.22, .69 * k, .83, '#fff4d7');
       }
     }
-    ellipse(fx + (side ? 10.3 : 3.7), cy + 5.1, 1.95, 1.16, '#c77e5c');
-    ellipse(fx + (side ? 10.4 : 3.8), cy + 4.73, 1.02, .5, '#f5bd8e');
-    const mx = fx + (side ? 8.5 : 2.4), my = cy + 8.6;
+    ellipse(fx + (side ? 10.3 : 0), cy + 5.1, 1.95, 1.16, '#c77e5c');
+    ellipse(fx + (side ? 10.4 : 0), cy + 4.73, 1.02, .5, '#f5bd8e');
+    const mx = fx + (side ? 8.5 : 0), my = cy + 8.6;
     if (pose.mood === 'cheer' || pose.mood === 'hurt') ellipse(mx, my + .6, 2.5, 1.65, '#803f39');
-    else stroke(1.1, '#803f39', () => { c.moveTo(mx - 2.6, my); c.quadraticCurveTo(mx, my + 2.5, mx + 2.7, my - .35); });
+    else stroke(1.1, '#803f39', () => { c.moveTo(mx - 2.55, my); c.quadraticCurveTo(mx, my + 2.5, mx + 2.55, my - (side ? .35 : 0)); });
     paint(cy - 9, cy - 1, '#976d55', '#644237', '#483139', () => {
       c.moveTo(fx - 14.1, cy - 9.2); c.quadraticCurveTo(fx - 4.3, cy - 14, fx + 12.8, cy - 9.3);
       c.quadraticCurveTo(fx + 11.3, cy - 4, fx + 7.8, cy - 5.6);
@@ -157,6 +160,13 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
 
   // O topo do casco ocupa mais área; a aba é uma superfície, não uma linha.
   const shell = () => {
+    if (front) {
+      c.moveTo(-16.35, cy - 6);
+      c.bezierCurveTo(-18, cy - 29.3, 18, cy - 29.3, 16.35, cy - 6);
+      c.quadraticCurveTo(0, cy - 2.25, -16.35, cy - 6);
+      c.closePath();
+      return;
+    }
     c.moveTo(-16.35, cy - 5.1);
     c.lineTo(-17.05, cy - 12.2);
     c.quadraticCurveTo(-15.6, cy - 19.7, -8.1, cy - 23.3);
@@ -173,6 +183,15 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
   facet('#232b376e', [[-17.45,-14],[-9.9,-12.65],[-1.7,-13.5],[5.05,-7.2],[1.3,-3.95],[-14.3,-3.4]], 0, cy);
   c.restore();
   paint(cy - 10, cy - 1, '#886e59', '#65544e', '#443d46', () => {
+    if (front) {
+      c.moveTo(-16.3, cy - 8.4);
+      c.quadraticCurveTo(0, cy - 4.3, 16.3, cy - 8.4);
+      c.quadraticCurveTo(20.3, cy - 7, 18.05, cy - 4.8);
+      c.quadraticCurveTo(0, cy + .15, -18.05, cy - 4.8);
+      c.quadraticCurveTo(-20.3, cy - 7, -16.3, cy - 8.4);
+      c.closePath();
+      return;
+    }
     c.moveTo(-16.6, cy - 8.1);
     c.quadraticCurveTo(-18.8, cy - 7.5, -18.9, cy - 5.6);
     c.quadraticCurveTo(-14.8, cy - 1.15, -5.25, cy - 1.9);
@@ -182,9 +201,11 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
     c.quadraticCurveTo(-13.1, cy - 5.55, -16.6, cy - 8.1);
     c.closePath();
   }, '#4d4148');
-  facet('#9a806576', [[-18.2,-5.7],[-12.9,-3.4],[-5.2,-3.2],[-4,-5.75],[-10.6,-6.35],[-16,-7.65]], 0, cy);
+  facet('#9a806576', front
+    ? [[-17,-6.85],[-12.65,-5.6],[-6.25,-4.9],[-5.1,-3.25],[-12.7,-4.05],[-17.5,-5.55]]
+    : [[-18.2,-5.7],[-12.9,-3.4],[-5.2,-3.2],[-4,-5.75],[-10.6,-6.35],[-16,-7.65]], 0, cy);
   if (!back) {
-    const lx = side ? 12.3 : 7, ly = cy - 13.9;
+    const lx = side ? 12.3 : 0, ly = cy - 13.9;
     ellipse(lx, ly, side ? 4.5 : 5.9, 6.5, '#624236');
     paint(ly - 6, ly + 6, '#f9cd8c', '#c59150', '#9d653c',
       () => c.ellipse(lx + .3, ly - .15, side ? 3.84 : 5.25, 5.65, side ? .14 : 0, 0, Math.PI * 2));
@@ -194,6 +215,7 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
     ellipse(lx - .1, ly - 1.35, 1.2, 1.45, '#fff9da');
     link(lx - 2.2, cy - 6.45, lx + 1.75, cy - 6.8, .92, '#d6aa72');
     ellipse(-10.4, cy - 10.95, 1.24, 1.35, '#b1845d');
+    if (front) ellipse(10.4, cy - 10.95, 1.24, 1.35, '#99734f');
   } else {
     link(-7, cy - 9.7, 6, cy - 9.7, 1.3, '#ba8862');
     ellipse(0, cy - 12.65, 2.5, 1.9, lamp);
