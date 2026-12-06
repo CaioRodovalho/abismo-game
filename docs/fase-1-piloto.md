@@ -21,3 +21,5 @@ A prévia do explorador 2D usa o conceito **Lanterna Viva** apenas na skin Padr�
 A Lanterna Viva projeta luz âmbar no tabuleiro durante os passos, com sombra de contato separada sob as botas. O reflexo está na cena, não embutido no quadro do boneco. Essa iluminação não muda as cores da roupa, as regras nem a visibilidade de mecânicas como a escuridão do Covil.
 
 A revisão de paleta reduz o contraste da roupa contra a pedra e deixa o âmbar no rosto e no capacete. Entram azul-petróleo, couro escuro e terracota fechado; o reflexo no piso fica mais fraco.
+
+A variante 3/4 mostra mais os planos superiores do capacete, dos ombros e das botas, sem girar ou cisalhar o sprite. Cabeça e tronco compartilham o eixo dos pés; a passada e a picareta continuam animadas separadamente.

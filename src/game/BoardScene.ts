@@ -1408,7 +1408,7 @@ export class BoardScene extends Phaser.Scene {
       const p = this.pos(s.p);
       this.sparks.setParticleTint(0x7dffb0);
       this.sparks.explode(40, p.x, p.y);
-      // Comemora com dois pulinhos e mergulha na saída girando.
+      // Comemora com dois pulinhos e mergulha na saída.
       this.player.setFlipX(false);
       this.tweens.chain({
         targets: this.pl,
@@ -1418,7 +1418,7 @@ export class BoardScene extends Phaser.Scene {
           { size: 0, duration: 320, ease: 'Back.easeIn' },
         ],
       });
-      this.tweens.add({ targets: this.player, angle: 360, alpha: 0, duration: 320, delay: 640, ease: 'Quad.easeIn' });
+      this.tweens.add({ targets: this.player, angle: this.lanternPreview ? 0 : 360, alpha: 0, duration: 320, delay: 640, ease: 'Quad.easeIn' });
       if (this.coop) {
         this.mAct = 'cheer';
         this.mate.setFlipX(false);
