@@ -1026,6 +1026,28 @@ export function buildShadow(sink: TextureSink) {
   });
 }
 
+/** Reflexo e oclusão de chão da Lanterna Viva, separados do sprite animado. */
+export function buildLanternGround(sink: TextureSink) {
+  paint(sink, 'lantern:spill', (c) => {
+    c.fillStyle = rad(c, T * .5, T * .5, T * .49, [
+      [0, '#f6bd766b'],
+      [.32, '#edac5752'],
+      [.66, '#ce793528'],
+      [1, '#b15b2700'],
+    ]);
+    c.fillRect(0, 0, T, T);
+  });
+  paint(sink, 'lantern:contact', (c) => {
+    c.fillStyle = rad(c, T * .5, T * .5, T * .49, [
+      [0, '#100c14e6'],
+      [.54, '#110e16ae'],
+      [.81, '#16101939'],
+      [1, '#18101a00'],
+    ]);
+    c.fillRect(0, 0, T, T);
+  });
+}
+
 export type PreviewPose = 'front' | 'dig' | 'side' | 'back' | 'face';
 const PREVIEW_POSES: Record<PreviewPose, Pose> = {
   front: { view: 'front', breath: 0.4, shadow: true },

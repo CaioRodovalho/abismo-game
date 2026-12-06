@@ -37,15 +37,6 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
   c.save();
   c.translate(32, 59);
   c.lineCap = c.lineJoin = 'round';
-  // Luz baixa refletida pela pedra. Não ocupa as casas vizinhas.
-  const pool = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-  pool.addColorStop(0, back ? '#de9f4926' : '#e2a35b65');
-  pool.addColorStop(.52, '#b6723b36');
-  pool.addColorStop(1, '#a65e2700');
-  c.save(); c.translate(1, .2); c.scale(15.5, 3.7);
-  c.fillStyle = pool; c.fillRect(-1, -1, 2, 2); c.restore();
-  ellipse(0, -.05, 9.8, 1.85, '#160f17a0');
-
   // Pernas alternadas com contato de cada sola independente.
   for (const k of [-1, 1]) {
     const t = step + (k < 0 ? Math.PI : 0);
@@ -155,7 +146,7 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
     c.moveTo(cx - 15.75, cy - 6); c.bezierCurveTo(cx - 16.6, cy - 29, cx + 15.6, cy - 31, cx + 16.4, cy - 6.5);
     c.quadraticCurveTo(cx + 1, cy - 3, cx - 15.75, cy - 6); c.closePath();
   }, '#4c3b4a');
-  stroke(.94, '#ada0aa91', () => {
+  stroke(1.02, '#93b4c0a0', () => {
     c.moveTo(cx - 13.5, cy - 13.3); c.quadraticCurveTo(cx - 11.1, cy - 20.4, cx - 4.4, cy - 22.7);
   });
   paint(cy - 9.4, cy - 3, '#b18a63', '#735748', '#493641', () => {

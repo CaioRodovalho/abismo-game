@@ -3,7 +3,7 @@ import { GEM_ART } from './assetPaths.ts';
 import * as Phaser from 'phaser';
 import { barrierUp, doorsOpen, exitOpen, fallSign, geyserPhase, isCrawler, isRail, isWasp, lightMap, step as ruleStep, type Recorder } from '../core/rules.ts';
 import { DX, DY, Floor, Obj, ROLE, type Dir, type GameEvent, type RegionId, type State } from '../core/types.ts';
-import { buildMiner, buildShadow, buildTextures } from './art.ts';
+import { buildLanternGround, buildMiner, buildShadow, buildTextures } from './art.ts';
 import { DIG_END, diggingFrame, digImpact, digMovement, walkFrame } from './minerMotion.ts';
 import { buildSoilPieces, soilPieceKey, SOIL_PIECES } from './soilArt.ts';
 import { sfx } from './audio.ts';
@@ -68,6 +68,8 @@ export class BoardScene extends Phaser.Scene {
   /** Eventos do turno em andamento (para escolher andar, cavar ou empurrar). */
   private turn = { dig: false, push: false };
   private shadow!: Phaser.GameObjects.Image;
+  private lanternSpill!: Phaser.GameObjects.Image;
+  private lanternPreview = false;
   private dust!: Phaser.GameObjects.Particles.ParticleEmitter;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private chunks!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -135,6 +137,9 @@ export class BoardScene extends Phaser.Scene {
     this.frame = this.add.graphics().setDepth(-1);
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     buildShadow({ add: (key, canvas) => this.textures.addCanvas(key, canvas) });
+    buildLanternGround({ add: (key, canvas) => this.textures.addCanvas(key, canvas) });
+    this.lanternSpill = this.add.image(0, 0, 'lantern:spill').setDepth(DEPTH.player - 3)
+      .setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.shadow = this.add.image(0, 0, 'shadow').setDepth(DEPTH.player - 1).setVisible(false);
     this.player = this.add.image(0, 0, 'miner:front:idle0').setDepth(DEPTH.player).setVisible(false);
     this.setMateOutfit('polar', 'basic');
@@ -544,9 +549,27 @@ export class BoardScene extends Phaser.Scene {
     this.player.setPosition(this.pl.x + kick.x, this.pl.y + kick.y - this.pl.hop + h * 0.42 * sq);
     // A sombra fica no chão e encolhe quando ele sobe.
     const lift = Math.min(1, this.pl.hop / (this.cs * 1.5));
-    this.shadow.setPosition(this.pl.x, this.pl.y + this.cs * 0.43);
-    this.shadow.setDisplaySize(this.cs * 0.66 * (1 - lift * 0.5) * this.pl.size, this.cs * 0.2 * (1 - lift * 0.5) * this.pl.size);
-    this.shadow.setAlpha(this.player.alpha * (1 - lift * 0.6));
+    if (this.lanternPreview) {
+      // A luz é desenhada sobre o terreno, não no sprite. A sombra fica por cima
+      // do reflexo e ancorada nas solas, mesmo quando o corpo sobe na passada.
+      const side = v === 'side' ? this.facing : 0;
+      const back = v === 'back';
+      const groundX = this.pl.x + kick.x * .4;
+      const groundY = this.pl.y + kick.y * .4;
+      const visibility = this.player.alpha * this.pl.size;
+      this.lanternSpill
+        .setVisible(this.player.visible && visibility > .015)
+        .setPosition(groundX + this.cs * side * .17, groundY + this.cs * (back ? .11 : .39))
+        .setDisplaySize(this.cs * (1.23 + lift * .20), this.cs * (.78 + lift * .12))
+        .setAlpha(visibility * (back ? .40 : .80) * (1 - lift * .53));
+      this.shadow.setPosition(groundX, groundY + h * .41)
+        .setDisplaySize(this.cs * .52 * this.pl.size, this.cs * .145 * this.pl.size)
+        .setAlpha(visibility * (1 - lift * .7));
+    } else {
+      this.shadow.setPosition(this.pl.x, this.pl.y + this.cs * 0.43);
+      this.shadow.setDisplaySize(this.cs * 0.66 * (1 - lift * 0.5) * this.pl.size, this.cs * 0.2 * (1 - lift * 0.5) * this.pl.size);
+      this.shadow.setAlpha(this.player.alpha * (1 - lift * 0.6));
+    }
   }
 
   /** Quadro, pulo e sombra do segundo explorador (versão enxuta da do principal). */
@@ -1572,6 +1595,9 @@ export class BoardScene extends Phaser.Scene {
     const key = `${skin}|${pick}|${lantern ? 'lantern' : 'standard'}`;
     if (key === this.outfit) return;
     this.outfit = key;
+    this.lanternPreview = lantern;
+    this.shadow?.setTexture(lantern ? 'lantern:contact' : 'shadow');
+    this.lanternSpill?.setVisible(false);
     buildMiner(
       {
         add: (k, canvas) => {
