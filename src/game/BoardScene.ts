@@ -784,7 +784,7 @@ export class BoardScene extends Phaser.Scene {
   /** Recoloca tudo no estado final sem animar (usado se a animação falhar). */
   private loadBoardSilently(s: State) {
     try {
-      this.loadBoard(s, this.region, false);
+      this.loadBoard(s, this.region, false, this.campaignArt);
     } catch {
       /* nada a fazer */
     }
@@ -1412,9 +1412,9 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  /** Reconstrói sem animação (desfazer, reiniciar). */
+  /** Reconstrói o estado e preserva a apresentação da partida atual. */
   snap(state: State) {
-    this.loadBoard(state, this.region);
+    this.loadBoard(state, this.region, true, this.campaignArt);
   }
 
   /** Atualização imediata, usada no desfazer (mais rápido que recarregar). */
