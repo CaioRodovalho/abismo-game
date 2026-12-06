@@ -14,9 +14,9 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
   const cx = (side ? 2 : 0) + sway * .5 + lean * 1.7;
   const cy = -34 + bob;
   const shoulder = -23 + bob;
-  const clay = '#a94c2f', clayLight = '#d1784c';
-  const fabric = '#c6a171', hem = '#724b37';
-  const leather = '#664a3e', sole = '#342731';
+  const clay = '#824032', clayLight = '#ae664a';
+  const fabric = '#36535b', hem = '#24343d';
+  const leather = '#524239', sole = '#29242a';
   const lamp = '#f9bc63';
 
   const ellipse = (x: number, y: number, rx: number, ry: number, col: string) => {
@@ -44,30 +44,30 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
     const raised = Math.max(0, Math.cos(t)) * stride * 3;
     const footY = -raised - .7;
     const far = side && k < 0;
-    link(k * (side ? 2.2 : 4.1), shoulder + 13, footX, footY - 4, 6.3, far ? '#846450' : fabric);
-    paint(footY - 7, footY, far ? '#76574a' : '#9a7357', far ? '#584036' : leather, sole,
+    link(k * (side ? 2.2 : 4.1), shoulder + 13, footX, footY - 4, 6.3, far ? '#2d4148' : fabric);
+    paint(footY - 7, footY, far ? '#58483f' : '#795d48', far ? '#3f3331' : leather, sole,
       () => c.roundRect(footX - 4.5, footY - 6.9, side ? 10.4 : 9, 7.6, [3.1, 4, 2, 2]), '#352631');
     link(footX - 3, footY - .4, footX + (side ? 4.6 : 3), footY - .4, 1.1, sole);
-    if (!far) link(footX - 2.4, footY - 4.5, footX + 2, footY - 4.8, .75, '#bd8d64');
+    if (!far) link(footX - 2.4, footY - 4.5, footX + 2, footY - 4.8, .75, '#95765c');
   }
 
-  // Mochila pequena, camisa creme e macacão de lona.
+  // Mochila pequena, camisa em cinza-pedra e macacão azul-petróleo.
   const tx = side ? .8 + lean : sway * .22;
-  if (back || side) paint(shoulder, shoulder + 16, '#9f7558', leather, '#493643',
+  if (back || side) paint(shoulder, shoulder + 16, '#795e4b', leather, '#372e35',
     () => c.roundRect(tx - (side ? 12.2 : 8.7), shoulder - .5, side ? 10.5 : 17.4, 16.2, 3.8), '#4b363d');
   const drawArm = (x: number, y: number, u: number, v: number, near: boolean) => {
     const ex = x + (u - x) * .62, ey = y + (v - y) * .62;
-    link(x, y, ex, ey, near ? 6.8 : 6.1, near ? '#e8cba1' : '#b49470');
-    link(ex, ey, u, v, near ? 4.5 : 4, near ? '#e8aa77' : '#bc795d');
-    ellipse(u, v, near ? 2.9 : 2.5, near ? 3 : 2.7, near ? '#f5bb83' : '#c48560');
-    if (near) ellipse(u - .6, v - .6, 1.45, 1.3, '#ffda9b');
+    link(x, y, ex, ey, near ? 6.8 : 6.1, near ? '#8c9690' : '#526264');
+    link(ex, ey, u, v, near ? 4.5 : 4, near ? '#d29b74' : '#bc795d');
+    ellipse(u, v, near ? 2.9 : 2.5, near ? 3 : 2.7, near ? '#e6ab7c' : '#c48560');
+    if (near) ellipse(u - .6, v - .6, 1.45, 1.3, '#f2c793');
   };
   const freeX = tx - (side ? 3.8 : 10.1);
   const freeEndX = freeX + (side ? -2.4 - sway * 3.9 : -2.4 - sway * 1.2);
   drawArm(freeX, shoulder + 1.7, freeEndX, shoulder + (pose.mood === 'cheer' ? -6 : 9.5 - Math.abs(sway) * 1.5), !side);
-  paint(shoulder, shoulder + 14, '#f2d8ae', '#d9bb8d', '#8b654c',
+  paint(shoulder, shoulder + 14, '#8b9894', '#5f7779', '#3c4f54',
     () => c.roundRect(tx - (side ? 8 : 10), shoulder - 1, side ? 16 : 20, 15.1, [5, 5.3, 3, 3]), '#654a41');
-  paint(shoulder + 4, shoulder + 15, '#d2ad75', fabric, hem,
+  paint(shoulder + 4, shoulder + 15, '#617c7e', fabric, hem,
     () => {
       c.moveTo(tx - 5.2, shoulder + 3.8); c.lineTo(tx + 5.2, shoulder + 3.8);
       c.quadraticCurveTo(tx + 5.8, shoulder + 8, tx + 8.8, shoulder + 9);
@@ -75,14 +75,14 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
       c.lineTo(tx - 8.8, shoulder + 9); c.quadraticCurveTo(tx - 5.4, shoulder + 8, tx - 5.2, shoulder + 3.8); c.closePath();
     });
   for (const k of (side ? [-1] : [-1, 1])) {
-    link(tx + 6.6 * k, shoulder - .4, tx + 4.5 * k, shoulder + 6.1, 2, '#a27854');
-    ellipse(tx + 4.4 * k, shoulder + 6, .86, .86, '#f0be78');
+    link(tx + 6.6 * k, shoulder - .4, tx + 4.5 * k, shoulder + 6.1, 2, '#67584b');
+    ellipse(tx + 4.4 * k, shoulder + 6, .86, .86, '#c69e69');
   }
-  if (!back) stroke(.8, '#79523f', () => {
+  if (!back) stroke(.8, '#253841', () => {
     c.moveTo(tx - 2.8, shoulder + 9); c.quadraticCurveTo(tx - 2, shoulder + 13, tx + 2, shoulder + 12);
     c.lineTo(tx + 3, shoulder + 9);
   });
-  if (back) paint(shoulder, shoulder + 15, '#a57a58', leather, '#4f3941',
+  if (back) paint(shoulder, shoulder + 15, '#7d604d', leather, '#4f3941',
     () => c.roundRect(tx - 7.6, shoulder - 1, 15.2, 15, 4), '#533940');
 
   const tail = sway * 1.6 + swing * .65;
@@ -95,7 +95,7 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
       c.lineTo(tx - .8 + tail, shoulder + 3.2);
       c.quadraticCurveTo(tx - 11, shoulder + 2, tx - 7.2, shoulder - 3.2); c.closePath();
     }, '#743a36');
-  if (!back) ellipse(tx + (side ? 3.2 : -.2), shoulder + .35, 2.7, 1.65, '#c86443');
+  if (!back) ellipse(tx + (side ? 3.2 : -.2), shoulder + .35, 2.7, 1.65, '#945035');
 
   // Cabeça grande e macia, com reflexo quente e faixa de sombra sob a aba.
   const fx = cx + (side ? 2 : .7);
@@ -103,8 +103,8 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
     ellipse(cx - 11.9, cy + .3, 4.2, 4.75, '#cf946d');
     ellipse(cx - 12.3, cy + .5, 2.1, 2.65, '#a85d52');
   }
-  paint(cy - 11, cy + 13, back ? '#86624f' : '#ffdea5', back ? '#5c3f39' : '#f0b785',
-    back ? '#463139' : '#c77e66',
+  paint(cy - 11, cy + 13, back ? '#86624f' : '#f6d49f', back ? '#5c3f39' : '#e5ad7f',
+    back ? '#463139' : '#ad6c5c',
     () => {
       c.moveTo(fx - 13.7, cy - 3.8);
       c.bezierCurveTo(fx - 14.2, cy - 16, fx + 12.7, cy - 18, fx + (side ? 14.4 : 13.1), cy - 3.1);
@@ -142,14 +142,14 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
   }
 
   // Casco fosco em berinjela, aba em couro e latão, lâmpada de lente redonda.
-  paint(cy - 24.6, cy - 4.9, '#827786', '#514552', '#382e3d', () => {
+  paint(cy - 24.6, cy - 4.9, '#636973', '#39424c', '#272932', () => {
     c.moveTo(cx - 15.75, cy - 6); c.bezierCurveTo(cx - 16.6, cy - 29, cx + 15.6, cy - 31, cx + 16.4, cy - 6.5);
     c.quadraticCurveTo(cx + 1, cy - 3, cx - 15.75, cy - 6); c.closePath();
-  }, '#4c3b4a');
-  stroke(1.02, '#93b4c0a0', () => {
+  }, '#353643');
+  stroke(1.02, '#7da1ad8a', () => {
     c.moveTo(cx - 13.5, cy - 13.3); c.quadraticCurveTo(cx - 11.1, cy - 20.4, cx - 4.4, cy - 22.7);
   });
-  paint(cy - 9.4, cy - 3, '#b18a63', '#735748', '#493641', () => {
+  paint(cy - 9.4, cy - 3, '#957553', '#594940', '#493641', () => {
     c.moveTo(cx - 16.4, cy - 8.9); c.quadraticCurveTo(cx + .15, cy - 10.6, cx + (side ? 20.5 : 17.8), cy - 8.2);
     c.quadraticCurveTo(cx + (side ? 22 : 20.3), cy - 4.8, cx + 14.2, cy - 4.9);
     c.quadraticCurveTo(cx - 1, cy - 3.6, cx - 17.2, cy - 4.2);
@@ -164,7 +164,7 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
     g.addColorStop(0, '#fff2bb'); g.addColorStop(.55, '#ffd78a'); g.addColorStop(1, '#e9994d');
     c.beginPath(); c.ellipse(lx + .38, ly - .2, side ? 2.9 : 4.1, 4.46, side ? .14 : 0, 0, Math.PI * 2); c.fillStyle = g; c.fill();
     ellipse(lx - .1, ly - 1.35, 1.2, 1.45, '#fff9da');
-    link(lx - 2.9, cy - 7.25, lx + 2.2, cy - 7.45, 1.1, '#f9c878');
+    link(lx - 2.9, cy - 7.25, lx + 2.2, cy - 7.45, 1.1, '#d6aa72');
     ellipse(cx - 10.6, cy - 11.8, 1.24, 1.45, '#b1845d');
   } else {
     link(cx - 7, cy - 10, cx + 6, cy - 10, 1.3, '#ba8862');
@@ -185,8 +185,8 @@ export function drawLanternMiner(c: CanvasRenderingContext2D, pick: PickColors, 
   } else {
     drawArm(px, py, ux, uy, true);
     drawPick(c, pick, ux, uy, angle, .79);
-    ellipse(ux - .22, uy - .15, 2.55, 2.7, '#f1b482');
-    ellipse(ux - .6, uy - .9, 1.32, 1.24, '#ffd295');
+    ellipse(ux - .22, uy - .15, 2.55, 2.7, '#e6ab7d');
+    ellipse(ux - .6, uy - .9, 1.32, 1.24, '#efc195');
   }
   c.restore();
 }

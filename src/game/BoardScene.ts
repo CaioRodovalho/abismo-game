@@ -561,7 +561,7 @@ export class BoardScene extends Phaser.Scene {
         .setVisible(this.player.visible && visibility > .015)
         .setPosition(groundX + this.cs * side * .17, groundY + this.cs * (back ? .11 : .39))
         .setDisplaySize(this.cs * (1.23 + lift * .20), this.cs * (.78 + lift * .12))
-        .setAlpha(visibility * (back ? .40 : .80) * (1 - lift * .53));
+        .setAlpha(visibility * (back ? .32 : .58) * (1 - lift * .53));
       this.shadow.setPosition(groundX, groundY + h * .41)
         .setDisplaySize(this.cs * .52 * this.pl.size, this.cs * .145 * this.pl.size)
         .setAlpha(visibility * (1 - lift * .7));
